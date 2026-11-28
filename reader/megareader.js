@@ -1577,10 +1577,30 @@ function dgPlaceReaderLinks() {
     if (top) { top.innerHTML = ''; top.style.display = 'none'; }
     if (typeof window.dgApplyHeaderPadding === 'function') window.dgApplyHeaderPadding();
 }
+// ext-links.js comes after the reader has started (it does not wait for it): fill the open text's menu again
+document.addEventListener('dg-ext-links', function () {
+    if (!window.dgExtLinksArgs || !dgLastScLink) return;
+    const fresh = document.createElement('div');
+    const was = window.dgExtLinksHtml, html = window.generateThirdPartyLinks.apply(null, window.dgExtLinksArgs);
+    if (was && html !== was) dgLastScLink = dgLastScLink.replace(was, html);   // a later dgPlaceReaderLinks keeps them
+    fresh.innerHTML = html;
+    const freshMenu = fresh.querySelector('.dg-external-links-menu');
+    document.querySelectorAll('#reader-toolbar .dg-external-links-menu').forEach(function (menu) { if (freshMenu) menu.innerHTML = freshMenu.innerHTML; });
+});
 // reader/common.js syncTOC calls this when the pill's label changes: the layout no longer depends on it
 window.dgRefitReaderHeader = function () {};
 
 window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator) {
+    // remembered so the menu can be filled again when ext-links.js arrives (the reader does not wait for it)
+    window.dgExtLinksArgs = [slug, slugReady, texttype, translator];
+    // one row per text from ext-links.js (scripts/build-ext-links.js): [DPR loc, tipitaka.lk code, on TBW, theravada.ru page, buddhadust page]
+    const id = slug.split('&')[0].toLowerCase();
+    let ext = (window.dgExtLinks && window.dgExtLinks[id]) || [];
+    // An app built before ext-links.js takes this file from the site but not that one: its page still loads the old tables
+    if (!window.dgExtLinks) {
+        const find = (name, key) => { try { const t = eval(name), r = t.find((x) => (Array.isArray(x) ? x[0] : x) === key); return r === undefined ? '' : (Array.isArray(r) ? r[1] : 1); } catch (e) { return ''; } };
+        ext = [find('dprLinksData', id), find('bjtLinksData', id), find('tbwLinksData', slug) ? 1 : '', find('thruLinksData', slug), ''];
+    }
     // No "Voice"/«Голос» link here any more (owner 2026-10-31): the speaker on the translation's
     // own title line (reader/common.js addIconsTo01) is the way to start listening, one per
     // translation, and the header keeps the space.
@@ -1600,24 +1620,19 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         }
     }
 
-    let dprUrl = null;
-    if (typeof dprLinksData !== 'undefined') {
-        const dprItem = dprLinksData.find(item => item[0] === slug.split('&')[0].toLowerCase());
-        if (dprItem && dprItem[1]) dprUrl = "https://d.dhamma.gift/_dprhtml/index.html?loc=" + dprItem[1];
-    }
+    // Michael Olds' own translation (his list: buddhadust.net/dhamma-vinaya/bd/dhamma-vinaya.htm), alphabetically after 4NT
+    if (ext[4]) externalLinks += `<a target="_blank" class="sc-ext-link" title="Michael Olds' translation at buddhadust.net" href="https://buddhadust.net/dhamma-vinaya/bd/${ext[4]}">Buddhadust</a>`;
+
+    const dprUrl = ext[0] ? "https://d.dhamma.gift/_dprhtml/index.html?loc=" + ext[0] : null;
     if (dprUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Myanmar and Thai Editions at DPR" href="${dprUrl}">Digital Pali Reader${eds('VRI', 'SIAM')}</a>`;
 
-    let bjtUrl = null;
-    if (typeof bjtLinksData !== 'undefined') {
-        const bjtItem = bjtLinksData.find(item => item[0] === slug.split('&')[0].toLowerCase());
-        if (bjtItem && bjtItem[1]) bjtUrl = "https://open.tipitaka.lk/latn/" + bjtItem[1];
-    }
+    const bjtUrl = ext[1] ? "https://open.tipitaka.lk/latn/" + ext[1] : null;
     if (bjtUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="${bjtUrl}">Tipitaka.lk${eds('BJT')}</a>`;
 
     externalLinks += `<a target="_blank" class="sc-ext-link" title="SuttaCentral.net" href="https://suttacentral.net/${slug}">SuttaCentral${eds('MS')}</a>`;
 
     // The Buddha's Words: always the site itself, our /bw mirror is gone (owner 2026-11-24: the link stays, only the copy had to go)
-    if (typeof tbwLinksData !== 'undefined' && tbwLinksData.some(item => (Array.isArray(item) ? item[0] : item) === slug)) {
+    if (ext[2]) {
         const book = (slug.match(/^[a-z]+/) || [""])[0];
         externalLinks += `<a target="_blank" class="sc-ext-link" title="TheBuddhasWords.net" href="https://thebuddhaswords.net/${book}/${slug}.html">The Buddha’s Words${eds('MS')}</a>`;
     }
@@ -1631,19 +1646,14 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     // (no AI link: the AI drafts are the Translation Editor's only - owner 2026-11-07)
 
     if (window.isRuPath) {
-        if (typeof thruLinksData !== 'undefined') {
-            const ruItem = thruLinksData.find(item => item[0] === slug);
-            if (ruItem) externalLinks += `<a title="Theravada.ru" target="_blank" class="sc-ext-link mirror-link" href="https://theravada.ru/Teaching/Canon/Suttanta/Texts/${ruItem[1]}" data-local="/theravada.ru/Teaching/Canon/Suttanta/Texts/${ruItem[1]}">Theravada.ru</a>`;
-        }
-        if (typeof thsuLinksData !== 'undefined') {
-            const suOnlineItem = thsuLinksData.find(item => item[0] === slug);
-            // a direct link (owner 2026-11-01: no local copy in between); Dīgha Nikāya only, complete there
-            if (suOnlineItem) externalLinks += `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/${suOnlineItem[1]}">Theravada.su</a>`;
-        }
+        if (ext[3]) externalLinks += `<a title="Theravada.ru" target="_blank" class="sc-ext-link mirror-link" href="https://theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}" data-local="/theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}">Theravada.ru</a>`;
+        // a direct link (owner 2026-11-01: no local copy in between); Dīgha Nikāya only, complete there, by the number alone
+        const dnNum = /^dn(\d+)$/.exec(slug);
+        if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) externalLinks += `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`;
     }
 
     const label = window.isRuPath ? 'Внеш. ссылки' : 'External links';
-    return `<span class="dg-external-links dg-header-link"><button type="button" class="dg-external-links-toggle" aria-expanded="false"><span>${label}</span><span class="dg-external-links-chevron" aria-hidden="true"></span></button><span class="dg-external-links-menu" hidden>${externalLinks}</span></span>`;
+    return window.dgExtLinksHtml = `<span class="dg-external-links dg-header-link"><button type="button" class="dg-external-links-toggle" aria-expanded="false"><span>${label}</span><span class="dg-external-links-chevron" aria-hidden="true"></span></button><span class="dg-external-links-menu" hidden>${externalLinks}</span></span>`;
 };
 
 // ==========================================

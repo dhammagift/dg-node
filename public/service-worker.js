@@ -168,8 +168,7 @@ var PRECACHE_URLS = [
     '/assets/js/strip-html.js',
     '/assets/js/copyToClipboard.js',
     '/assets/js/linksdpr.js',
-    '/assets/js/linksbjt.js',
-    '/assets/js/linksbw.js',
+    '/assets/js/ext-links.js', // the reader's external links (linksbjt.js/linksbw.js were the reader's only)
     '/assets/js/linksru.js',
     '/assets/js/openDpr.js',
     '/assets/js/openRu.js',

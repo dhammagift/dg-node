@@ -721,8 +721,7 @@
         '/assets/js/translators.json',
         '/assets/js/linksdpr.js', '/assets/js/openDpr.js',
         '/assets/js/linksru.js', '/assets/js/openRu.js',
-        '/assets/js/linksbjt.js',
-        '/assets/js/linksbw.js',
+        '/assets/js/ext-links.js', // the reader's external links (one table since 2026-11-28; linksbjt/linksbw were the reader's only)
         '/assets/svg/eye.svg', '/assets/svg/eye-slash.svg',
         '/assets/svg/clock-rotate-left.svg', '/assets/svg/rotate-solid-full.svg',
         '/assets/svg/open-link.svg', '/assets/svg/trash-can-regular-full.svg',
