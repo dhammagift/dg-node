@@ -1605,8 +1605,8 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     // own title line (reader/common.js addIconsTo01) is the way to start listening, one per
     // translation, and the header keeps the space.
     // Each site with the Pali editions it gives, shown as the same short plates the reader and settings use (owner
-    // 2026-11-01). Order (owner 2026-11-28): sites with Pali first, by our order of editions (Thai, Sri Lankan, Burmese,
-    // then MS), more editions first on a tie; then the translations, alphabetically; a thin line between the two.
+    // 2026-11-01). Order (owner 2026-11-28): sites with Pali first, more editions first, then by our order of editions
+    // (Thai, Sri Lankan, Burmese, MS, MS05, PTS); then the translations, alphabetically; a thin line between the two.
     const links = [];
     const add = (name, html, codes) => links.push({ name, codes: codes || [], html: html.replace('>' + name + '<', '>' + name + eds(...(codes || [])) + '<') });
     const eds = (...codes) => codes.length ? `<span class="dg-link-eds">${codes.map(c => `<span>${c}</span>`).join('')}</span>` : '';
@@ -1649,7 +1649,7 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     }
     const RANK = ['SIAM', 'BJT', 'VRI', 'MS', 'MS05', 'PTS'];
     const best = (l) => Math.min(...l.codes.map(c => RANK.indexOf(c)));
-    const pali = links.filter(l => l.codes.length).sort((a, b) => best(a) - best(b) || b.codes.length - a.codes.length || a.name.localeCompare(b.name));
+    const pali = links.filter(l => l.codes.length).sort((a, b) => b.codes.length - a.codes.length || best(a) - best(b) || a.name.localeCompare(b.name));
     const tr = links.filter(l => !l.codes.length).sort((a, b) => a.name.localeCompare(b.name));
     const externalLinks = pali.map(l => l.html).join('') + (pali.length && tr.length ? '<span class="dg-ext-sep" role="separator"></span>' : '') + tr.map(l => l.html).join('');
 
