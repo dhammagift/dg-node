@@ -1604,55 +1604,52 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     // No "Voice"/«Голос» link here any more (owner 2026-10-31): the speaker on the translation's
     // own title line (reader/common.js addIconsTo01) is the way to start listening, one per
     // translation, and the header keeps the space.
-    let externalLinks = '';
-    // which Pali editions each site gives, as the same short plates the reader and settings use (owner 2026-11-01)
-    const eds = (...codes) => `<span class="dg-link-eds">${codes.map(c => `<span>${c}</span>`).join('')}</span>`;
+    // Each site with the Pali editions it gives, shown as the same short plates the reader and settings use (owner
+    // 2026-11-01). Order (owner 2026-11-28): sites with Pali first, by our order of editions (Thai, Sri Lankan, Burmese,
+    // then MS), more editions first on a tie; then the translations, alphabetically; a thin line between the two.
+    const links = [];
+    const add = (name, html, codes) => links.push({ name, codes: codes || [], html: html.replace('>' + name + '<', '>' + name + eds(...(codes || [])) + '<') });
+    const eds = (...codes) => codes.length ? `<span class="dg-link-eds">${codes.map(c => `<span>${c}</span>`).join('')}</span>` : '';
     // their look set here, not in a stylesheet: an edited stylesheet would turn the reader's critical CSS stale
     if (!document.getElementById('dg-link-eds-css')) document.head.insertAdjacentHTML('beforeend', '<style id="dg-link-eds-css">' +
         '.dg-external-links-menu .dg-link-eds{display:inline-flex;gap:4px;margin-left:auto}' +
-        '.dg-external-links-menu .dg-link-eds span{padding:0 4px;border:1px solid var(--dg-border-strong,#ccc);border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.04em;line-height:1.5;color:var(--dg-text-muted,#777)}</style>');
+        '.dg-external-links-menu .dg-link-eds span{padding:0 4px;border:1px solid var(--dg-border-strong,#ccc);border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.04em;line-height:1.5;color:var(--dg-text-muted,#777)}' +
+        '.dg-external-links-menu .dg-ext-sep{display:block;height:1px;margin:4px 10px;background:var(--dg-border-strong,#ccc)}</style>');
 
     if (typeof get4ntUrl === 'function') {
         const url4nt = get4ntUrl(slug);
         if (url4nt) {
             const onlineUrl4nt = url4nt.replace(/^\/4nt/, 'https://s.dhamma.gift');
-            externalLinks += `<a target="_blank" class="s4ntLink sc-ext-link mirror-link" title="s.4nt.org" href="${onlineUrl4nt}" data-local="${url4nt}">4NT${eds('SIAM', 'BJT', 'VRI', 'MS')}</a>`;
+            add('4NT', `<a target="_blank" class="s4ntLink sc-ext-link mirror-link" title="s.4nt.org" href="${onlineUrl4nt}" data-local="${url4nt}">4NT</a>`, ['SIAM', 'BJT', 'VRI', 'MS']);
         }
     }
-
-    // Michael Olds' own translation (his list: buddhadust.net/dhamma-vinaya/bd/dhamma-vinaya.htm), alphabetically after 4NT
-    if (ext[4]) externalLinks += `<a target="_blank" class="sc-ext-link" title="Michael Olds' translation at buddhadust.net" href="https://buddhadust.net/dhamma-vinaya/bd/${ext[4]}">Buddhadust</a>`;
-
-    const dprUrl = ext[0] ? "https://d.dhamma.gift/_dprhtml/index.html?loc=" + ext[0] : null;
-    if (dprUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Thai and Myanmar Editions at DPR" href="${dprUrl}">Digital Pali Reader${eds('SIAM', 'VRI')}</a>`;
-
-
-    externalLinks += `<a target="_blank" class="sc-ext-link" title="SuttaCentral.net" href="https://suttacentral.net/${slug}">SuttaCentral${eds('MS')}</a>`;
-
+    if (ext[0]) add('Digital Pali Reader', `<a target="_blank" class="sc-ext-link" title="Thai and Myanmar Editions at DPR" href="https://d.dhamma.gift/_dprhtml/index.html?loc=${ext[0]}">Digital Pali Reader</a>`, ['SIAM', 'VRI']);
+    if (ext[1]) add('Tipitaka.lk', `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="https://open.tipitaka.lk/latn/${ext[1]}">Tipitaka.lk</a>`, ['BJT']);
+    add('SuttaCentral', `<a target="_blank" class="sc-ext-link" title="SuttaCentral.net" href="https://suttacentral.net/${slug}">SuttaCentral</a>`, ['MS']);
     // The Buddha's Words: always the site itself, our /bw mirror is gone (owner 2026-11-24: the link stays, only the copy had to go)
     if (ext[2]) {
         const book = (slug.match(/^[a-z]+/) || [""])[0];
-        externalLinks += `<a target="_blank" class="sc-ext-link" title="TheBuddhasWords.net" href="https://thebuddhaswords.net/${book}/${slug}.html">The Buddha’s Words${eds('MS')}</a>`;
+        add('The Buddha’s Words', `<a target="_blank" class="sc-ext-link" title="TheBuddhasWords.net" href="https://thebuddhaswords.net/${book}/${slug}.html">The Buddha’s Words</a>`, ['MS']);
     }
-
+    // Michael Olds' own translation (his list: buddhadust.net/dhamma-vinaya/bd/dhamma-vinaya.htm)
+    if (ext[4]) add('Buddhadust', `<a target="_blank" class="sc-ext-link" title="Michael Olds' translation at buddhadust.net" href="https://buddhadust.net/dhamma-vinaya/bd/${ext[4]}">Buddhadust</a>`);
     // BB is a local-only link, never a public fallback.
-    const isLocal = localStorage.getItem('forceLocal') === 'true';
-    if (isLocal && !window.location.pathname.startsWith('/b/')) {
+    if (localStorage.getItem('forceLocal') === 'true' && !window.location.pathname.startsWith('/b/')) {
         const hashSeg = window.location.hash ? window.location.hash.slice(1) : '';
-        externalLinks += `<a target="_blank" class="sc-ext-link" title="BB and Other translations" href="/b/?q=${encodeURIComponent(slug)}${hashSeg ? '#' + hashSeg : ''}">BB &amp; Other Translations</a>`;
+        add('BB &amp; Other Translations', `<a target="_blank" class="sc-ext-link" title="BB and Other translations" href="/b/?q=${encodeURIComponent(slug)}${hashSeg ? '#' + hashSeg : ''}">BB &amp; Other Translations</a>`);
     }
     // (no AI link: the AI drafts are the Translation Editor's only - owner 2026-11-07)
-
     if (window.isRuPath) {
-        if (ext[3]) externalLinks += `<a title="Theravada.ru" target="_blank" class="sc-ext-link mirror-link" href="https://theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}" data-local="/theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}">Theravada.ru</a>`;
+        if (ext[3]) add('Theravada.ru', `<a title="Theravada.ru" target="_blank" class="sc-ext-link mirror-link" href="https://theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}" data-local="/theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}">Theravada.ru</a>`);
         // a direct link (owner 2026-11-01: no local copy in between); Dīgha Nikāya only, complete there, by the number alone
         const dnNum = /^dn(\d+)$/.exec(slug);
-        if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) externalLinks += `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`;
+        if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) add('Theravada.su', `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`);
     }
-
-    // alphabetical like the rest of the menu: Tipitaka.lk after Theravada.ru/.su
-    const bjtUrl = ext[1] ? "https://open.tipitaka.lk/latn/" + ext[1] : null;
-    if (bjtUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="${bjtUrl}">Tipitaka.lk${eds('BJT')}</a>`;
+    const RANK = ['SIAM', 'BJT', 'VRI', 'MS'];
+    const best = (l) => Math.min(...l.codes.map(c => RANK.indexOf(c)));
+    const pali = links.filter(l => l.codes.length).sort((a, b) => best(a) - best(b) || b.codes.length - a.codes.length || a.name.localeCompare(b.name));
+    const tr = links.filter(l => !l.codes.length).sort((a, b) => a.name.localeCompare(b.name));
+    const externalLinks = pali.map(l => l.html).join('') + (pali.length && tr.length ? '<span class="dg-ext-sep" role="separator"></span>' : '') + tr.map(l => l.html).join('');
 
     const label = window.isRuPath ? 'Внеш. ссылки' : 'External links';
     return window.dgExtLinksHtml = `<span class="dg-external-links dg-header-link"><button type="button" class="dg-external-links-toggle" aria-expanded="false"><span>${label}</span><span class="dg-external-links-chevron" aria-hidden="true"></span></button><span class="dg-external-links-menu" hidden>${externalLinks}</span></span>`;
