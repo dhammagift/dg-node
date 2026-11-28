@@ -1632,7 +1632,9 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         add('The Buddha’s Words', `<a target="_blank" class="sc-ext-link" title="TheBuddhasWords.net" href="https://thebuddhaswords.net/${book}/${slug}.html">The Buddha’s Words</a>`, ['MS']);
     }
     // Michael Olds' own translation (his list: buddhadust.net/dhamma-vinaya/bd/dhamma-vinaya.htm)
-    if (ext[4]) add('Buddhadust', `<a target="_blank" class="sc-ext-link" title="Michael Olds' translation at buddhadust.net" href="https://buddhadust.net/dhamma-vinaya/bd/${ext[4]}">Buddhadust</a>`);
+    // and the Pali beside it: his own page per sutta (from the BJT, one click from the translation) and, since 2026-11-24, the
+    // Chaṭṭha Saṅgāyana and the printed Mahāsaṅgīti per nikāya with our segment anchors (Dhamma.Gift's gift, his What's New)
+    if (ext[4]) add('Buddhadust', `<a target="_blank" class="sc-ext-link" title="Michael Olds' translation at buddhadust.net" href="https://buddhadust.net/dhamma-vinaya/bd/${ext[4]}">Buddhadust</a>`, ['BJT', 'VRI', 'MS05']);
     // BB is a local-only link, never a public fallback.
     if (localStorage.getItem('forceLocal') === 'true' && !window.location.pathname.startsWith('/b/')) {
         const hashSeg = window.location.hash ? window.location.hash.slice(1) : '';
@@ -1645,7 +1647,7 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         const dnNum = /^dn(\d+)$/.exec(slug);
         if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) add('Theravada.su', `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`);
     }
-    const RANK = ['SIAM', 'BJT', 'VRI', 'MS'];
+    const RANK = ['SIAM', 'BJT', 'VRI', 'MS', 'MS05', 'PTS'];
     const best = (l) => Math.min(...l.codes.map(c => RANK.indexOf(c)));
     const pali = links.filter(l => l.codes.length).sort((a, b) => best(a) - best(b) || b.codes.length - a.codes.length || a.name.localeCompare(b.name));
     const tr = links.filter(l => !l.codes.length).sort((a, b) => a.name.localeCompare(b.name));
