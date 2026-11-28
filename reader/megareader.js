@@ -1606,15 +1606,14 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     // translation, and the header keeps the space.
     // Each site with the Pali editions it gives, shown as the same short plates the reader and settings use (owner
     // 2026-11-01). Order (owner 2026-11-28): sites with Pali first, more editions first, then by our order of editions
-    // (Thai, Sri Lankan, Burmese, MS, MS05, PTS); then the translations, alphabetically; a thin line between the two.
+    // (Thai, Sri Lankan, Burmese, MS, MS05, PTS); then the sites with translations only, alphabetically (no line between, owner).
     const links = [];
     const add = (name, html, codes) => links.push({ name, codes: codes || [], html: html.replace('>' + name + '<', '>' + name + eds(...(codes || [])) + '<') });
     const eds = (...codes) => codes.length ? `<span class="dg-link-eds">${codes.map(c => `<span>${c}</span>`).join('')}</span>` : '';
     // their look set here, not in a stylesheet: an edited stylesheet would turn the reader's critical CSS stale
     if (!document.getElementById('dg-link-eds-css')) document.head.insertAdjacentHTML('beforeend', '<style id="dg-link-eds-css">' +
         '.dg-external-links-menu .dg-link-eds{display:inline-flex;gap:4px;margin-left:auto}' +
-        '.dg-external-links-menu .dg-link-eds span{padding:0 4px;border:1px solid var(--dg-border-strong,#ccc);border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.04em;line-height:1.5;color:var(--dg-text-muted,#777)}' +
-        '.dg-external-links-menu .dg-ext-sep{display:block;height:1px;margin:4px 10px;background:var(--dg-border-strong,#ccc)}</style>');
+        '.dg-external-links-menu .dg-link-eds span{padding:0 4px;border:1px solid var(--dg-border-strong,#ccc);border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.04em;line-height:1.5;color:var(--dg-text-muted,#777)}</style>');
 
     if (typeof get4ntUrl === 'function') {
         const url4nt = get4ntUrl(slug);
@@ -1645,13 +1644,14 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         if (ext[3]) add('Theravada.ru', `<a title="Theravada.ru" target="_blank" class="sc-ext-link mirror-link" href="https://theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}" data-local="/theravada.ru/Teaching/Canon/Suttanta/Texts/${ext[3]}">Theravada.ru</a>`);
         // a direct link (owner 2026-11-01: no local copy in between); Dīgha Nikāya only, complete there, by the number alone
         const dnNum = /^dn(\d+)$/.exec(slug);
-        if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) add('Theravada.su', `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`);
+        // its Pali is the Chaṭṭha Saṅgāyana (DN 1's words: 98% VRI, 90% BJT, 89% SR - checked 2026-11-28)
+        if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) add('Theravada.su', `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`, ['VRI']);
     }
     const RANK = ['SIAM', 'BJT', 'VRI', 'MS', 'MS05', 'PTS'];
     const best = (l) => Math.min(...l.codes.map(c => RANK.indexOf(c)));
     const pali = links.filter(l => l.codes.length).sort((a, b) => b.codes.length - a.codes.length || best(a) - best(b) || a.name.localeCompare(b.name));
     const tr = links.filter(l => !l.codes.length).sort((a, b) => a.name.localeCompare(b.name));
-    const externalLinks = pali.map(l => l.html).join('') + (pali.length && tr.length ? '<span class="dg-ext-sep" role="separator"></span>' : '') + tr.map(l => l.html).join('');
+    const externalLinks = pali.concat(tr).map(l => l.html).join('');
 
     const label = window.isRuPath ? 'Внеш. ссылки' : 'External links';
     return window.dgExtLinksHtml = `<span class="dg-external-links dg-header-link"><button type="button" class="dg-external-links-toggle" aria-expanded="false"><span>${label}</span><span class="dg-external-links-chevron" aria-hidden="true"></span></button><span class="dg-external-links-menu" hidden>${externalLinks}</span></span>`;
