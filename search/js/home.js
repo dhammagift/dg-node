@@ -5983,7 +5983,12 @@
             if (new URLSearchParams(window.location.search).get('quick') === '1') {
                 var quickWaits = 0;
                 (function openQuickWhenReady() {
-                    if (document.body.classList.contains('dg-busy') && quickWaits++ < 50) {
+                    // Also wait for the dictionary list and the reader's editions toggle: since the server's text shows
+                    // at once (8b22fc2) the page is not busy early, and the sheet opened with an empty Dictionary and
+                    // no «Highlight differences» (2026-11-28).
+                    var notReady = document.body.classList.contains('dg-busy') || dictModeGroups === null
+                        || (currentState() === 'reader' && !window.dgEditionsDiff);
+                    if (notReady && quickWaits++ < 100) {
                         setTimeout(openQuickWhenReady, 100);
                         return;
                     }

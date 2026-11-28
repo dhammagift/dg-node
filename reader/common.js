@@ -1007,6 +1007,11 @@ onReady(() => {
             panel.classList.remove('active');
         }
     });
+    // Esc closes the contents list like a click outside it (2026-11-28: it stayed open after Alt+W, then Esc).
+    document.addEventListener('keydown', function (e) {
+        var panel = document.getElementById('smart-toc-panel');
+        if (e.key === 'Escape' && panel && panel.classList.contains('active')) panel.classList.remove('active');
+    });
 
     window.addEventListener('suttaLoaded', function () { activeSlug = ''; cachedTOCNodes = null; lastLabelKey = ''; syncTOC(); });
     window.addEventListener('suttaRenderedCentral', function () { activeSlug = ''; cachedTOCNodes = null; lastLabelKey = ''; syncTOC(); });

@@ -53,7 +53,7 @@ body.dg-state-reader #sutta { padding-bottom: 0; }
 // Та же самая замена, что reader/megareader.js's window.applyRemovePunct делает на проде —
 // скопировано буквально, символ в символ (запятая там БЫЛА в реальном regex, а в этом файле её
 // раньше забыли — "убрать пунктуацию" визуально не убирало запятые, хотя в самом ридере всё
-// это время работало правильно).
+// это время работало правильно). Only the Pali line: the reader leaves the translations' punctuation alone.
 function stripPunct(t) {
   return localStorage.getItem('removePunct') === 'true'
     ? t.replace(/[-—–]/g, ' ').replace(/[:;“”‘’,"']/g, '').replace(/[.?!]/g, ' | ')
@@ -114,7 +114,7 @@ function renderSegment(seg, wantedLangs) {
     byLang[lang].forEach((key, idx) => {
       const translatorId = key.split('_').slice(1).join('_');
       const posClass = idx === 0 ? '' : ' lang-2nd';
-      right += `<span class="${lang}-lang${posClass} quote" lang="${lang}" data-translator="${translatorId}">${stripPunct(seg.translations[key])}</span>`;
+      right += `<span class="${lang}-lang${posClass} quote" lang="${lang}" data-translator="${translatorId}">${seg.translations[key]}</span>`;
     });
     delete byLang[lang];
   });

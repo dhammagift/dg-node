@@ -685,7 +685,11 @@ kbd{font:inherit;font-size:12.5px;background:var(--line);border:1px solid var(--
 <script src="/assets/js/dict-mode-shared.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const isRu = (localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage') || 'en') === 'ru';
+// The address wins over the stored choice, as on the rest of the site (dhamma-i18n.js: ?lang=, then /ru/, then stored);
+// /ru/settings/ stayed English for a visitor who had English stored (2026-11-28). The page's choice is kept, as there.
+const urlLang = new URLSearchParams(location.search).get('lang') || (/^\/(ru|r|ml|mt)(\/|$)/.test(location.pathname) ? 'ru' : null);
+if (urlLang === 'ru' || urlLang === 'en') { try { localStorage.setItem('dhammaLanguage', urlLang); localStorage.setItem('siteLanguage', urlLang); } catch (_) {} }
+const isRu = (urlLang || localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage') || 'en') === 'ru';
 
 /* Список языков — реальные коды из sc_bilara_data/translation/* (dg-light.js,
    buildLangCountsCache пишет settings/lang-counts.json при старте сервера с реальным числом

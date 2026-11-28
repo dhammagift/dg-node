@@ -47,6 +47,7 @@ function applyLocalization() {
     if (el('sync-page-desc')) el('sync-page-desc').textContent = translations.desc;
     if (el('sync-or')) el('sync-or').textContent = translations.or;
     if (el('sync-phrase-label')) el('sync-phrase-label').textContent = translations.phraseLabel;
+    if (isRu && el('sync-phrase-input')) el('sync-phrase-input').placeholder = 'напр. Dukkha-Samudayo-8358'; // the html's own is English
     if (el('sync-hint')) el('sync-hint').textContent = translations.hint;
     
     const btnApple = el('btn-apple-login');

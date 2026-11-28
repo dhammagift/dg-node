@@ -2052,23 +2052,14 @@ document.addEventListener("keydown", (event) => {
 
 
 document.addEventListener("keydown", (event) => {
-  if (event.altKey && event.code === "Digit8") { // Проверяем, что нажаты Alt и 7
-            event.preventDefault();
-    let currentUrl = window.location.href; // Получаем текущий URL
-
-    // Шаг 1: Удаляем всё после первого / (оставляем базовую часть)
-    let base = currentUrl.split('/')[0] + '//' + currentUrl.split('/')[2];
-
-    // Шаг 2: Удаляем всё перед ? (оставляем параметры, если они есть)
-    let params = currentUrl.split('?')[1] || '';
-
-    // Шаг 3: Собираем новый URL
-    let newUrl = `${base}/mlth/${params ? `?${params}` : ''}`;
-
-    if (newUrl !== currentUrl) { // Проверяем, изменился ли URL
-      history.pushState(null, "", newUrl); // Добавляем запись в историю
-      location.href = newUrl; // Принудительно переходим по новому URL
-    }
+  if (event.altKey && event.code === "Digit8") {
+    // Alt+8: the same page with Thai in multi mode. Goes straight to the final address: the old way
+    // (pushState to /mlth/?..., then the server's 301) lost the query (2026-11-28: /?q=dukkha -> /?mode=multi&lang=th).
+    event.preventDefault();
+    const params = new URLSearchParams(window.location.search);
+    params.set('mode', 'multi');
+    params.set('lang', 'th');
+    window.location.href = window.location.pathname + '?' + params.toString() + window.location.hash;
   }
 });
 

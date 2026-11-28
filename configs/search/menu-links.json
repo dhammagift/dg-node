@@ -176,7 +176,7 @@
             },
             {
               "label": "Bhikkhuni Patimokkha trans. by Ch Kabilsingh",
-              "desc": "Comparasmento of 6 versions",
+              "desc": "Comparison of 6 versions",
               "href": "/assets/materials/bipm_trn_by_chatsumarn_kabilsingh.pdf"
             }
           ]
@@ -264,7 +264,7 @@
                 },
                 {
                   "label": "Buddhadust.net",
-                  "desc": "Translations by Micheal Olds + Glossolory",
+                  "desc": "Translations by Michael Olds + glossary",
                   "href": "https://buddhadust.net/dhamma-vinaya/bd/dhamma-vinaya.htm",
                   "blank": true
                 },
@@ -1000,7 +1000,7 @@
               "rows": [
                 {
                   "label": "Digital Pali Reader",
-                  "desc": "Пали-ридер в браузере с пословным словарём; включает издания CSCST и Thai",
+                  "desc": "Пали-ридер в браузере с пословным словарём; включает издания CSCD и Thai",
                   "href": "https://d.dhamma.gift/_dprhtml/index.html",
                   "blank": true
                 },
