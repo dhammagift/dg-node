@@ -1626,8 +1626,6 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     const dprUrl = ext[0] ? "https://d.dhamma.gift/_dprhtml/index.html?loc=" + ext[0] : null;
     if (dprUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Thai and Myanmar Editions at DPR" href="${dprUrl}">Digital Pali Reader${eds('SIAM', 'VRI')}</a>`;
 
-    const bjtUrl = ext[1] ? "https://open.tipitaka.lk/latn/" + ext[1] : null;
-    if (bjtUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="${bjtUrl}">Tipitaka.lk${eds('BJT')}</a>`;
 
     externalLinks += `<a target="_blank" class="sc-ext-link" title="SuttaCentral.net" href="https://suttacentral.net/${slug}">SuttaCentral${eds('MS')}</a>`;
 
@@ -1651,6 +1649,10 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         const dnNum = /^dn(\d+)$/.exec(slug);
         if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) externalLinks += `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`;
     }
+
+    // alphabetical like the rest of the menu: Tipitaka.lk after Theravada.ru/.su
+    const bjtUrl = ext[1] ? "https://open.tipitaka.lk/latn/" + ext[1] : null;
+    if (bjtUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="${bjtUrl}">Tipitaka.lk${eds('BJT')}</a>`;
 
     const label = window.isRuPath ? 'Внеш. ссылки' : 'External links';
     return window.dgExtLinksHtml = `<span class="dg-external-links dg-header-link"><button type="button" class="dg-external-links-toggle" aria-expanded="false"><span>${label}</span><span class="dg-external-links-chevron" aria-hidden="true"></span></button><span class="dg-external-links-menu" hidden>${externalLinks}</span></span>`;
