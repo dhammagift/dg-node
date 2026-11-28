@@ -212,8 +212,10 @@ function fallbackCopy(text) {
   textarea.value = text;
   document.body.appendChild(textarea);
   textarea.select();
-  document.execCommand('copy');
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { /* not allowed */ }
   document.body.removeChild(textarea);
+  return ok;
 }
 
 
@@ -280,8 +282,9 @@ function fallbackCopy(text) {
       }[language] || "Link copied";
       showBubbleNotification(notificationText);
     }).catch(err => {
-      console.error('Не удалось скопировать ссылку: ', err);
-      fallbackCopy(finalUrl);
+      // the Android app's WebView refuses navigator.clipboard ("Write permission denied"); the old way still copies
+      if (fallbackCopy(finalUrl)) showBubbleNotification(dgUiLanguage() === 'ru' ? "Ссылка скопирована" : "Link copied");
+      else console.error('Could not copy the link: ', err);
     });
   };
 

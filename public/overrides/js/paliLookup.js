@@ -652,7 +652,8 @@ function lazyLoadStandaloneScripts(lang = 'en') {
                     scriptCache.set(src, true);
                     scriptResolve();
                 };
-                script.onerror = () => { anyFailed = true; scriptResolve(); };
+                // a failed tag left in the page would count as loaded next time (the filter above) and the lookup would throw
+                script.onerror = () => { anyFailed = true; script.remove(); scriptResolve(); };
                 document.head.appendChild(script);
             });
         });
@@ -736,6 +737,8 @@ window.dgDictInner = function (word, href) {
 function lookupWordInStandaloneDict(word) {
    // Защита от пустых строк и чисел (игнорируем 1, 2, 11-19 и т.д.)
     if (!word || /^[\d\-]+$/.test(word)) return ""; 
+    // the dictionary files did not arrive (offline, a dropped download): nothing to look up, not a ReferenceError
+    if (typeof dpd_i2h === 'undefined' || typeof dpd_ebts === 'undefined' || typeof dpd_deconstructor === 'undefined') return "";
   
     let out = "";
     word = word.replace(/[’”'"]/g, "").replace(/ṁ/g, "ṃ");
