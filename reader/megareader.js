@@ -1619,10 +1619,10 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         const url4nt = get4ntUrl(slug);
         if (url4nt) {
             const onlineUrl4nt = url4nt.replace(/^\/4nt/, 'https://s.dhamma.gift');
-            add('4NT', `<a target="_blank" class="s4ntLink sc-ext-link mirror-link" title="s.4nt.org" href="${onlineUrl4nt}" data-local="${url4nt}">4NT</a>`, ['SIAM', 'BJT', 'VRI', 'MS']);
+            add('4NT', `<a target="_blank" class="s4ntLink sc-ext-link mirror-link" title="s.4nt.org" href="${onlineUrl4nt}" data-local="${url4nt}">4NT</a>`, ['SR', 'BJT', 'VRI', 'MS']);
         }
     }
-    if (ext[0]) add('Digital Pali Reader', `<a target="_blank" class="sc-ext-link" title="Thai and Myanmar Editions at DPR" href="https://d.dhamma.gift/_dprhtml/index.html?loc=${ext[0]}">Digital Pali Reader</a>`, ['SIAM', 'VRI']);
+    if (ext[0]) add('Digital Pali Reader', `<a target="_blank" class="sc-ext-link" title="Thai and Myanmar Editions at DPR" href="https://d.dhamma.gift/_dprhtml/index.html?loc=${ext[0]}">Digital Pali Reader</a>`, ['SR', 'VRI']);
     if (ext[1]) add('Tipitaka.lk', `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="https://open.tipitaka.lk/latn/${ext[1]}">Tipitaka.lk</a>`, ['BJT']);
     add('SuttaCentral', `<a target="_blank" class="sc-ext-link" title="SuttaCentral.net" href="https://suttacentral.net/${slug}">SuttaCentral</a>`, ['MS']);
     // The Buddha's Words: always the site itself, our /bw mirror is gone (owner 2026-11-24: the link stays, only the copy had to go)
@@ -1647,7 +1647,7 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         // its Pali is the Chaṭṭha Saṅgāyana (DN 1's words: 98% VRI, 90% BJT, 89% SR - checked 2026-11-28)
         if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) add('Theravada.su', `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`, ['VRI']);
     }
-    const RANK = ['SIAM', 'BJT', 'VRI', 'MS', 'MS05', 'PTS'];
+    const RANK = ['SR', 'BJT', 'VRI', 'MS', 'MS05', 'PTS'];
     const best = (l) => Math.min(...l.codes.map(c => RANK.indexOf(c)));
     const pali = links.filter(l => l.codes.length).sort((a, b) => b.codes.length - a.codes.length || best(a) - best(b) || a.name.localeCompare(b.name));
     const tr = links.filter(l => !l.codes.length).sort((a, b) => a.name.localeCompare(b.name));
