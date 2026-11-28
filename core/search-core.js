@@ -1711,7 +1711,8 @@ function principlesLineHtml(ru, audio = '') {
 // The other Pali editions (dg.db table editions, build-search-db.js; offline the ed-* packs through the worker's TEMP VIEW
 // editions) that have this text: the reader's Pali chips mark
 // the rest "нет в издании". ?editions=bjt,th adds their lines to every segment (seg.editions), cut into the same segments.
-const EDITION_KEYS = ['bjt', 'my', 'th', 'mso', 'pts'];
+// the national canons first, Thai, Sri Lankan, Burmese, then the Mahāsaṅgīti print and PTS (owner 2026-11-28)
+const EDITION_KEYS = ['th', 'bjt', 'my', 'mso', 'pts'];
 const editionStmts = new WeakMap();   // per db handle: the worker opens a new one at each (re)open
 function editionStmt(sql) {
     let m = editionStmts.get(searchDb);

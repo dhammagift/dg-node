@@ -722,7 +722,7 @@ window.DgSearchRender = (function () {
             return '<a class="mirror-link" target="_blank" rel="noopener" href="' + onlineUrl + '" data-local="' + localUrl + '" title="' + title + '">' + label + '</a>';
         }
         var ru = window.siteLanguage === 'ru';
-        return link('Pi', ru ? 'Издания пали (BJT / CST / тайское) на 4nt' : 'Pāḷi editions (BJT / CST / Thai) at 4nt') + ' ' +
+        return link('Pi', ru ? 'Издания пали (тайское / BJT / CST) на 4nt' : 'Pāḷi editions (Thai / BJT / CST) at 4nt') + ' ' +
             link('En', ru ? 'Английские переводы на 4nt' : 'English translations at 4nt');
     }
 

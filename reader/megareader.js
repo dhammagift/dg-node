@@ -1616,7 +1616,7 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         const url4nt = get4ntUrl(slug);
         if (url4nt) {
             const onlineUrl4nt = url4nt.replace(/^\/4nt/, 'https://s.dhamma.gift');
-            externalLinks += `<a target="_blank" class="s4ntLink sc-ext-link mirror-link" title="s.4nt.org" href="${onlineUrl4nt}" data-local="${url4nt}">4NT${eds('MS', 'BJT', 'VRI', 'SIAM')}</a>`;
+            externalLinks += `<a target="_blank" class="s4ntLink sc-ext-link mirror-link" title="s.4nt.org" href="${onlineUrl4nt}" data-local="${url4nt}">4NT${eds('SIAM', 'BJT', 'VRI', 'MS')}</a>`;
         }
     }
 
@@ -1624,7 +1624,7 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     if (ext[4]) externalLinks += `<a target="_blank" class="sc-ext-link" title="Michael Olds' translation at buddhadust.net" href="https://buddhadust.net/dhamma-vinaya/bd/${ext[4]}">Buddhadust</a>`;
 
     const dprUrl = ext[0] ? "https://d.dhamma.gift/_dprhtml/index.html?loc=" + ext[0] : null;
-    if (dprUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Myanmar and Thai Editions at DPR" href="${dprUrl}">Digital Pali Reader${eds('VRI', 'SIAM')}</a>`;
+    if (dprUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Thai and Myanmar Editions at DPR" href="${dprUrl}">Digital Pali Reader${eds('SIAM', 'VRI')}</a>`;
 
     const bjtUrl = ext[1] ? "https://open.tipitaka.lk/latn/" + ext[1] : null;
     if (bjtUrl) externalLinks += `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="${bjtUrl}">Tipitaka.lk${eds('BJT')}</a>`;

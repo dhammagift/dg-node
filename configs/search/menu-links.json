@@ -82,7 +82,7 @@
           "items": [
             {
               "label": "S.4nt.org",
-              "desc": "BJT, CST, and Thai editions together",
+              "desc": "Thai, BJT and CST editions together",
               "tpl": "/4nt/?q={{q}}",
               "onlineTpl": "https://s.dhamma.gift/?q={{q}}",
               "blank": true,
@@ -220,7 +220,7 @@
               "rows": [
                 {
                   "label": "Digital Pali Reader",
-                  "desc": "CST and Thai editions",
+                  "desc": "Thai and CST editions",
                   "href": "https://www.digitalpalireader.online/_dprhtml/index.html",
                   "blank": true
                 },
@@ -861,7 +861,7 @@
           "items": [
             {
               "label": "S.4nt.org",
-              "desc": "BJT, CST и Thai издания в одном месте",
+              "desc": "Thai, BJT и CST издания в одном месте",
               "tpl": "/4nt/?q={{q}}",
               "onlineTpl": "https://s.dhamma.gift/?q={{q}}",
               "blank": true,
@@ -1000,7 +1000,7 @@
               "rows": [
                 {
                   "label": "Digital Pali Reader",
-                  "desc": "Пали-ридер в браузере с пословным словарём; включает издания CSCD и Thai",
+                  "desc": "Пали-ридер в браузере с пословным словарём; включает тайское издание и CSCD",
                   "href": "https://d.dhamma.gift/_dprhtml/index.html",
                   "blank": true
                 },

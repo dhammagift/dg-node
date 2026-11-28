@@ -520,7 +520,7 @@ kbd{font:inherit;font-size:12.5px;background:var(--line);border:1px solid var(--
         <div class="scope" id="scopeBoxes"></div>
       </div>
       <div class="row">
-        <div><p class="row-title" id="t-variants">Искать с разночтениями</p><p class="row-desc" id="t-variantsDesc">Варианты чтения других изданий: Buddha Jayanti, Chaṭṭha Saṅgāyana, Siam Rath, PTS. Выключите, чтобы искать только по тексту Mahāsaṅgīti — быстрее.</p></div>
+        <div><p class="row-title" id="t-variants">Искать с разночтениями</p><p class="row-desc" id="t-variantsDesc">Варианты чтения других изданий: Siam Rath, Buddha Jayanti, Chaṭṭha Saṅgāyana, PTS. Выключите, чтобы искать только по тексту Mahāsaṅgīti — быстрее.</p></div>
         <div class="row-control"><span class="switch"><input type="checkbox" id="searchVariants" checked><span class="track"></span><span class="thumb"></span></span></div>
       </div>
 
@@ -1051,7 +1051,7 @@ $('#punct').onchange = e=> localStorage.setItem('removePunct', e.target.checked 
 $('#searchVariants').checked = localStorage.getItem('dhammaSearchVariants') !== 'off';
 $('#searchVariants').onchange = e=> e.target.checked ? localStorage.removeItem('dhammaSearchVariants') : localStorage.setItem('dhammaSearchVariants', 'off');
 // Pali editions in the reader: the ordered list megareader.js getEditions() reads (localStorage dgEditions, none = MS)
-// the three national canons first (BJT, VRI, SR, as in the offline library), then MS, MS05, PTS (owner 2026-11-05: MS can be switched off here, unlike in the downloader)
+// the three national canons first (SR, BJT, VRI: Thai, Sri Lankan, Burmese - owner 2026-11-28), then MS, MS05, PTS (owner 2026-11-05: MS can be switched off here, unlike in the downloader)
 const EDITIONS = [['th','SR','Siam Rath'],['bjt','BJT','Buddha Jayanti'],['my','VRI','Chaṭṭha Saṅgāyana'],['ms','MS','Mahāsaṅgīti'],['mso','MS05','Mahāsaṅgīti 2005'],['pts','PTS','Pali Text Society']];
 function readEditions(){ try { const v = JSON.parse(localStorage.getItem('dgEditions')); return Array.isArray(v) && v.length ? v : ['ms']; } catch(e) { return ['ms']; } }
 function paintEditions(){
@@ -1509,7 +1509,7 @@ const STR = {
     size:'Размер текста', punct:'Показывать пунктуацию в пали', punctDesc:'Выключите, чтобы убрать запятые/кавычки и заменить точки, ? и ! вертикальной чертой — ближе к виду рукописей.',
     gSearch:'Поиск', scope:'Где искать по умолчанию',
     scopeDesc:'В самом поиске область можно менять для одного запроса — здесь только значение по умолчанию.',
-    variants:'Искать с разночтениями', variantsDesc:'Варианты чтения других изданий: Buddha Jayanti, Chaṭṭha Saṅgāyana, Siam Rath, PTS. Выключите, чтобы искать только по тексту Mahāsaṅgīti — быстрее.',
+    variants:'Искать с разночтениями', variantsDesc:'Варианты чтения других изданий: Siam Rath, Buddha Jayanti, Chaṭṭha Saṅgāyana, PTS. Выключите, чтобы искать только по тексту Mahāsaṅgīti — быстрее.',
     searchLangs:'Языки для поиска', searchLangsDesc:'Порядок — это порядок отображения переводов в результатах.',
     sameAsRead:'Так же, как для чтения',
     ctx:'Строк контекста', ctxDesc:'Сколько строк показывать вокруг совпадения.', ctxBefore:'до', ctxAfter:'после',
@@ -1550,7 +1550,7 @@ const STR = {
     size:'Text size', punct:'Show Pali punctuation', punctDesc:'Turn off to drop commas/quotes and replace periods, ? and ! with a vertical bar — closer to the look of manuscripts.',
     gSearch:'Search', scope:'Default search scope',
     scopeDesc:'The scope can still be changed per search — this is only the default.',
-    variants:'Search with variant readings', variantsDesc:'Readings of the other editions: Buddha Jayanti, Chaṭṭha Saṅgāyana, Siam Rath, PTS. Turn off to search the Mahāsaṅgīti text only — faster.',
+    variants:'Search with variant readings', variantsDesc:'Readings of the other editions: Siam Rath, Buddha Jayanti, Chaṭṭha Saṅgāyana, PTS. Turn off to search the Mahāsaṅgīti text only — faster.',
     searchLangs:'Search languages', searchLangsDesc:'Order controls how translations are displayed in results.',
     sameAsRead:'Same as reading',
     ctx:'Context lines', ctxDesc:'How many lines to show around a match.', ctxBefore:'before', ctxAfter:'after',
