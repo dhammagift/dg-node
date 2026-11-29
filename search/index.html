@@ -168,6 +168,9 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
     // not show for a second and then jump away to the place (owner 2026-11-13: «дёргается»)
     hs.textContent = 'html.dg-holding #dg-busy-indicator{display:none!important}html.dg-pm-placing #toc-pane{visibility:hidden}';
     document.head.appendChild(hs);
+    // The table of other numberings (dg-text-router.js findRef), named in the page: the apps' updater takes the files a page
+    // names (dg-apps site-updater.js), so a new or changed table reaches installed apps online, no new build (owner 2026-11-29)
+    window.dgRefsUrl = '/reader/refs.json';
     window.dgFindLine = function (seg) {
       return function () {
         // a verse couplet is drawn as one line under its first id (thig12.1: 6.1 holds 6.1 and 6.2): the reader's fallback

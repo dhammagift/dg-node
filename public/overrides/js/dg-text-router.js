@@ -190,7 +190,7 @@
         var q = refKey(raw);
         if (refs[q]) return Promise.resolve(refs[q]);
         if (!looksLikeRef(q) || typeof fetch !== 'function') return Promise.resolve(null);
-        refTable = refTable || fetch('/reader/refs.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { refTable = null; return null; });
+        refTable = refTable || fetch(global.dgRefsUrl || '/reader/refs.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { refTable = null; return null; });
         return refTable.then(function (t) { var r = resolveRef(q, t); if (r) refs[q] = r; return r; });
     }
     // a page the server served by such a number names the text (dg-fastify.js, meta dg-ref)
