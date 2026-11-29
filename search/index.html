@@ -4189,6 +4189,17 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         // above). Re-arm suppression here so that late reopen gets closed too.
         if (window.dgSuppressAutocompleteUntilInteraction) window.dgSuppressAutocompleteUntilInteraction();
         var route = window.DgTextRouter ? window.DgTextRouter.classify(value) : { type: 'search', query: value };
+        // a number in another numbering (BJT "sn5.12.2.1", PTS "SN v 421", "Mv I.1.1" - dg-text-router.js): the table first,
+        // the text opens at the address as typed; anything else is searched as before
+        if (route.type === 'search' && window.DgTextRouter && window.DgTextRouter.looksLikeRef(value)) {
+            window.DgTextRouter.findRef(value).then(function (hit) {
+                dgSubmitRoute(value, hit ? { type: 'text', id: hit.id, segment: hit.segment, ref: true } : route);
+            });
+            return;
+        }
+        dgSubmitRoute(value, route);
+    });
+    function dgSubmitRoute(value, route) {
         // Явно заданный ?langs= — переносим на новую навигацию тем же способом, что и scope
         // ниже: раньше отсюда терялись ВСЕ параметры кроме scope (баг, замечен пользователем) —
         // langsExplicit (не сам langs, у него всегда есть дефолт 'ru,en') отличает "юзер сам
@@ -4236,7 +4247,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             // открывается на месте, тем же способом, что и клик по сутте в выдаче.
             if (route.find) currentParams.set('s', route.find);
             var qs2 = currentParams.toString();
-            history.pushState({ dgReader: true }, '', '/' + encodeURIComponent(route.id) + (route.segment ? ':' + route.segment : '') + (qs2 ? '?' + qs2 : ''));
+            history.pushState({ dgReader: true }, '', '/' + (route.ref ? encodeURIComponent(value) : encodeURIComponent(route.id) + (route.segment ? ':' + route.segment : '')) + (qs2 ? '?' + qs2 : ''));
             dgLeaveScreen('reader', function () { openReaderInPlace(route.id); });
         } else if (route.type === 'external') {
             // dict.dg / aksharamukha / dharmamitra — a plain external tool, not part of this
@@ -4271,7 +4282,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             history.pushState({ dgToc: true }, '', tocPath + (qs3 ? '?' + qs3 : ''));
             openTocInPlace();
         }
-    });
+    }
 
     // Человеко-читаемый scope-лейбл вместо сырых технических полей (scope='dhamma' и т.п. —
     // внутренние имена, пользователю видны быть не должны) — резолвим по списку префиксов,
@@ -5217,10 +5228,20 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             // dg-fastify.js); the app has no server, and the reader reads the address, so the same rewrite is done here.
             // Vinaya short aliases stay in the address, as on the server.
             var slug = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')), cut = slug.indexOf(':');
-            if (id !== (cut === -1 ? slug : slug.slice(0, cut)).toLowerCase() && !/^pli-tv-/.test(id)) {
+            // another numbering (window.DgTextRouter.refFor) keeps the address as typed
+            if (id !== (cut === -1 ? slug : slug.slice(0, cut)).toLowerCase() && !/^pli-tv-/.test(id) && !window.DgTextRouter.refFor(slug)) {
                 history.replaceState(history.state, '', '/' + encodeURIComponent(id) + (cut === -1 ? '' : slug.slice(cut)) + window.location.search + window.location.hash);
             }
             openReaderInPlace(id); return;
+        }
+        // another numbering the server did not name (the app has no server; a step back to such an address): the table
+        var last = window.location.pathname.split('/').filter(Boolean).pop() || '', at = window.location.pathname;
+        if (window.DgTextRouter && window.DgTextRouter.looksLikeRef(last) && !new URLSearchParams(window.location.search).get('q')) {
+            window.DgTextRouter.findRef(last).then(function (hit) {
+                if (window.location.pathname !== at) return;
+                if (hit) dgLeaveScreen('reader', function () { openReaderInPlace(hit.id); }); else runSearchFromUrl();
+            });
+            return;
         }
         runSearchFromUrl();
     }

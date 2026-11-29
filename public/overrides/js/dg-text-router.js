@@ -138,8 +138,71 @@
     // noFind: the head of "<text> <words>" is checked as a text only, not split again. Splitting it again made
     // classify() exponential in the number of words: a pasted 25-word Pali line froze the page, and the server's
     // /:slug route runs this too.
+    // ---- Other numberings of our texts (owner 2026-11-29: human numbers for people; the address stays as typed, the
+    // canonical stays our id). Asked only after our own ids found nothing, so "an4.100" stays AN 4.100. The table:
+    // configs/reader/refs.json (scripts/build-refs.js), served at /reader/refs.json, inside the apps too.
+    //   BJT, arabic as the BJT writes it: "sn5.12.2.1", "sn-5-12-2-1", "SN 5 12 2 1", "kn-snp-1-1"
+    //   PTS volume and page, the volume roman as the PTS writes it: "SN v 421", "S.v.421", "D ii 47", "Vin ii 105", "M i 56f"
+    //   Khandhakas as the literature cites them: "Mv I.1.1", "Mv 1.6.10", "Cv V.1" (Mahāvagga I-X = kd1-kd10, Cullavagga
+    //   I-XII = kd11-kd22, the section numbers are ours). Names in words ("Pārājika 1") go to the search (owner).
+    var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
+    var PTS_BOOK = { d: 'dn', dn: 'dn', m: 'mn', mn: 'mn', s: 'sn', sn: 'sn', a: 'an', an: 'an', vin: 'vin' };
+    var refs = {};   // an address or a typed number (refKey) -> { id, segment }: what the server named or resolveRef found
+    function refKey(raw) {
+        var q = String(raw == null ? '' : raw);
+        try { q = decodeURIComponent(q); } catch (e) { /* a malformed escape: as it is */ }
+        return q.trim().toLowerCase().replace(/^\/+|\/+$/g, '').replace(/^ru\//, '');
+    }
+    function looksLikeRef(raw) {
+        var q = refKey(raw);
+        return q.length > 0 && q.length <= 30 && /^(?:kn[\s.-]*)?[a-z]+[\s.,-]*(?:[ivx]+[\s.,:]|\d)/.test(q) && /\d/.test(q);
+    }
+    function resolveRef(raw, table) {
+        var q = refKey(raw);
+        if (!q || q.length > 30 || !table) return null;
+        var at = function (v) { var i = v.indexOf(':'); return i === -1 ? { id: v } : { id: v.slice(0, i), segment: v.slice(i + 1) }; };
+        var k = /^(mv|cv)[\s.]*(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i|\d{1,2})(?:[\s.,:]+(\d+(?:[\s.,]+\d+){0,2}))?$/.exec(q);
+        if (k) {
+            var n = ROMAN[k[2]] || +k[2];
+            if (n >= 1 && n <= (k[1] === 'mv' ? 10 : 12)) {
+                var sec = k[3] ? k[3].split(/[\s.,]+/) : null;
+                while (sec && sec.length < 3) sec.push('1');
+                return { id: 'pli-tv-kd' + (k[1] === 'mv' ? n : n + 10), segment: sec ? sec.join('.') : undefined };
+            }
+        }
+        var b = /^(?:kn[\s.-]*)?([a-z]+)[\s.-]*(\d+(?:[\s.,-]+\d+)*)$/.exec(q);
+        var hit = b && table[b[1] + b[2].split(/[\s.,-]+/).join('.')];
+        if (hit) return at(hit);
+        var p = /^(dn|mn|sn|an|vin|d|m|s|a)[\s.,]*(vi|iv|v|i{1,3})[\s.,:]+(\d{1,4})\s*(?:ff?\.?)?$/.exec(q);
+        if (p) {
+            // a page no line starts on (a long line runs over it): the page before
+            for (var page = +p[3]; page > 0 && page > +p[3] - 4; page--) {
+                hit = table['pts:' + PTS_BOOK[p[1]] + ROMAN[p[2]] + '.' + page];
+                if (hit) return at(hit);
+            }
+        }
+        return null;
+    }
+    var refTable = null;
+    // the browser: an address or a search the router did not know -> the text it names, or null (the table is loaded once,
+    // only when asked: a person who never types such a number never downloads it)
+    function findRef(raw) {
+        var q = refKey(raw);
+        if (refs[q]) return Promise.resolve(refs[q]);
+        if (!looksLikeRef(q) || typeof fetch !== 'function') return Promise.resolve(null);
+        refTable = refTable || fetch('/reader/refs.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { refTable = null; return null; });
+        return refTable.then(function (t) { var r = resolveRef(q, t); if (r) refs[q] = r; return r; });
+    }
+    // a page the server served by such a number names the text (dg-fastify.js, meta dg-ref)
+    if (typeof document !== 'undefined' && document.querySelector) {
+        var refMeta = document.querySelector('meta[name="dg-ref"]');
+        if (refMeta) refs[refKey(location.pathname.split('/').pop())] = { id: refMeta.getAttribute('content'), segment: refMeta.getAttribute('data-segment') || undefined };
+    }
+
     function classify(raw, noFind) {
         var original = String(raw == null ? '' : raw).trim();
+        var known = refs[refKey(original)];
+        if (known) return { type: 'text', id: known.id, segment: known.segment, ref: true };
         var exact = original.toLowerCase().replace(/\/+$/, '');
         if (BOOK_ID.test(exact)) return { type: 'text', id: exact };
         var q = normalize(raw);
@@ -310,6 +373,11 @@
         // a hardcoded /settings/ in the app loads the SEARCH page, which is what "Settings" in the
         // burger menu turned into (an iframe of the search page, searching for the word
         // "settings"). Owner-reported.
-        settingsUrl: settingsUrl
+        settingsUrl: settingsUrl,
+        refKey: refKey,
+        refFor: function (raw) { return refs[refKey(raw)] || null; },
+        looksLikeRef: looksLikeRef,
+        resolveRef: resolveRef,
+        findRef: findRef
     };
 })(typeof window !== 'undefined' ? window : this);

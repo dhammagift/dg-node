@@ -2800,7 +2800,7 @@
     document.addEventListener('click', function (e) {
         var a = e.target.closest && e.target.closest('a[href="/assets/diff"]');
         if (!a || currentState() !== 'reader') return;
-        var id = decodeURIComponent(location.pathname.slice(1)).split(/[:/]/)[0].toLowerCase();
+        var id = window.currentReaderSlug || decodeURIComponent(location.pathname.slice(1)).split(/[:/]/)[0].toLowerCase();   // the text's id also at an address in another numbering
         if (!/^[a-z-]+\d/.test(id)) return;
         e.preventDefault();
         location.href = '/assets/diff/?lang=pl&one=' + encodeURIComponent(id) + '&two=' + encodeURIComponent(id);

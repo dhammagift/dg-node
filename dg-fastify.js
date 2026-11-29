@@ -46,6 +46,7 @@ const { normalizeQuery } = require('./core/ai-search.js');
 // Cheap local "is this even a query" gate in front of the whole AI pipeline — see that file and
 // dg-node issue #29 (crawler noise like "lzh-mg-bi-pm_pc127" was reaching DPD and the LLM).
 const { nonQueryReason } = require('./core/query-guard.js');
+const REFS = require('./configs/reader/refs.json');   // other numberings -> our ids (scripts/build-refs.js)
 const { searchHybrid } = require('./core/tipitaka-mcp-client.js');
 const { semanticSearch, remoteSearch, hasLocalIndex } = require('./core/semantic-search.js');
 const { recallSuttas } = require('./core/ai-search.js');
@@ -4200,6 +4201,8 @@ function withTextHead(html, h) {
         h.alternates.map(([l, href]) => `<link rel="alternate" hreflang="${l === 'jpn' ? 'ja' : l}" href="${htmlAttr(href)}">`).join('\n') +
         `\n<link rel="alternate" hreflang="x-default" href="${htmlAttr(h.alternates[0][1])}">\n` +
         (h.keywords ? `<meta name="keywords" content="${htmlAttr(h.keywords)}">\n` : '') +
+        // a text asked by another numbering (core/refs.js): the reader opens our id and keeps the address as typed
+        (h.ref ? `<meta name="dg-ref" content="${htmlAttr(h.ref.id)}"${h.ref.segment ? ` data-segment="${htmlAttr(h.ref.segment)}"` : ''}>\n` : '') +
         (h.termQuery ? `<meta name="dg-term-query" data-slug="${htmlAttr(h.termQuery[0])}" content="${htmlAttr(h.termQuery[1])}">\n` : '') +
         (ld.length ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n` : '');
     let out = html
@@ -4702,11 +4705,12 @@ function searchSsrList(q, lang, result, term) {
     const about = (rendering ? `<p>${esc(term.pali)}: ${ru ? 'перевод Dhamma.Gift' : 'Dhamma.Gift rendering'} — ${esc(rendering)}.</p>` : '') + `<p>${docs}</p>`;
     return `<main class="dg-ssr-results" lang="${ru ? 'ru' : 'en'}"><h1>${head}</h1>${about}${note}<ol>${kept.map(item).join('')}${others.map(item).join('')}</ol></main>`;
 }
-async function sendTextHtml(req, res, dataId, urlId) {
+async function sendTextHtml(req, res, dataId, urlId, ref) {
     let h = null;
     try { h = await textHead(dataId, urlId, req.query.lang); }
     catch (e) { console.warn(`textHead ${dataId}: ${e.message}`); }
     if (!h) return sendVersionedHtml(req, res, searchIndexPath);
+    if (ref) h = { ...h, ref };
     try { h = { ...h, slug: String(dataId).toLowerCase(), nav: navFor(dataId) }; } catch (e) { /* no neighbours: the reader fetches them */ }
     // the text in the HTML only for the default view: another mode/script/translator set would be swapped at once
     const q = req.query;
@@ -4817,6 +4821,10 @@ app.get('/:slug', (req, res) => {
         return res.redirect('/toc/' + encodeURIComponent(suttaId) + query);
     }
     if (rawSlug === 'toc') return sendSiteHtml(req, res, 'toc', '');
+    // another numbering - BJT "sn5.12.2.1", PTS "SN v 421" (core/refs.js): our text at this address, not a redirect (owner
+    // 2026-11-29: human numbers for people; the canonical stays our id, so search engines see no second page)
+    const ref = DgTextRouter.resolveRef(rawSlug, REFS);
+    if (ref && skeletonDB[ref.id]) return sendTextHtml(req, res, ref.id, ref.id, ref);
     return sendSiteHtml(req, res, 'search', rawSlug);
 });
 

@@ -3032,6 +3032,10 @@ async function initReader() {
         segmentId = parts.slice(1).join(':');
     }
 
+    // another numbering (BJT, PTS, Mv/Cv - dg-text-router.js): the address stays as typed, the text and its line are ours
+    const otherRef = query && !searchParam && window.DgTextRouter && window.DgTextRouter.refFor(query);
+    if (otherRef) { query = otherRef.id; if (!segmentId && otherRef.segment) segmentId = otherRef.segment; }
+
     if (query) {
         // Заполняем инпут для удобства
         const citation = document.getElementById("paliauto");
