@@ -3059,7 +3059,7 @@ async function initReader() {
         // used to be drawn from the top and then jerk down to the line (owner 2026-11-08, video of /mn13:14.3). A hold
         // already running for this line (the cold load) is kept, an SPA open starts one here.
         const hold = segmentId && !window.location.hash && window.dgHoldLine
-            ? (window.dgHolding(segmentId) || window.dgHoldLine(window.dgFindLine(segmentId), window.dgLinePlace, segmentId)) : null;
+            ? (window.dgHolding(segmentId) || window.dgHoldLine(window.dgFindLine(segmentId), window.dgLinePlace, segmentId, true)) : null;
         const rendered = await window.buildSutta(normalizedSlug);
         if (hold && !rendered) hold.stop();
         if (rendered && segmentId) {
