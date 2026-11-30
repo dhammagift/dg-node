@@ -4266,8 +4266,10 @@ function withTextHead(html, h) {
     if (h.ssr) out = out.replace('</head>', '<script>document.documentElement.classList.add(\'dg-js\')</script><style>.dg-js .dg-ssr-results{display:none}</style>\n</head>')
         .replace('<body>', () => '<body>' + h.ssr);
     // a browser's page only: a crawler would send the searches for nothing (it gets the list above)
+    // after the links: the early search reads the key term's own query from meta dg-term-query
+    out = out.replace('</head>', links + '</head>');
     if (h.critical === 'results' && !h.bot) out = out.replace('</head>', () => '<script>(' + searchEarly + ')()</script>\n</head>');
-    out = withCritical(out.replace('</head>', links + '</head>'), h.critical);
+    out = withCritical(out, h.critical);
     return h.critical === 'home' ? withHomeTiles(out, h.lang) : out;
 }
 // A results page's cold load (PageSpeed mobile: the first result row is the LCP). searchEarly() runs in <head> and
@@ -4281,6 +4283,10 @@ function searchEarly() {
         var last = location.pathname.split('/').filter(Boolean).pop() || '';
         var k = u.get('q') || (/^(search|index\.html|result|nodejs)$/i.test(last) ? '' : decodeURIComponent(last));
         if (!k) return;
+        // a key term's page runs the term's own query (search/index.html, meta dg-term-query): the same here, or this request
+        // was thrown away and the page sent its own ~0.7 s later (/?q=dukkha: dukkha, then dukkh - Cakkhu's timing 2026-11-30)
+        var tm = document.querySelector('meta[name="dg-term-query"]');
+        if (tm && tm.getAttribute('data-slug').normalize('NFC').toLowerCase() === k.normalize('NFC').toLowerCase()) k = tm.getAttribute('content');
         var c = (s.getItem('selectedScript') || '').toLowerCase();
         var qs = 'q=' + encodeURIComponent(k) + '&scope=' + (u.get('scope') || s.getItem('dhammaSearchScope') || 'default') +
             '&lb=' + (u.get('lb') || s.getItem('dhammaSearchContextBefore') || 0) + '&la=' + (u.get('la') || s.getItem('dhammaSearchContextAfter') || 0) +
