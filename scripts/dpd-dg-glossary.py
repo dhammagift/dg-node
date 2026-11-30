@@ -59,7 +59,7 @@ def load_glossary(path):
             kind = t.get('kind') or ('special: ' + ('assutavā puthujjano bhāsati' if 'обыватель' in t['dgNote'][:60] else 'ariyassa vinaye')
                                      if (t.get('dgNote') or '').startswith('Особое определение') else '')
             out.append({'name': t.get('pali', ''), 'ru': t.get('ru', ''), 'en': t.get('en', '') or t.get('ru', ''), 'links': links, 'kind': kind,
-                        'metaphors': t.get('metaphors') or [], 'assada': t.get('assada') or []})
+                        'metaphors': t.get('metaphors') or [], 'assada': t.get('assada') or [], 'definition': canon.get('definition') or ''})
         return out
     for m in LD_RE.finditer(text):
         try:
@@ -123,6 +123,11 @@ META_KIND = 'color:#b8862e'
 ASSADA = 'Assāda · ādīnava · nissaraṇa'
 
 
+def kind_label(kind, lang):
+    # the sheet's «no formula» = a metaphor the text gives without a marker word (taṇhā sibbinī): shown as plain «metaphor»
+    return ('метафора' if lang == 'ru' else 'metaphor') if kind == 'no formula' else kind
+
+
 # Owner 2026-11-21: a word's metaphors (adhivacana, later seyyathāpi/evameva, yathā, no formula) as one collapsed line under
 # its definition: the kind in italics, the image, the suttas; open shows them all.
 def metaphors_html(items, lang, label=None):
@@ -131,14 +136,72 @@ def metaphors_html(items, lang, label=None):
     # the assāda formula's lines are long and its label names the three: no preview; the metaphors' summary lists the images
     preview = '' if label else ': ' + ', '.join(m['text'] for m in items)
     label = label or ('Метафоры' if lang == 'ru' else 'Metaphors')
-    rows = ''.join(f'<div><i style="{META_KIND}">{m["kind"]}</i> <b>{m["text"]}</b> {seg_links(m.get("refs") or [])}</div>' for m in items)
+    rows = ''.join(f'<div><i style="{META_KIND}">{kind_label(m["kind"], lang)}</i> <b>{m["text"]}</b> {seg_links(m.get("refs") or [])}</div>' for m in items)
     return (f'<details class="dg-meta" style="{META_BOX}"><summary style="cursor:pointer">'
             f'<i style="{META_KIND}">{label}</i> ({len(items)}){preview}</summary>{rows}</details>')
 
 
-def image_line(kind, meaning, gloss, refs):
-    # on the image's own entry: «adhivacana → kāya тело mn23» (the image stands for that meaning)
-    return f'<div class="dg-meta-of"><i style="{META_KIND}">{kind}</i> → <b>{meaning}</b> {gloss} {seg_links(refs)}</div>'
+def image_line(kind, meaning, gloss, refs, text='', lang='en'):
+    # on the image's own entry: «adhivacana → kāya тело mn23» (the image stands for that meaning); a phrase image shows
+    # itself first, «seyyathāpi pabbatasaṅkhepe udakarahado… → catuttha jhāna»
+    shown = f' {text}' if ' ' in text else ''
+    return f'<div class="dg-meta-of"><i style="{META_KIND}">{kind_label(kind, lang)}</i>{shown} → <b>{meaning}</b> {gloss} {seg_links(refs)}</div>'
+
+
+def image_lines(lines, lang):
+    """A word's metaphors seen from the image side. One line as it is; more fold into one line like the word's own
+    metaphors (owner 2026-11-24: purisa is in 18 - folded, all of them can be shown)."""
+    rows = ''.join(image_line(k, mn, gr if lang == 'ru' else ge, r, tx, lang) for k, tx, mn, gr, ge, r in lines)
+    if len(lines) < 2:
+        return rows
+    label = 'Метафоры с этим словом' if lang == 'ru' else 'Metaphors with this word'
+    terms = ', '.join(dict.fromkeys(mn for _, _, mn, _, _, _ in lines))
+    return (f'<details class="dg-meta" style="{META_BOX}"><summary style="cursor:pointer">'
+            f'<i style="{META_KIND}">{label}</i> ({len(lines)}) → {terms}</summary>{rows}</details>')
+
+
+# Owner 2026-11-24: every word of a metaphor that belongs to the image (pabbatasaṅkhepa, udakarahada, nivāta…) leads to it,
+# not only a one-word image; pronouns, particles, numbers and the like do not (vā, ca, tā, sabbā, evaṁ, cha).
+NOT_IMAGE = ('ind.', 'pron.', 'sandhi.', 'card.', 'ordin.', 'prefix.')
+
+
+def image_bases(text, i2h, ebts, nig, by_base, only=None):
+    """The DPD lemma of each of the image's own words (DPD's part of speech says which words are not). One per word: a
+    form can belong to several (nadī: nadi «roared», nadī «river»; kāyo: kā, kāya), the one the word itself spells wins,
+    then the one with most senses."""
+    out = []
+    for w in re.findall(r'[^\W\d_]+', text.lower()):
+        hws = [h for h in i2h.get(w.replace('ṁ', nig), []) if not h.endswith(' (DG)')]
+        pos = lambda h: re.sub(r'<[^>]+>', '', ebts.get(h, ''))
+        keep = [lemma_base(h) for h in hws if (pos(h).startswith(only) if only else not pos(h).startswith(NOT_IMAGE))]
+        if not hws and norm(w) in by_base:
+            keep = [norm(w)]   # the image written as its lemma (vammika, gaṇḍa): not a form of its own in DPD
+        if not keep:
+            continue
+        prefix = lambda b: next((i for i, (x, y) in enumerate(zip(w, b)) if x != y), min(len(w), len(b)))
+        b = max(dict.fromkeys(keep), key=lambda b: (b == w, prefix(b), keep.count(b)))
+        if b not in out:
+            out.append(b)
+    return out
+
+
+# Owner 2026-11-24/28: a word inside another term's definition shows that definition on its own entry, as the
+# metaphors do (kāmupādāna -> upādāna, cakkhu -> samudda, gīta -> ruṇṇa), no counting («1 из 12»). Only the words a
+# definition lists - nouns and adjectives; its formula (vuccati, hoti, bhikkhave, ayaṁ, ekacca…) does not lead to it.
+DEF_POS = ('masc.', 'fem.', 'nt.', 'adj.')
+DEF_FORMULA = {'bhikkhu', 'aya', 'ekacca', 'so', 'sa', 'para', 'dve', 'satta', 'bhante', 'mā', 'katha', 'atthi', 'āyati',
+               'pubba', 'āvuso', 'gahapati', 'brāhmaṇa', 'ānanda', 'mahārāja', 'kaccāna', 'sāriputta', 'yāva', 'katama'}
+
+
+def def_lines(lines, lang):
+    """«опред. → upādāna поддерживание mn9»: the definitions this word is part of; two or more fold into one line."""
+    rows = ''.join(f'<div class="dg-def-of"><i style="{META_KIND}">{kind.removeprefix("special: ") if kind else ("опред." if lang == "ru" else "def.")}</i>'
+                   f' → <b>{mn}</b> {gr if lang == "ru" else ge} {seg_links(r[:1])}</div>' for kind, mn, gr, ge, r in lines)
+    if len(lines) < 2:
+        return rows
+    label = 'Входит в определения' if lang == 'ru' else 'In the definitions of'
+    return (f'<details class="dg-meta" style="{META_BOX}"><summary style="cursor:pointer">'
+            f'<i style="{META_KIND}">{label}</i> ({len(lines)}) → {", ".join(mn for _, mn, _, _, _ in lines)}</summary>{rows}</details>')
 
 
 def main():
@@ -172,14 +235,29 @@ def main():
     nig = 'ṃ' if any('ṃ' in k for k in list(i2h)[:5000]) else 'ṁ'
 
     added = linked_forms = own_forms = with_link = images = 0
-    # image -> its meanings, for the image's own entry (a click on vammika shows «adhivacana → kāya»)
+    # an image word -> the metaphors it is in, for the word's own entry (a click on vammika shows «adhivacana → kāya»,
+    # on udakarahado every metaphor with a udakarahada); each metaphor gets the forms of all its image words, so the
+    # Dictionary card (ddg-ui, dg-glossary.json) finds it the same way
     of_image = {}
     for t in terms:
         for m in t.get('metaphors') or []:
-            of_image.setdefault(m['text'], {'forms': set(), 'lines': []})
-            of_image[m['text']]['forms'].update(m.get('forms') or [])
-            of_image[m['text']]['lines'].append((m['kind'], t['name'], (t.get('ru') or '').split(',')[0].strip(),
-                                                 (t.get('en') or '').split(',')[0].strip(), m.get('refs') or []))
+            line = (m['kind'], m['text'], t['name'], (t.get('ru') or '').split(',')[0].strip(),
+                    (t.get('en') or '').split(',')[0].strip(), m.get('refs') or [])
+            forms = set()
+            for b in image_bases(m['text'], i2h, ebts_en, nig, by_base):
+                if b == norm(t['name']):
+                    continue   # the word itself in its own metaphor (kāyo purisassa samuddo under kāya)
+                d = of_image.setdefault(b, {'forms': by_base.get(b, set()), 'lines': []})
+                if line not in d['lines']:
+                    d['lines'].append(line)
+                forms |= {norm(f) for f in d['forms'] if f}
+            m['forms'] = sorted(forms)
+    of_def = {}   # a word -> the definitions it is part of
+    for t in terms:
+        line = (t.get('kind') or '', t['name'], (t.get('ru') or '').split(',')[0].strip(), (t.get('en') or '').split(',')[0].strip(), t.get('links') or [])
+        for b in image_bases(t.get('definition') or '', i2h, ebts_en, nig, by_base, DEF_POS):
+            if b != norm(t['name']) and b not in DEF_FORMULA:
+                of_def.setdefault(b, []).append(line)
     names = {(t.get('name') or '').strip() for t in terms}
     for t in terms:
         name = (t.get('name') or '').strip()
@@ -188,9 +266,10 @@ def main():
         ru, en = t.get('ru') or '', t.get('en') or t.get('ru') or ''
         links = [l.strip() for l in (t.get('links') or []) if l and l.strip()]
         key = f'{name} (DG)'
-        own = of_image.get(name, {}).get('lines', [])
-        ebts_en[key] = entry(en, links, 'en', t.get('kind') or '') + metaphors_html(t.get('assada'), 'en', ASSADA) + metaphors_html(t.get('metaphors'), 'en') + ''.join(image_line(k, mn, ge, r) for k, mn, gr, ge, r in own)
-        ebts_ru[key] = entry(ru, links, 'ru', t.get('kind') or '') + metaphors_html(t.get('assada'), 'ru', ASSADA) + metaphors_html(t.get('metaphors'), 'ru') + ''.join(image_line(k, mn, gr, r) for k, mn, gr, ge, r in own)
+        own = of_image.get(norm(name), {}).get('lines', [])
+        dfs = of_def.get(norm(name), [])
+        ebts_en[key] = entry(en, links, 'en', t.get('kind') or '') + metaphors_html(t.get('assada'), 'en', ASSADA) + metaphors_html(t.get('metaphors'), 'en') + image_lines(own, 'en') + def_lines(dfs, 'en')
+        ebts_ru[key] = entry(ru, links, 'ru', t.get('kind') or '') + metaphors_html(t.get('assada'), 'ru', ASSADA) + metaphors_html(t.get('metaphors'), 'ru') + image_lines(own, 'ru') + def_lines(dfs, 'ru')
         added += 1
         with_link += bool(links)
         forms = by_base.get(norm(name), set())
@@ -203,23 +282,38 @@ def main():
                 lst.insert(0, key)
                 linked_forms += 1
 
-    # an image that is not a glossary term of its own gets an entry of its own, first for its forms
-    for img, d in of_image.items():
-        if img in names or not d['forms']:
+    # a word that is not a glossary term of its own but is in metaphors or definitions gets an entry of its own, first for its forms
+    defs = 0
+    nnames = {norm(n) for n in names}
+    for img in dict.fromkeys(list(of_image) + list(of_def)):
+        forms = (of_image.get(img) or {}).get('forms') or by_base.get(img, set())
+        if img in nnames or not forms:
             continue
         key = f'{img} (DG)'
-        ebts_en[key] = ''.join(image_line(k, mn, ge, r) for k, mn, gr, ge, r in d['lines'])
-        ebts_ru[key] = ''.join(image_line(k, mn, gr, r) for k, mn, gr, ge, r in d['lines'])
-        images += 1
-        for form in {f.replace('ṁ', nig) for f in d['forms']}:
+        lines = (of_image.get(img) or {}).get('lines', [])
+        ebts_en[key] = image_lines(lines, 'en') + def_lines(of_def.get(img, []), 'en')
+        ebts_ru[key] = image_lines(lines, 'ru') + def_lines(of_def.get(img, []), 'ru')
+        images += bool(lines)
+        defs += img in of_def
+        for form in {f.replace('ṁ', nig) for f in forms if f}:
             lst = i2h.setdefault(form, [])
             if key not in lst:
                 lst.insert(0, key)
     write_js(base / 'dpd_i2h.js', n_i2h, i2h)
+    if sys.argv[2].endswith('.json'):
+        # the glossary with each metaphor's image forms, for the Dictionary card (the job copies it to dg-glossary.json)
+        data = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
+        mf = {(t['name'], m['text']): m['forms'] for t in terms for m in t.get('metaphors') or []}
+        for t in data.get('terms', []):
+            for m in t.get('metaphors') or []:
+                if mf.get((t.get('pali', ''), m['text'])):
+                    m['forms'] = mf[(t.get('pali', ''), m['text'])]
+        Path(sys.argv[2]).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     write_js(base / 'dpd_ebts.js', n_en, ebts_en)
     write_js(base / 'ru' / 'dpd_ebts.js', n_ru, ebts_ru)
     print(f'DG glossary: {added} terms ({with_link} with a segment link), first in {linked_forms} forms, '
-          f'{own_forms} terms without a DPD headword got their own form; {images} metaphor images got an entry of their own')
+          f'{own_forms} terms without a DPD headword got their own form; {images} metaphor images got an entry of their own; '
+          f'{len(of_def)} words show the definitions they are in ({defs} of them with an entry of their own)')
 
 
 if __name__ == '__main__':
