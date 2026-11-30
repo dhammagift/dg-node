@@ -317,7 +317,10 @@ const READER_EDITIONS = [
     { id: 'my', tag: 'VRI', ru: 'Chaṭṭha Saṅgāyana', en: 'Chaṭṭha Saṅgāyana', country: { ru: 'Мьянма', en: 'Myanmar' } },
     { id: 'ms', tag: 'MS', ru: 'Mahāsaṅgīti', en: 'Mahāsaṅgīti' },
     { id: 'mso', tag: 'MS05', ru: 'Mahāsaṅgīti 2005', en: 'Mahāsaṅgīti 2005' },
-    { id: 'pts', tag: 'PTS', ru: 'Pali Text Society', en: 'Pali Text Society', country: { ru: 'Великобритания', en: 'UK' } },
+    { id: 'pts', tag: 'PTS', ru: 'Pali Text Society', en: 'Pali Text Society', country: { ru: 'Великобритания', en: 'UK' },
+      // the GRETIL files say: (C) PTS and Dhammakaya Foundation 2015, CC BY-SA 4.0 - credited where the text is shown
+      credit: '© Pali Text Society, Dhammakaya Foundation · CC BY-SA 4.0',
+      creditUrl: 'https://github.com/dhammagift/offline-data/blob/main/dhammagift/LICENSE.md' },
 ];
 window.dgEditionLabel = (ed, ru) => ed[ru ? 'ru' : 'en'] + (ed.country ? ` (${ed.country[ru ? 'ru' : 'en']})` : '');
 window.DG_EDITIONS = READER_EDITIONS;
@@ -2807,7 +2810,9 @@ window.buildSutta = async function(rawSlug, opts) {
     const translatorByline = `<div id="trn" class="byline${edMulti ? ' dg-eds-byline' : ''}">
     <p><span class="pli-lang" lang="pi">Pāḷi ${lineEds.map(e => e === 'ms'
         ? '<a class="text-decoration-none text-reset" href="/assets/common/abbr.html?s=ms" title="Mahāsaṅgīti Pāḷi">MS</a>'
-        : `<span title="${window.dgEditionLabel(edInfo(e), uiRu)}">${edInfo(e).tag}</span>`).join(' · ')}</span>
+        : edInfo(e).credit
+            ? `<a class="text-decoration-none text-reset" href="${edInfo(e).creditUrl}" target="_blank" title="${window.dgEditionLabel(edInfo(e), uiRu)} · ${edInfo(e).credit}">${edInfo(e).tag}</a>`
+            : `<span title="${window.dgEditionLabel(edInfo(e), uiRu)}">${edInfo(e).tag}</span>`).join(' · ')}</span>
     <span class="right-column">${bylineTranslators}</span></p></div>`;
 
     let cleanSlugReady = slug;
