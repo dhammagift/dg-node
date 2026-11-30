@@ -35,10 +35,15 @@ resign() {
     if [ -n "$origin" ] && [ -f /root/.secrets/site-manifest-signing.pem ]; then
         if node scripts/site-manifest.js --origin "$origin" >/dev/null; then log "app list signed again"; else log "app list signing FAILED"; fi
     elif [ -n "${MANIFEST_FROM:-}" ]; then
-        # e.g. MANIFEST_FROM="ssh -p1000 root@<signer>" in the crontab: wait for the signer's own run, take its list once it is newer
+        # e.g. MANIFEST_FROM="ssh -p1000 root@<signer>" in the crontab: take the signer's list once it names this dictionary
+        # (its hashes of the dictionary files = ours). Not «signed after our start»: the signer may have pulled the same
+        # dictionary hours earlier (F1 17:00 UTC, f3 22:00) and would sign nothing newer that night (2026-11-30).
         for i in $(seq 1 20); do
             if $MANIFEST_FROM "cat $DIR/app-site-manifest.json" > app-site-manifest.json.new 2>/dev/null \
-               && node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(JSON.parse(m.signed).generated>=process.argv[2]?0:1)' app-site-manifest.json.new "$START"; then
+               && node -e 'const fs=require("fs"),c=require("crypto"),h=JSON.parse(JSON.parse(fs.readFileSync(process.argv[1])).signed).hashes,p="/assets/js/standalone-dpd/";
+                  const k=Object.keys(h).filter(u=>u.startsWith(p));
+                  process.exit(k.length&&k.every(u=>{try{return h[u]===c.createHash("sha256").update(fs.readFileSync(process.argv[2]+u.slice(p.length))).digest("hex")}catch{return false}})?0:1)' \
+                  app-site-manifest.json.new "$DPD"; then
                 mv app-site-manifest.json.new app-site-manifest.json && log "app list copied from the signer"; return 0
             fi
             sleep 60
@@ -46,7 +51,6 @@ resign() {
         rm -f app-site-manifest.json.new; log "app list NOT copied (the signer signed nothing new in 20 min)"
     fi
 }
-START=$(date -u +%FT%TZ)
 cd "$DIR" || exit 1
 git fetch -q origin main || { log "fetch failed"; exit 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && exit 0
