@@ -33,7 +33,7 @@
     "brahmali": "Bhikkhu Brahmali",
     "o": "<a href=/docs/principles>o</a>",
     "anandajoti": "Anandajoti Bhikkhu",
-    "thanissaro": "<a href=https://dhammatalks.org/suttas/>Thanissaro Bhikkhu</a>",    
+    "thanissaro": "<a href=https://dhammatalks.org/suttas/>Thanissaro Bhikkhu</a>",
     "kelly": "John Kelly",
     "kelly+sawyer+yareham": "John Kelly, Sue Sawyer, Victoria Yareham <a href=https://github.com/dhammagift/offline-data/blob/main/dhammagift/translation/en_other/KELLY-SAWYER-YAREHAM-LICENSE.md>· Access to Insight terms</a>",
     "kovilo": "Bhikkhu Kovilo",
@@ -64,6 +64,82 @@
     "naratharo": "Phra Naratharo",
     "o": "o",
     "ms": "Mahāsaṅgīti",
-    "vri": "Vipassana Research Institute"
+    "vri": "Vipassana Research Institute",
+    "dhiranandi": "Dhīranandī"
+  },
+  "cs": {
+    "ashinsarana": "Ashin Sarana"
+  },
+  "de": {
+    "sabbamitta": "Sabbamitta",
+    "sonjabuege": "Sonja Büge"
+  },
+  "es": {
+    "font": "Bernat Font",
+    "maggatr": "Magga Traducciones"
+  },
+  "et": {
+    "mgvali": "Margus Väli",
+    "thitanana": "Ṭhitañāṇa Bhikkhu (Dr. Andrus Kahn)"
+  },
+  "fi": {
+    "mudito": "Ajahn Mudito"
+  },
+  "fr": {
+    "christelle": "Christelle Ah-Mouck",
+    "marion": "Marion Ah-Mouck",
+    "sekha": "Rémy Zins"
+  },
+  "gsw": {
+    "flavio": "Flavio Stucky"
+  },
+  "gu": {
+    "trush": "Trushant Majmudar"
+  },
+  "hi": {
+    "trush": "Trushant Majmudar"
+  },
+  "id": {
+    "seniya": "Seniya Ariyakumara"
+  },
+  "it": {
+    "giovannizappa": "Giovanni Zappa"
+  },
+  "jpn": {
+    "kaz": "Kaz Takehara"
+  },
+  "ka": {
+    "luka": "Luka Elizbarashvili"
+  },
+  "lo": {
+    "jayasaro": "Jayasāro Bhikkhu"
+  },
+  "lt": {
+    "piyadassi": "Sayalay Piyadassi"
+  },
+  "my": {
+    "myteam": "Myanmar Translation Team"
+  },
+  "pl": {
+    "hardao": "Piotr Jagodziński",
+    "lucjan": "Paweł Łucjan",
+    "marcinow": "Piotr Marcinów"
+  },
+  "pt": {
+    "laera-quaresma": "Laera et al. & Marco Quaresma"
+  },
+  "sr": {
+    "brankokovacevic": "Branislav Kovačević"
+  },
+  "ta": {
+    "magesh": "Upasaka Magesh"
+  },
+  "tr": {
+    "dogensisapa": "Dōgen Sisapa",
+    "fulyakoksoy": "Fulyak Oksoy",
+    "sen": "Cem Şen"
+  },
+  "vi": {
+    "phantuananh": "Bhikkhu Thích Minh Châu"
   }
 }
