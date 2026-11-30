@@ -194,14 +194,17 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
     };
     window.dgHolding = function (seg) { return hold && (!seg || hold.seg === seg) ? hold : null; };
     window.dgHoldLine = function (find, place, seg, mark) {
+      // a hold that takes over (the interface's scale is put back while the page loads) still marks the opened line
+      // when it was not there yet (Firefox: «SN v 421» marked only after the reader's build - Cakkhu's review 2026-11-30)
+      var markSeg = mark ? seg : (hold && !hold.stopped && hold.markSeg) || null;
       if (hold) hold.stop();
-      var me = { seg: seg, stopped: false, isReady: false, quiet: 0 }, ro = null, mo = null, inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+      var me = { seg: seg, markSeg: markSeg, stopped: false, isReady: false, quiet: 0 }, ro = null, mo = null, inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
       var put = function () {
         var el = find(); if (!el) return false;
         // mark: a link to a line - the line is marked the moment it exists (the server's text), not once the reader has built
         // its own text ~1.5 s later (owner 2026-11-29); the element activateSegmentForTTS marks after the build, the row's
         // first line; the line itself only: while the page is still arriving the finder falls back to the line before it
-        var row = mark && (document.getElementById(seg) || document.querySelector('[id^="' + seg.replace(/"/g, '') + ':"]')), line = row && (row.matches('[class*="-lang"]') ? row : row.querySelector('[class*="-lang"]'));
+        var row = markSeg && (document.getElementById(markSeg) || document.querySelector('[id^="' + markSeg.replace(/"/g, '') + ':"]')), line = row && (row.matches('[class*="-lang"]') ? row : row.querySelector('[class*="-lang"]'));
         if (line && !line.classList.contains('active-word')) line.classList.add('active-word');
         var d = el.getBoundingClientRect().top - place(el);
         if (Math.abs(d) < 1) return false;
@@ -254,7 +257,10 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
       if (/[?&]q=/.test(location.search) && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
       if (pm && window.dgPmPlacing) window.dgPmPlacing(pm[1] || 'bu');
       var m = /^\/[^\/?#:]+:([\w.-]+)/.exec(location.pathname);
-      if (m && !location.hash) window.dgHoldLine(window.dgFindLine(m[1]), window.dgLinePlace, m[1], true);
+      // or a number in another numbering the server named (meta dg-ref, first in <head>): "SN v 421" is a line too
+      var refLine = document.querySelector('meta[name="dg-ref"][data-segment]');
+      var holdSeg = m ? m[1] : refLine && refLine.getAttribute('data-segment');
+      if (holdSeg && !location.hash) window.dgHoldLine(window.dgFindLine(holdSeg), window.dgLinePlace, holdSeg, true);
     } catch (e) {}
   })();
   (function () {
@@ -5239,7 +5245,10 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         }
         // another numbering the server did not name (the app has no server; a step back to such an address): the table
         var last = window.location.pathname.split('/').filter(Boolean).pop() || '', at = window.location.pathname;
-        if (window.DgTextRouter && window.DgTextRouter.looksLikeRef(last) && !new URLSearchParams(window.location.search).get('q')) {
+        // not when the server served this very address: it asked the table already (its canonical is the address itself)
+        var canon = document.querySelector('link[rel="canonical"]'), served = false;
+        try { served = !!canon && decodeURIComponent(new URL(canon.href).pathname) === decodeURIComponent(window.location.pathname); } catch (e) { /* as not served */ }
+        if (!served && window.DgTextRouter && window.DgTextRouter.looksLikeRef(last) && !new URLSearchParams(window.location.search).get('q')) {
             window.DgTextRouter.findRef(last).then(function (hit) {
                 if (window.location.pathname !== at) return;
                 if (hit) dgLeaveScreen('reader', function () { openReaderInPlace(hit.id); }); else runSearchFromUrl();

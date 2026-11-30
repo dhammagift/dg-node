@@ -169,6 +169,7 @@ var PRECACHE_URLS = [
     '/assets/js/copyToClipboard.js',
     '/assets/js/linksdpr.js',
     '/assets/js/ext-links.js', // the reader's external links (linksbjt.js/linksbw.js were the reader's only)
+    '/reader/refs.json', // texts by other numberings (BJT, PTS, Mv/Cv): dg-text-router.js findRef, offline too
     '/assets/js/linksru.js',
     '/assets/js/openDpr.js',
     '/assets/js/openRu.js',

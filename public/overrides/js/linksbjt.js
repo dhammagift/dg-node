@@ -3389,7 +3389,7 @@ var bjtLinksData = [
 ["dhp44-59", "kn-dhp-4"],
 ["dhp60-75", "kn-dhp-5"],
 ["dhp76-89", "kn-dhp-6"],
-["dhp90-00", "kn-dhp-7"],
+["dhp90-99", "kn-dhp-7"],
 ["dhp100-115", "kn-dhp-8"],
 ["dhp116-128", "kn-dhp-9"],
 ["dhp129-145", "kn-dhp-10"],

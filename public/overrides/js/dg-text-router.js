@@ -143,8 +143,8 @@
     // configs/reader/refs.json (scripts/build-refs.js), served at /reader/refs.json, inside the apps too.
     //   BJT, arabic as the BJT writes it: "sn5.12.2.1", "sn-5-12-2-1", "SN 5 12 2 1", "kn-snp-1-1"
     //   PTS volume and page, the volume roman as the PTS writes it: "SN v 421", "S.v.421", "D ii 47", "Vin ii 105", "M i 56f"
-    //   Khandhakas as the literature cites them: "Mv I.1.1", "Mv 1.6.10", "Cv V.1" (Mahāvagga I-X = kd1-kd10, Cullavagga
-    //   I-XII = kd11-kd22, the section numbers are ours). Names in words ("Pārājika 1") go to the search (owner).
+    //   Khandhakas as the literature cites them, the chapter roman: "Mv I.1.1", "Mv I 6 10", "Cv V.1" (Mahāvagga I-X =
+    //   kd1-kd10, Cullavagga I-XII = kd11-kd22, the section numbers are ours; "mv 10" stays the old shorthand for MN 10). Names in words ("Pārājika 1") go to the search (owner).
     var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
     var PTS_BOOK = { d: 'dn', dn: 'dn', m: 'mn', mn: 'mn', s: 'sn', sn: 'sn', a: 'an', an: 'an', vin: 'vin' };
     var refs = {};   // an address or a typed number (refKey) -> { id, segment }: what the server named or resolveRef found
@@ -155,13 +155,15 @@
     }
     function looksLikeRef(raw) {
         var q = refKey(raw);
-        return q.length > 0 && q.length <= 30 && /^(?:kn[\s.-]*)?[a-z]+[\s.,-]*(?:[ivx]+[\s.,:]|\d)/.test(q) && /\d/.test(q);
+        // the books the table has (BJT, PTS) and the Khandhakas, so an ordinary search ("jhana 4") never loads the table
+        return q.length > 0 && q.length <= 30 && (/^(?:kn[\s.-]*)?(?:dn|mn|sn|an|khp|dhp|ud|iti|snp|vv|pv|thag|thig|jat|vin|d|m|s|a)[\s.,-]*(?:\d|(?:vi|iv|v|i{1,3})[\s.,:]+\d)/.test(q)
+            || /^(?:mv|cv)[\s.]*[ivx]+(?:$|[\s.,:])/.test(q));
     }
     function resolveRef(raw, table) {
         var q = refKey(raw);
         if (!q || q.length > 30 || !table) return null;
         var at = function (v) { var i = v.indexOf(':'); return i === -1 ? { id: v } : { id: v.slice(0, i), segment: v.slice(i + 1) }; };
-        var k = /^(mv|cv)[\s.]*(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i|\d{1,2})(?:[\s.,:]+(\d+(?:[\s.,]+\d+){0,2}))?$/.exec(q);
+        var k = /^(mv|cv)[\s.]*(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)(?:[\s.,:]+(\d+(?:[\s.,]+\d+){0,2}))?$/.exec(q);
         if (k) {
             var n = ROMAN[k[2]] || +k[2];
             if (n >= 1 && n <= (k[1] === 'mv' ? 10 : 12)) {

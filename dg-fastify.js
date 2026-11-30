@@ -4201,10 +4201,11 @@ function withTextHead(html, h) {
         h.alternates.map(([l, href]) => `<link rel="alternate" hreflang="${l === 'jpn' ? 'ja' : l}" href="${htmlAttr(href)}">`).join('\n') +
         `\n<link rel="alternate" hreflang="x-default" href="${htmlAttr(h.alternates[0][1])}">\n` +
         (h.keywords ? `<meta name="keywords" content="${htmlAttr(h.keywords)}">\n` : '') +
-        // a text asked by another numbering (core/refs.js): the reader opens our id and keeps the address as typed
-        (h.ref ? `<meta name="dg-ref" content="${htmlAttr(h.ref.id)}"${h.ref.segment ? ` data-segment="${htmlAttr(h.ref.segment)}"` : ''}>\n` : '') +
         (h.termQuery ? `<meta name="dg-term-query" data-slug="${htmlAttr(h.termQuery[0])}" content="${htmlAttr(h.termQuery[1])}">\n` : '') +
         (ld.length ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n` : '');
+    // a text asked by another numbering (dg-text-router.js resolveRef): the reader opens our id and keeps the address as typed.
+    // First in <head>: the line-hold script there (search/index.html) takes the line from it at once (Cakkhu's review 2026-11-30)
+    if (h.ref) html = html.replace('<head>', `<head>\n<meta name="dg-ref" content="${htmlAttr(h.ref.id)}"${h.ref.segment ? ` data-segment="${htmlAttr(h.ref.segment)}"` : ''}>`);
     let out = html
         // the home slogan is the home page's heading only: on a text page the sutta's title is the one h1 (GSC 2026-11-20);
         // its look is #home-motto's own (home.css), not the tag's

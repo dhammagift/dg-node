@@ -36,6 +36,29 @@ for (const [book, dir] of [['dn', 'sutta/dn'], ['mn', 'sutta/mn'], ['sn', 'sutta
         }
     }
 }
+// a text we keep inside a range (an1.1 in an1.1-10, sn12.83 in sn12.83-92): the range, and the text's own lines in it, the way
+// the server opens /an1.9 (core/search-core.js findRangeContaining; Cakkhu's review 2026-11-30: 143 numbers went to the search)
+const { DatabaseSync } = require('node:sqlite');
+const ids = new Set(new DatabaseSync(path.join(REPO, 'dg.db'), { readOnly: true }).prepare('SELECT id FROM suttas').all().map((r) => r.id));
+function rangeOf(id) {
+    const m = /^([a-z-]+\d+\.|[a-z-]+)(\d+)$/.exec(id);
+    if (!m) return null;
+    const re = new RegExp('^' + m[1].replace(/\./g, '\\.') + '(\\d+)-(\\d+)$');
+    for (const r of ids) { const x = re.exec(r); if (x && +m[2] >= +x[1] && +m[2] <= +x[2]) return r; }
+    return null;
+}
+const lost = [];
+for (const [k, v] of Object.entries(refs)) {
+    const id = v.split(':')[0];
+    if (ids.has(id)) continue;
+    const r = rangeOf(id);
+    // SuttaCentral's own grouping (sn12.93-103, an1.132-139) where ours differs: our range of its first text, at that text
+    const start = !r && /^(.+?\.?)(\d+)-\d+$/.exec(id), r2 = start && rangeOf(start[1] + start[2]);
+    if (r) refs[k] = r + ':' + v;
+    else if (r2) refs[k] = r2 + ':' + start[1] + start[2];
+    else { lost.push(k + ' ' + v); delete refs[k]; }
+}
+if (lost.length) console.log(`not in dg.db, left out (${lost.length}): ${lost.slice(0, 10).join(', ')}`);
 fs.writeFileSync(path.join(REPO, 'configs/reader/refs.json'), JSON.stringify(refs));
 const n = (p) => Object.keys(refs).filter((k) => p.test(k)).length;
 console.log(`refs.json: ${n(/^[a-z]+\d/)} BJT numbers, ${n(/^pts:/)} PTS pages`);
