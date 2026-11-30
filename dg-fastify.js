@@ -2186,8 +2186,12 @@ function minifiedJs(abs) {
     const c = minJsCache.get(abs);
     if (c && c.mtimeMs === mtimeMs) return c;
     let entry = { mtimeMs, code: null };
+    const src = fsSync.readFileSync(abs, 'utf8');
+    // a data file under a .js name (textinfo.js is plain JSON): nothing to minify, and no warning at every start
+    // (17 lines a week in the prod error log, the weekly check's top «server error» - 2026-11-30)
+    if (/^\s*[{[]/.test(src)) { minJsCache.set(abs, entry); return entry; }
     try {
-        const r = minJs.minifyJs(fsSync.readFileSync(abs, 'utf8'), path.basename(abs));
+        const r = minJs.minifyJs(src, path.basename(abs));
         entry = { mtimeMs, code: r.code, map: r.map, etag: '"' + crypto.createHash('md5').update(r.code).digest('hex') + '"' };
     } catch (e) {
         console.warn(`minified JS: ${path.relative(__dirname, abs)} served as it is (${e.message})`);
