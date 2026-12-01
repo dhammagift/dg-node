@@ -6,7 +6,7 @@
 Owner 2026-11-05: the glossary's own words and a link to the sutta segment it comes from - not the Pali quote. The link is
 a plain relative address (/an10.114:2.1), so the site and the app open it, online and offline.
 
-For every glossary term an entry "<term> (DG)" goes into both dpd_ebts files, and it is put first in dpd_i2h for every
+For every glossary term an entry "<term> (DG)" goes into dpd_dg.js and ru/dpd_dg.js (read along with dpd_ebts), and it is put first in dpd_i2h for every
 form whose DPD headwords include the term (lemma without its number: "akusala 1" is "akusala"). A term DPD has no
 headword for (a phrase, "adinnādānā veramaṇī") gets its own form. DPD's entries stay exactly as they were. The files are
 written back compact (no indentation) - the same data, a smaller file to download and parse.
@@ -26,6 +26,18 @@ def norm(s):
 
 def lemma_base(headword):
     return norm(re.sub(r'\s+\d+(\.\d+)?$', '', headword))
+
+
+def homonym(headword):
+    """DPD's homonym: «sota 1.1» stream, «sota 2.1» ear -> '1', '2'. Only the dotted numbers are different words; «dukkha 1..4»
+    are senses of one word (dukkho is still dukkha), '' as for a lemma without a number."""
+    m = re.search(r'\s(\d+)\.\d+$', headword)
+    return m[1] if m else ''
+
+
+# DPD splits these into words the project reads as one: samatha 1 «stilling» and 2 «evenness» - the sheet renders samatha
+# «balance, evenness», and the suttas' samatho is DPD's 1
+ONE_WORD = {'samatha'}
 
 
 def read_js(path):
@@ -193,7 +205,24 @@ def image_bases(text, i2h, ebts, nig, by_base, only=None):
         b = max(dict.fromkeys(keep), key=lambda b: (b == w, prefix(b), keep.count(b)))
         if b not in out:
             out.append(b)
+            fams = {homonym(h) for h in hws if lemma_base(h) == b}
+            WORD_HOMONYM[b, text] = fams.pop() if len(fams) == 1 else None   # soto: sota 1 only; sotaṁ: 1 or 2
     return out
+
+
+WORD_HOMONYM = {}   # (lemma base, the text it was found in) -> its one homonym number, None when the form is either
+
+
+def term_homonyms(base, gloss, by_fam, ebts):
+    """The homonyms a glossary term is (sota «ear» -> {'2'}, not the stream's '1'), by its English gloss in DPD's meaning;
+    None when the lemma has one homonym or the gloss tells none apart (owner 2026-12-01: ear metaphors on «soto», stream)."""
+    fams = {f: hws for (b, f), (_, hws) in by_fam.items() if b == base}
+    if len(fams) < 2 or base in ONE_WORD:
+        return None
+    words = [w for w in re.findall(r'[a-z]{3,}', (gloss or '').lower())][:3]
+    mean = lambda h: re.sub(r'\[.*', '', re.sub(r'<[^>]+>', '', ebts.get(h, '')))
+    hit = {f for f, hws in fams.items() if any(re.search(rf'\b{w}\b', mean(h)) for h in hws for w in words)}
+    return hit if 0 < len(hit) < len(fams) else None
 
 
 # Owner 2026-11-24/28: a word inside another term's definition shows that definition on its own entry, as the
@@ -238,9 +267,13 @@ def main():
             del i2h[form]
 
     by_base = {}   # lemma base -> the forms (i2h keys) whose headwords include it
+    by_fam = {}    # (lemma base, homonym number) -> (its forms, its headwords)
     for form, headwords in i2h.items():
         for hw in headwords:
             by_base.setdefault(lemma_base(hw), set()).add(form)
+            fs, hs = by_fam.setdefault((lemma_base(hw), homonym(hw)), (set(), set()))
+            fs.add(form); hs.add(hw)
+    fam_forms = lambda b, fams: set().union(*(by_fam[b, f][0] for f in fams)) if fams else by_base.get(b, set())
 
     # the forms are written the way the file writes them (DPD's export uses ṃ; the glossary may use either)
     nig = 'ṃ' if any('ṃ' in k for k in list(i2h)[:5000]) else 'ṁ'
@@ -257,20 +290,27 @@ def main():
             forms = set()
             # the part in brackets is the passage the image comes from - the meaning side (kammaṁ khettaṁ, viññāṇaṁ bījaṁ,
             # taṇhā sneho): its words are other terms, not the image; taṇhā under kamma's «khetta» was wrong (owner 2026-12-01)
-            for b in image_bases(re.sub(r'\([^)]*\)', ' ', m['text']), i2h, ebts_en, nig, by_base):
+            text = re.sub(r'\([^)]*\)', ' ', m['text'])
+            for b in image_bases(text, i2h, ebts_en, nig, by_base):
                 if b == norm(t['name']):
                     continue   # the word itself in its own metaphor (kāyo purisassa samuddo under kāya)
-                d = of_image.setdefault(b, {'forms': by_base.get(b, set()) | {b}, 'lines': []})   # the lemma too: the card is searched by it
+                d = of_image.setdefault(b, {'forms': set(), 'lines': [], 'fam': []})
+                fam = WORD_HOMONYM.get((b, text))
                 if line not in d['lines']:
                     d['lines'].append(line)
-                forms |= {norm(f) for f in d['forms'] if f}
+                    d['fam'].append(fam)   # the same order as the lines
+                own = fam_forms(b, {fam} if fam is not None else None) | {b}   # the lemma too: the card is searched by it
+                d['forms'] |= own
+                forms |= {norm(f) for f in own if f}
             m['forms'] = sorted(forms)
     of_def = {}   # a word -> the definitions it is part of
+    def_fam = {}  # its homonym in each of them, in the same order
     for t in terms:
         line = (t.get('kind') or '', t['name'], (t.get('ru') or '').split(',')[0].strip(), (t.get('en') or '').split(',')[0].strip(), t.get('links') or [])
         for b in image_bases(t.get('definition') or '', i2h, ebts_en, nig, by_base, DEF_POS):
             if b != norm(t['name']) and b not in DEF_FORMULA:
                 of_def.setdefault(b, []).append(line)
+                def_fam.setdefault(b, []).append(WORD_HOMONYM.get((b, t.get('definition') or '')))
     names = {(t.get('name') or '').strip() for t in terms}
     for t in terms:
         name = (t.get('name') or '').strip()
@@ -279,13 +319,17 @@ def main():
         ru, en = t.get('ru') or '', t.get('en') or t.get('ru') or ''
         links = [l.strip() for l in (t.get('links') or []) if l and l.strip()]
         key = f'{name} (DG)'
-        own = of_image.get(norm(name), {}).get('lines', [])
-        dfs = of_def.get(norm(name), [])
+        # the term's homonym: sota «ear» is not the stream of taṇhā's «soto», nor on its forms (owner 2026-12-01)
+        tb = norm(name)
+        fams = term_homonyms(tb, en, by_fam, ebts_en) if tb in by_base else None
+        img = of_image.get(tb, {})
+        own = [l for l, f in zip(img.get('lines', []), img.get('fam', [])) if l[2] != name and (fams is None or f is None or f in fams)]
+        dfs = [l for l, f in zip(of_def.get(tb, []), def_fam.get(tb, [])) if l[1] != name and (fams is None or f is None or f in fams)]
         ebts_en[key] = entry(en, links, 'en', t.get('kind') or '') + metaphors_html(t.get('assada'), 'en', ASSADA) + metaphors_html(t.get('metaphors'), 'en') + image_lines(own, 'en') + def_lines(dfs, 'en')
         ebts_ru[key] = entry(ru, links, 'ru', t.get('kind') or '') + metaphors_html(t.get('assada'), 'ru', ASSADA) + metaphors_html(t.get('metaphors'), 'ru') + image_lines(own, 'ru') + def_lines(dfs, 'ru')
         added += 1
         with_link += bool(links)
-        forms = by_base.get(norm(name), set())
+        forms = fam_forms(norm(name), fams) if norm(name) in by_base else set()
         if not forms:
             forms = {norm(name).replace('ṁ', nig)}
             own_forms += 1
@@ -327,6 +371,11 @@ def main():
                           'of': [{'kind': k.removeprefix('special: '), 'pali': mn, 'ru': gr, 'en': ge, 'refs': [x.lstrip('/') for x in r[:1]]} for k, mn, gr, ge, r in lines]}
                          for b, lines in of_def.items()]
         Path(sys.argv[2]).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    # The DG entries go into a file of their own (dpd_dg.js, the same var in both languages, like dpd_ebts): with them dpd_ebts.js
+    # grew to 8.3 MB, next to the apps' 8 MiB limit for a listed file (owner 2026-12-01: «отдельным файлом»). The loaders
+    # (paliLookup.js, ai-search.js, mcp-server.js, ddg-ui offline-dpd.js) copy them into dpd_ebts after loading both.
+    for d, out in ((ebts_en, base / 'dpd_dg.js'), (ebts_ru, base / 'ru' / 'dpd_dg.js')):
+        write_js(out, 'dpd_dg', {k: d.pop(k) for k in [k for k in d if k.endswith(' (DG)')]})
     write_js(base / 'dpd_ebts.js', n_en, ebts_en)
     write_js(base / 'ru' / 'dpd_ebts.js', n_ru, ebts_ru)
     print(f'DG glossary: {added} terms ({with_link} with a segment link), first in {linked_forms} forms, '

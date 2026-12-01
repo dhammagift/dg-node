@@ -733,7 +733,11 @@ const dpdCache = {};
 const loadVar = (f) => JSON.parse(fsSync.readFileSync(path.join(DPD_DIR, f), 'utf8').replace(/^var \w+ = /, '').replace(/;\s*$/, ''));
 function dpd(lang) {
     dpdCache.i2h = dpdCache.i2h || loadVar('dpd_i2h.js');
-    dpdCache[lang] = dpdCache[lang] || loadVar(lang === 'ru' ? 'ru/dpd_ebts.js' : 'dpd_ebts.js');
+    if (!dpdCache[lang]) {
+        dpdCache[lang] = loadVar(lang === 'ru' ? 'ru/dpd_ebts.js' : 'dpd_ebts.js');
+        // the DG entries, in a file of their own since 2026-12-01 (scripts/dpd-dg-glossary.py); an older dictionary has none
+        try { Object.assign(dpdCache[lang], loadVar(lang === 'ru' ? 'ru/dpd_dg.js' : 'dpd_dg.js')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    }
     if (!dpdCache.byLemma) { // a bare stem (vammika) is not among the inflected forms: found by its headwords "vammika 1.1"
         dpdCache.byLemma = new Map();
         for (const h of Object.keys(dpdCache[lang])) { const l = h.replace(/ ([\d.]+|\(DG\))$/, ''); dpdCache.byLemma.set(l, [...(dpdCache.byLemma.get(l) || []), h]); }

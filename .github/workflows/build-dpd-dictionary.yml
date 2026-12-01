@@ -183,8 +183,9 @@ jobs:
               t = open(p, encoding='utf-8').read()
               return json.loads(re.sub(r'^\s*(?:var|let|const)?\s*dpd_\w+\s*=\s*', '', t).rstrip().rstrip(';'))
           print('| file | entries now | entries built | MB now | MB built |\n|---|---|---|---|---|')
-          for f in ['dpd_i2h.js', 'dpd_ebts.js', 'ru/dpd_ebts.js', 'dpd_deconstructor.js']:
+          for f in ['dpd_i2h.js', 'dpd_ebts.js', 'ru/dpd_ebts.js', 'dpd_deconstructor.js', 'dpd_dg.js', 'ru/dpd_dg.js']:
               a, b = 'public/overrides/js/standalone-dpd/' + f, 'standalone-dpd/' + f
+              if not (os.path.exists(a) and os.path.exists(b)): print(f'| {f} | | {os.path.exists(b) and len(rd(b))} | | |'); continue
               print(f'| {f} | {len(rd(a))} | {len(rd(b))} | {os.path.getsize(a)/1e6:.1f} | {os.path.getsize(b)/1e6:.1f} |')
           EOF
           echo "DPD $(cat art/dpd-en/release.txt), SBS $(cat art/dpd-ru/ru/release.txt)" >> "$GITHUB_STEP_SUMMARY"
@@ -200,6 +201,8 @@ jobs:
           cp standalone-dpd/dpd_i2h.js standalone-dpd/dpd_ebts.js standalone-dpd/dpd_deconstructor.js $DST/
           cp standalone-dpd/ru/dpd_ebts.js $DST/ru/
           if [ -f standalone-dpd/dg-glossary.json ]; then cp standalone-dpd/dg-glossary.json $DST/; fi
+          # the DG entries, out of dpd_ebts.js since 2026-12-01 (scripts/dpd-dg-glossary.py)
+          if [ -f standalone-dpd/dpd_dg.js ]; then cp standalone-dpd/dpd_dg.js $DST/ && cp standalone-dpd/ru/dpd_dg.js $DST/ru/; fi
           # what this dictionary is built from: the next check compares against it; a rollback is a git revert of this commit
           python3 -c "import json,sys,datetime;json.dump({'key':sys.argv[1],'built_at':datetime.datetime.utcnow().isoformat()+'Z','run':sys.argv[2]},open(sys.argv[3],'w'),indent=1)" "${{ needs.check.outputs.key }}" "${{ github.run_id }}" $DST/build-info.json
           git config user.name "github-actions[bot]"
