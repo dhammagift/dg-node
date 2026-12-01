@@ -736,7 +736,7 @@ function dpd(lang) {
     if (!dpdCache[lang]) {
         dpdCache[lang] = loadVar(lang === 'ru' ? 'ru/dpd_ebts.js' : 'dpd_ebts.js');
         // the DG entries, in a file of their own since 2026-12-01 (scripts/dpd-dg-glossary.py); an older dictionary has none
-        try { Object.assign(dpdCache[lang], loadVar(lang === 'ru' ? 'ru/dpd_dg.js' : 'dpd_dg.js')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+        try { Object.assign(dpdCache[lang], loadVar(lang === 'ru' ? 'ru/dg-glossary.js' : 'dg-glossary.js')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     }
     if (!dpdCache.byLemma) { // a bare stem (vammika) is not among the inflected forms: found by its headwords "vammika 1.1"
         dpdCache.byLemma = new Map();

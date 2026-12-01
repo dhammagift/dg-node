@@ -716,7 +716,7 @@
         '/assets/js/standalone-dpd/dpd_i2h.js',
         '/assets/js/standalone-dpd/dpd_deconstructor.js',
         '/assets/js/standalone-dpd/ru/dpd_ebts.js',
-        '/assets/js/standalone-dpd/dpd_dg.js', '/assets/js/standalone-dpd/ru/dpd_dg.js', // the DG entries (since 2026-12-01)
+        '/assets/js/standalone-dpd/dg-glossary.js', '/assets/js/standalone-dpd/ru/dg-glossary.js', // the DG entries (since 2026-12-01)
         '/assets/css/paliLookup.css',
         '/assets/js/quickModal.js',
         '/assets/js/translators.json',

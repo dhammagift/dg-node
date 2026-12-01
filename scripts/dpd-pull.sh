@@ -65,9 +65,9 @@ git merge-base --is-ancestor HEAD origin/main || { log "not a fast-forward of or
 other=$(git diff --name-only HEAD origin/main | grep -v "^$DPD" || true)
 if [ -n "$other" ] && [ "$MODE" != --test ]; then
     git diff --quiet origin/main -- "$DPD" && exit 0   # the tree has this dictionary already
-    # Since 2026-12-01 the DG entries are a file of their own (dpd_dg.js) that only the new paliLookup.js reads: a host whose
+    # Since 2026-12-01 the DG entries are a file of their own (dg-glossary.js) that only the new paliLookup.js reads: a host whose
     # code is older keeps its dictionary until the rollout brings both (else the popup would lose the DG entries)
-    if git cat-file -e origin/main:${DPD}dpd_dg.js 2>/dev/null && ! grep -q dpd_dg public/overrides/js/paliLookup.js; then
+    if git cat-file -e origin/main:${DPD}dg-glossary.js 2>/dev/null && ! grep -q dg_glossary public/overrides/js/paliLookup.js; then
         log "dictionary from $(git rev-parse --short origin/main) waits for a prod rollout (its DG entries need the new paliLookup.js)"; exit 0
     fi
     git checkout origin/main -- "$DPD" || { log "dictionary checkout failed"; exit 1; }

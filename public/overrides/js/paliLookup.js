@@ -219,9 +219,9 @@ function applyDictConfig(newDict, opts) {
     if (!(opts && opts.auto)) localStorage.setItem('selectedDict', newDict);   // auto: the language's default, not a choice
 
     // Удаляем скрипт противоположного языка при переключении standalone-режима
-    // (and its DG entries, dpd_dg.js: the same global in both languages, like dpd_ebts)
+    // (and its DG entries, dg-glossary.js: the same global in both languages, like dpd_ebts)
     const other = savedDict === "standalone" ? '/assets/js/standalone-dpd/ru/' : savedDict === "standaloneru" ? '/assets/js/standalone-dpd/' : null;
-    if (other) for (const urlToRemove of [other + 'dpd_ebts.js', other + 'dpd_dg.js']) {
+    if (other) for (const urlToRemove of [other + 'dpd_ebts.js', other + 'dg-glossary.js']) {
         const el = document.querySelector(`script[src="${urlToRemove}"], script[data-src="${urlToRemove}"]`);
         if (el) el.remove();
         if (typeof scriptCache !== 'undefined') scriptCache.delete(urlToRemove);
@@ -579,7 +579,7 @@ function lazyLoadStandaloneScripts(lang = 'en') {
         : '/assets/js/standalone-dpd/dpd_ebts.js';
     // The DG glossary's entries ("<term> (DG)"), out of dpd_ebts.js since 2026-12-01 (scripts/dpd-dg-glossary.py): copied into
     // dpd_ebts once both are in. Optional: a dictionary from before has them inside dpd_ebts and no such file.
-    const dgEntries = langSpecific.replace('dpd_ebts.js', 'dpd_dg.js');
+    const dgEntries = langSpecific.replace('dpd_ebts.js', 'dg-glossary.js');
 
     const scripts = [...commonScripts, langSpecific, dgEntries];
     const scriptsToLoad = scripts.filter(src => {
@@ -662,7 +662,7 @@ function lazyLoadStandaloneScripts(lang = 'en') {
         });
 
         Promise.all(loadPromises).then(() => {
-            if (typeof dpd_dg !== 'undefined' && typeof dpd_ebts !== 'undefined') Object.assign(dpd_ebts, dpd_dg);
+            if (typeof dg_glossary !== 'undefined' && typeof dpd_ebts !== 'undefined') Object.assign(dpd_ebts, dg_glossary);
             if (settled) return; // hard timeout already resolved this
             settled = true;
             clearTimeout(hardTimeout);
