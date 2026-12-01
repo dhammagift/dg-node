@@ -100,7 +100,7 @@ def entry(meaning, links, lang, kind=''):
         shown.append(f'<a class="dg-seg" href="{seg}" target="_top">{sutta}</a>')
     if shown:
         # "def." / "опред." in italics says what the links are: the suttas where the term is defined (owner 2026-11-05)
-        out += (' ' if special else f' <i class="dg-def">{"опред." if lang == "ru" else "def."}</i> ') + ', '.join(shown)
+        out += (' ' if special else f' <i class="dg-def">{kind_label("def", lang)}</i> ') + ', '.join(shown)
     return out
 
 
@@ -123,9 +123,20 @@ META_KIND = 'color:#b8862e'
 ASSADA = 'Assāda · ādīnava · nissaraṇa'
 
 
+# Every label the two dictionaries show, in one place (owner 2026-12-01: «централизованно править»): the reader's lookup
+# (this script's html) and the Dictionary card (ddg-ui static/ui.js reads labels from dg-glossary.json). Change a word here
+# and both follow with the next dictionary build. A kind not listed (adhivacana, seyyathāpi, yathā) is shown as it is.
+LABELS = {
+    'no formula': {'ru': 'метафора', 'en': 'metaphor'},   # the sheet's kind for a metaphor with no marker word (taṇhā sibbinī)
+    'def': {'ru': 'опред.', 'en': 'def.'},
+    'metaphors': {'ru': 'Метафоры', 'en': 'Metaphors'},
+    'imagesOf': {'ru': 'Метафоры с этим словом', 'en': 'Metaphors with this word'},
+    'defsOf': {'ru': 'Входит в определения', 'en': 'In the definitions of'},
+}
+
+
 def kind_label(kind, lang):
-    # the sheet's «no formula» = a metaphor the text gives without a marker word (taṇhā sibbinī): shown as plain «metaphor»
-    return ('метафора' if lang == 'ru' else 'metaphor') if kind == 'no formula' else kind
+    return LABELS.get(kind, {}).get(lang, kind)
 
 
 # Owner 2026-11-21: a word's metaphors (adhivacana, later seyyathāpi/evameva, yathā, no formula) as one collapsed line under
@@ -135,7 +146,7 @@ def metaphors_html(items, lang, label=None):
         return ''
     # the assāda formula's lines are long and its label names the three: no preview; the metaphors' summary lists the images
     preview = '' if label else ': ' + ', '.join(m['text'] for m in items)
-    label = label or ('Метафоры' if lang == 'ru' else 'Metaphors')
+    label = label or kind_label('metaphors', lang)
     rows = ''.join(f'<div><i style="{META_KIND}">{kind_label(m["kind"], lang)}</i> <b>{m["text"]}</b> {seg_links(m.get("refs") or [])}</div>' for m in items)
     return (f'<details class="dg-meta" style="{META_BOX}"><summary style="cursor:pointer">'
             f'<i style="{META_KIND}">{label}</i> ({len(items)}){preview}</summary>{rows}</details>')
@@ -154,7 +165,7 @@ def image_lines(lines, lang):
     rows = ''.join(image_line(k, mn, gr if lang == 'ru' else ge, r, tx, lang) for k, tx, mn, gr, ge, r in lines)
     if len(lines) < 2:
         return rows
-    label = 'Метафоры с этим словом' if lang == 'ru' else 'Metaphors with this word'
+    label = kind_label('imagesOf', lang)
     terms = ', '.join(dict.fromkeys(mn for _, _, mn, _, _, _ in lines))
     return (f'<details class="dg-meta" style="{META_BOX}"><summary style="cursor:pointer">'
             f'<i style="{META_KIND}">{label}</i> ({len(lines)}) → {terms}</summary>{rows}</details>')
@@ -195,11 +206,11 @@ DEF_FORMULA = {'bhikkhu', 'aya', 'ekacca', 'so', 'sa', 'para', 'dve', 'satta', '
 
 def def_lines(lines, lang):
     """«опред. → upādāna поддерживание mn9»: the definitions this word is part of; two or more fold into one line."""
-    rows = ''.join(f'<div class="dg-def-of"><i style="{META_KIND}">{kind.removeprefix("special: ") if kind else ("опред." if lang == "ru" else "def.")}</i>'
+    rows = ''.join(f'<div class="dg-def-of"><i style="{META_KIND}">{kind.removeprefix("special: ") if kind else kind_label("def", lang)}</i>'
                    f' → <b>{mn}</b> {gr if lang == "ru" else ge} {seg_links(r[:1])}</div>' for kind, mn, gr, ge, r in lines)
     if len(lines) < 2:
         return rows
-    label = 'Входит в определения' if lang == 'ru' else 'In the definitions of'
+    label = kind_label('defsOf', lang)
     return (f'<details class="dg-meta" style="{META_BOX}"><summary style="cursor:pointer">'
             f'<i style="{META_KIND}">{label}</i> ({len(lines)}) → {", ".join(mn for _, mn, _, _, _ in lines)}</summary>{rows}</details>')
 
@@ -244,10 +255,12 @@ def main():
             line = (m['kind'], m['text'], t['name'], (t.get('ru') or '').split(',')[0].strip(),
                     (t.get('en') or '').split(',')[0].strip(), m.get('refs') or [])
             forms = set()
-            for b in image_bases(m['text'], i2h, ebts_en, nig, by_base):
+            # the part in brackets is the passage the image comes from - the meaning side (kammaṁ khettaṁ, viññāṇaṁ bījaṁ,
+            # taṇhā sneho): its words are other terms, not the image; taṇhā under kamma's «khetta» was wrong (owner 2026-12-01)
+            for b in image_bases(re.sub(r'\([^)]*\)', ' ', m['text']), i2h, ebts_en, nig, by_base):
                 if b == norm(t['name']):
                     continue   # the word itself in its own metaphor (kāyo purisassa samuddo under kāya)
-                d = of_image.setdefault(b, {'forms': by_base.get(b, set()), 'lines': []})
+                d = of_image.setdefault(b, {'forms': by_base.get(b, set()) | {b}, 'lines': []})   # the lemma too: the card is searched by it
                 if line not in d['lines']:
                     d['lines'].append(line)
                 forms |= {norm(f) for f in d['forms'] if f}
@@ -308,6 +321,11 @@ def main():
             for m in t.get('metaphors') or []:
                 if mf.get((t.get('pali', ''), m['text'])):
                     m['forms'] = mf[(t.get('pali', ''), m['text'])]
+        # the card shows the same as the reader from these: the labels, and each word's definitions it is part of (by its forms)
+        data['labels'] = LABELS
+        data['defOf'] = [{'forms': sorted({norm(f) for f in by_base.get(b, set()) | {b} if f}),
+                          'of': [{'kind': k.removeprefix('special: '), 'pali': mn, 'ru': gr, 'en': ge, 'refs': [x.lstrip('/') for x in r[:1]]} for k, mn, gr, ge, r in lines]}
+                         for b, lines in of_def.items()]
         Path(sys.argv[2]).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     write_js(base / 'dpd_ebts.js', n_en, ebts_en)
     write_js(base / 'ru' / 'dpd_ebts.js', n_ru, ebts_ru)

@@ -30,6 +30,13 @@ words() {
 # where this host signs (F1: configs/local/site-manifest.json + the key); a host without the key copies the signer's list.
 resign() {
     [ "$MODE" = --test ] && return 0
+    # The Dictionary app's own list (dict.dhamma.gift) names these dictionary files too - its lookup loads them from
+    # dhamma.gift. Nobody signed it after a new dictionary: from 2026-11-30 the Dictionary app took no update (2026-12-01).
+    if [ -d /var/www/ddg-ui/.git ] && [ -f /root/.secrets/site-manifest-signing.pem ]; then
+        if node scripts/site-manifest.js --origin https://dict.dhamma.gift --git /var/www/ddg-ui --out /var/www/ddg-ui/public/app-site-manifest.json \
+                --root /=/var/www/ddg-ui/public --root "https://dhamma.gift/assets/=$DIR/public/overrides" >/dev/null; then
+            log "dictionary app list signed again"; else log "dictionary app list signing FAILED"; fi
+    fi
     local origin
     origin=$(node -e 'try{process.stdout.write(require(process.argv[1]).origin||"")}catch(e){}' "$DIR/configs/local/site-manifest.json")
     if [ -n "$origin" ] && [ -f /root/.secrets/site-manifest-signing.pem ]; then
