@@ -230,7 +230,10 @@ def term_homonyms(base, gloss, by_fam, ebts):
 # definition lists - nouns and adjectives; its formula (vuccati, hoti, bhikkhave, ayaṁ, ekacca…) does not lead to it.
 DEF_POS = ('masc.', 'fem.', 'nt.', 'adj.')
 DEF_FORMULA = {'bhikkhu', 'aya', 'ekacca', 'so', 'sa', 'para', 'dve', 'satta', 'bhante', 'mā', 'katha', 'atthi', 'āyati',
-               'pubba', 'āvuso', 'gahapati', 'brāhmaṇa', 'ānanda', 'mahārāja', 'kaccāna', 'sāriputta', 'yāva', 'katama'}
+               'pubba', 'āvuso', 'gahapati', 'brāhmaṇa', 'ānanda', 'mahārāja', 'kaccāna', 'sāriputta', 'yāva', 'katama',
+               # the address and the question frame, not the definition: «vuttaṁ bhagavatā» put vutta under passaddhi (owner 2026-12-01),
+               # «bhikkhave» was in 363 definitions, «…pe…» (pa) in 107
+               'bhikkhave', 'bhikkhuno', 'pa', 'vutta', 'bhagavatā', 'bhagavā', 'bhagavant'}
 
 
 def def_lines(lines, lang):
