@@ -6,7 +6,7 @@
 Owner 2026-11-05: the glossary's own words and a link to the sutta segment it comes from - not the Pali quote. The link is
 a plain relative address (/an10.114:2.1), so the site and the app open it, online and offline.
 
-For every glossary term an entry "<term> (DG)" goes into dg-glossary.js and ru/dg-glossary.js (read along with dpd_ebts), and it is put first in dpd_i2h for every
+For every glossary term an entry "<term> (DG)" goes into both dpd_ebts files, and it is put first in dpd_i2h for every
 form whose DPD headwords include the term (lemma without its number: "akusala 1" is "akusala"). A term DPD has no
 headword for (a phrase, "adinnādānā veramaṇī") gets its own form. DPD's entries stay exactly as they were. The files are
 written back compact (no indentation) - the same data, a smaller file to download and parse.
@@ -371,11 +371,6 @@ def main():
                           'of': [{'kind': k.removeprefix('special: '), 'pali': mn, 'ru': gr, 'en': ge, 'refs': [x.lstrip('/') for x in r[:1]]} for k, mn, gr, ge, r in lines]}
                          for b, lines in of_def.items()]
         Path(sys.argv[2]).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    # The DG entries go into a file of their own (dg-glossary.js: the project's own, not DPD's; the same var in both languages, like dpd_ebts): with them dpd_ebts.js
-    # grew to 8.3 MB, next to the apps' 8 MiB limit for a listed file (owner 2026-12-01: «отдельным файлом»). The loaders
-    # (paliLookup.js, ai-search.js, mcp-server.js, ddg-ui offline-dpd.js) copy them into dpd_ebts after loading both.
-    for d, out in ((ebts_en, base / 'dg-glossary.js'), (ebts_ru, base / 'ru' / 'dg-glossary.js')):
-        write_js(out, 'dg_glossary', {k: d.pop(k) for k in [k for k in d if k.endswith(' (DG)')]})
     write_js(base / 'dpd_ebts.js', n_en, ebts_en)
     write_js(base / 'ru' / 'dpd_ebts.js', n_ru, ebts_ru)
     print(f'DG glossary: {added} terms ({with_link} with a segment link), first in {linked_forms} forms, '

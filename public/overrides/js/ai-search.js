@@ -222,9 +222,7 @@
                 if (!useLocal || typeof lazyLoadStandaloneScripts !== 'function') return;
                 const dictLang = savedDict === 'standaloneru' ? 'ru' : 'en';
                 return lazyLoadStandaloneScripts(dictLang)
-                    // the other language's DG entries too (dg-glossary.js, optional: an older dictionary keeps them in dpd_ebts)
-                    .then(() => lang === dictLang ? window.dpd_ebts : loadDpdData(DPD_EBTS_URL[lang]).then(e =>
-                        loadDpdData(DPD_EBTS_URL[lang].replace('dpd_ebts.js', 'dg-glossary.js')).then(d => Object.assign(e, d), () => e)))
+                    .then(() => lang === dictLang ? window.dpd_ebts : loadDpdData(DPD_EBTS_URL[lang]))
                     .then(ebts => {
                         // A later language switch re-rendered the chips; that call fills them.
                         if (container.dataset.glossLang === lang) fillGlosses(container, ebts);

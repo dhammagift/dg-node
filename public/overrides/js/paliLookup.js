@@ -219,9 +219,13 @@ function applyDictConfig(newDict, opts) {
     if (!(opts && opts.auto)) localStorage.setItem('selectedDict', newDict);   // auto: the language's default, not a choice
 
     // Удаляем скрипт противоположного языка при переключении standalone-режима
-    // (and its DG entries, dg-glossary.js: the same global in both languages, like dpd_ebts)
-    const other = savedDict === "standalone" ? '/assets/js/standalone-dpd/ru/' : savedDict === "standaloneru" ? '/assets/js/standalone-dpd/' : null;
-    if (other) for (const urlToRemove of [other + 'dpd_ebts.js', other + 'dg-glossary.js']) {
+    if (savedDict === "standalone") {
+        const urlToRemove = '/assets/js/standalone-dpd/ru/dpd_ebts.js';
+        const el = document.querySelector(`script[src="${urlToRemove}"], script[data-src="${urlToRemove}"]`);
+        if (el) el.remove();
+        if (typeof scriptCache !== 'undefined') scriptCache.delete(urlToRemove);
+    } else if (savedDict === "standaloneru") {
+        const urlToRemove = '/assets/js/standalone-dpd/dpd_ebts.js';
         const el = document.querySelector(`script[src="${urlToRemove}"], script[data-src="${urlToRemove}"]`);
         if (el) el.remove();
         if (typeof scriptCache !== 'undefined') scriptCache.delete(urlToRemove);
@@ -577,11 +581,8 @@ function lazyLoadStandaloneScripts(lang = 'en') {
     const langSpecific = lang === 'ru'
         ? '/assets/js/standalone-dpd/ru/dpd_ebts.js'
         : '/assets/js/standalone-dpd/dpd_ebts.js';
-    // The DG glossary's entries ("<term> (DG)"), out of dpd_ebts.js since 2026-12-01 (scripts/dpd-dg-glossary.py): copied into
-    // dpd_ebts once both are in. Optional: a dictionary from before has them inside dpd_ebts and no such file.
-    const dgEntries = langSpecific.replace('dpd_ebts.js', 'dg-glossary.js');
 
-    const scripts = [...commonScripts, langSpecific, dgEntries];
+    const scripts = [...commonScripts, langSpecific];
     const scriptsToLoad = scripts.filter(src => {
         return !document.querySelector(`script[src="${src}"], script[data-src="${src}"]`) && !scriptCache.has(src);
     });
@@ -642,7 +643,7 @@ function lazyLoadStandaloneScripts(lang = 'en') {
                         document.head.appendChild(inline);
                         scriptCache.set(src, true);
                         scriptResolve();
-                    }, () => { if (src === dgEntries) scriptCache.set(src, true); else anyFailed = true; scriptResolve(); });
+                    }, () => { anyFailed = true; scriptResolve(); });
                     return;
                 }
                 const script = document.createElement('script');
@@ -652,17 +653,12 @@ function lazyLoadStandaloneScripts(lang = 'en') {
                     scriptResolve();
                 };
                 // a failed tag left in the page would count as loaded next time (the filter above) and the lookup would throw
-                script.onerror = () => {
-                    script.remove();
-                    if (src === dgEntries) scriptCache.set(src, true); else anyFailed = true;
-                    scriptResolve();
-                };
+                script.onerror = () => { anyFailed = true; script.remove(); scriptResolve(); };
                 document.head.appendChild(script);
             });
         });
 
         Promise.all(loadPromises).then(() => {
-            if (typeof dg_glossary !== 'undefined' && typeof dpd_ebts !== 'undefined') Object.assign(dpd_ebts, dg_glossary);
             if (settled) return; // hard timeout already resolved this
             settled = true;
             clearTimeout(hardTimeout);
