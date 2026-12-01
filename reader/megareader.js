@@ -315,8 +315,9 @@ const READER_EDITIONS = [
     { id: 'th', tag: 'SR', ru: 'Siam Rath', en: 'Siam Rath', country: { ru: 'Таиланд', en: 'Thailand' } },
     { id: 'bjt', tag: 'BJT', ru: 'Buddha Jayanti', en: 'Buddha Jayanti', country: { ru: 'Шри-Ланка', en: 'Sri Lanka' } },
     { id: 'my', tag: 'VRI', ru: 'Chaṭṭha Saṅgāyana', en: 'Chaṭṭha Saṅgāyana', country: { ru: 'Мьянма', en: 'Myanmar' } },
-    { id: 'ms', tag: 'MS', ru: 'Mahāsaṅgīti', en: 'Mahāsaṅgīti' },
+    // MS05 before MS: the printed Mahāsaṅgīti stands nearer the national canons than the digital text made from it (owner 2026-12-01)
     { id: 'mso', tag: 'MS05', ru: 'Mahāsaṅgīti 2005', en: 'Mahāsaṅgīti 2005' },
+    { id: 'ms', tag: 'MS', ru: 'Mahāsaṅgīti', en: 'Mahāsaṅgīti' },
     { id: 'pts', tag: 'PTS', ru: 'Pali Text Society', en: 'Pali Text Society', country: { ru: 'Великобритания', en: 'UK' },
       // the GRETIL files say: (C) PTS and Dhammakaya Foundation 2015, CC BY-SA 4.0 - credited where the text is shown
       credit: '© Pali Text Society, Dhammakaya Foundation · CC BY-SA 4.0',
@@ -1609,7 +1610,7 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     // translation, and the header keeps the space.
     // Each site with the Pali editions it gives, shown as the same short plates the reader and settings use (owner
     // 2026-11-01). Order (owner 2026-11-28): sites with Pali first, more editions first, then by our order of editions
-    // (Thai, Sri Lankan, Burmese, MS, MS05, PTS); then the sites with translations only, alphabetically (no line between, owner).
+    // (Thai, Sri Lankan, Burmese, MS05, MS, PTS); then the sites with translations only, alphabetically (no line between, owner).
     const links = [];
     const add = (name, html, codes) => links.push({ name, codes: codes || [], html: html.replace('>' + name + '<', '>' + name + eds(...(codes || [])) + '<') });
     const eds = (...codes) => codes.length ? `<span class="dg-link-eds">${codes.map(c => `<span>${c}</span>`).join('')}</span>` : '';
@@ -1650,7 +1651,7 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
         // its Pali is the Chaṭṭha Saṅgāyana (DN 1's words: 98% VRI, 90% BJT, 89% SR - checked 2026-11-28)
         if (dnNum && +dnNum[1] >= 1 && +dnNum[1] <= 34) add('Theravada.su', `<a title="Theravada.su" target="_blank" class="sc-ext-link" href="https://tipitaka.theravada.su/canon/sutta/dn/${dnNum[1]}/table">Theravada.su</a>`, ['VRI']);
     }
-    const RANK = ['SR', 'BJT', 'VRI', 'MS', 'MS05', 'PTS'];
+    const RANK = ['SR', 'BJT', 'VRI', 'MS05', 'MS', 'PTS'];
     const best = (l) => Math.min(...l.codes.map(c => RANK.indexOf(c)));
     const pali = links.filter(l => l.codes.length).sort((a, b) => b.codes.length - a.codes.length || best(a) - best(b) || a.name.localeCompare(b.name));
     const tr = links.filter(l => !l.codes.length).sort((a, b) => a.name.localeCompare(b.name));

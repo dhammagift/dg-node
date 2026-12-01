@@ -4475,7 +4475,7 @@ const SITE_LD = [
         applicationCategory: 'ReferenceApplication', operatingSystem: 'Web, Android, iOS', inLanguage: ['en', 'ru'],
         description: 'Search the Pali Canon (Sutta and Vinaya) in Pali and 25 languages, read suttas with translations side by side, listen and memorize.',
         // Order and wording follow the owner's own view of what DG has and others don't (2026-11-20).
-        featureList: ['6 Pali Canon editions compared in one click, line by line, differences highlighted (Mahāsaṅgīti, Mahāsaṅgīti 2005, Buddha Jayanti, Chaṭṭha Saṅgāyana, Siam Rath, PTS)',
+        featureList: ['6 Pali Canon editions compared in one click, line by line, differences highlighted (Siam Rath, Buddha Jayanti, Chaṭṭha Saṅgāyana, Mahāsaṅgīti 2005, Mahāsaṅgīti, PTS)',
             'Structured search of the Sutta and Vinaya in Pali and translations: every word form, filters by collection and text, grouping by text and by word, regex',
             'Search by meaning: describe a passage in your own words (English or Russian) and find the sutta',
             'Reader with Pali and translations line by line: Syrkin (Russian), Thanissaro Bhikkhu and Sujato (English), 25 languages',
