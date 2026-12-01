@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-24",
+  "updatedAt": "2026-12-01",
   "source": {
     "sheetId": "1s7n7ogJhdtSIweVO9aad63_k7lWrZgyPRUFg34AobMg",
     "gid": "0",
@@ -23925,9 +23925,7 @@
       "en": "stream",
       "canon": {
         "where": [
-          "sn55.5:2.1",
-          "an4.114:2.1",
-          "an5.140:2.1"
+          "sn55.5:2.1"
         ],
         "link": "/sn55.5:2.2",
         "definition": "Katamo nu kho, sāriputta, soto”ti? “Ayameva hi, bhante, ariyo aṭṭhaṅgiko maggo soto, seyyathidaṁ— sammādiṭṭhi, sammāsaṅkappo, sammāvācā, sammākammanto, sammāājīvo, sammāvāyāmo, sammāsati, sammāsamādhī”ti. “Sādhu sādhu, sāriputta. Ayameva hi, sāriputta, ariyo aṭṭhaṅgiko maggo soto, seyyathidaṁ— sammādiṭṭhi …pe… sammāsamādhi. ‘Sotāpanno, sotāpanno’ti hidaṁ, sāriputta, vuccati.",
@@ -23943,9 +23941,7 @@
           "sn22.57:1.2",
           "sn41.5:5.12",
           "sn55.5:2.1",
-          "an4.35:7.4",
-          "an4.114:2.1",
-          "an5.140:2.1"
+          "an4.35:7.4"
         ],
         "broader": [
           "dn28:14.3",
@@ -24485,7 +24481,7 @@
         },
         {
           "kind": "adhivacana",
-          "text": "sota",
+          "text": "soto",
           "refs": [
             "sn41.5:5.10"
           ],
