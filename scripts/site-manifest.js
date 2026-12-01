@@ -44,7 +44,8 @@ const ROOTS = opts('root').length
         ['/spa/', ['public/spa']],
     ].map(([prefix, dirs]) => [prefix, dirs.map((d) => path.join(REPO, d))]);
 const TYPES = /\.(js|mjs|css|svg|png|webp|ico|woff2?|json|mp3|html)$/;
-const SKIP_DIRS = new Set(['texts', 'shots', 'bak', 'unusedcode', 'node_modules']);
+// editions: the legacy tree's editions viewer data, on F1 only (f3 has no offline-data): no app takes it
+const SKIP_DIRS = new Set(['texts', 'shots', 'bak', 'unusedcode', 'node_modules', 'editions']);
 // Answered by a route of their own, not by the file on disk (dg-fastify.js): never listed, so never taken.
 const ROUTED = new Set(['/reader/mode-table.json', '/assets/js/translators.json',
     // built on each host with its own time stamp (npm run build-offline): F1's hash never matched f3's file, and one file that
@@ -52,7 +53,10 @@ const ROUTED = new Set(['/reader/mode-table.json', '/assets/js/translators.json'
     '/offline/build-id.json',
     // written by the site's server on its first page (externalizeMainScript), for the site's page only: the apps keep the
     // script inline, and a host signing before its first page would list last build's copy
-    '/assets/js/dg-main.js']);
+    '/assets/js/dg-main.js',
+    // host-only files no app takes: each host writes its own sitemap state; textinfo* is the legacy tree's server-side data
+    // (build-search-db.js). Listed, they differed between f3 and F1 and buried a real mismatch in noise (2026-12-01).
+    '/settings/sitemap-state.json', '/assets/js/textinfo.json', '/assets/js/textinfoBak.js']);
 const MAX_BYTES = 8 * 1024 * 1024;   // DgSite.put's limit
 
 const hashes = {};
