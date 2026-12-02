@@ -247,7 +247,12 @@ DEF_FORMULA = {'bhikkhu', 'aya', 'ekacca', 'so', 'sa', 'para', 'dve', 'satta', '
                'pubba', 'āvuso', 'gahapati', 'brāhmaṇa', 'ānanda', 'mahārāja', 'kaccāna', 'sāriputta', 'yāva', 'katama',
                # the address and the question frame, not the definition: «vuttaṁ bhagavatā» put vutta under passaddhi (owner 2026-12-01),
                # «bhikkhave» was in 363 definitions, «…pe…» (pa) in 107
-               'bhikkhave', 'bhikkhuno', 'pa', 'vutta', 'bhagavatā', 'bhagavā', 'bhagavant'}
+               'bhikkhave', 'bhikkhuno', 'pa', 'vutta', 'bhagavatā', 'bhagavā', 'bhagavant',
+               # owner 2026-12-02: the scene and the address «очень путает», «такой, столько, некий» and the function words
+               # lead nowhere. Not santa (santaṁ paṇītaṁ: nibbāna), not paṭhama/purima/pacchima, not the metaphors' words.
+               'āyasmā', 'nisinna', 'ārāma', 'thera', 'sādhu', 'rañño',
+               'evarūpa', 'tathārūpa', 'itthannāma', 'yāvant', 'bahu', 'ettāvant', 'anekavihita',
+               'samāna', 'ārabbha', 'attanā', 'attānaṁ', 'saya', 'vata', 'ala', 'santika', 'passa', 'manasi', 'dassanāya'}
 
 
 def def_lines(lines, lang):
