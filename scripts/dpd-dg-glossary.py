@@ -186,6 +186,7 @@ def image_lines(lines, lang):
 # Owner 2026-11-24: every word of a metaphor that belongs to the image (pabbatasaṅkhepa, udakarahada, nivāta…) leads to it,
 # not only a one-word image; pronouns, particles, numbers and the like do not (vā, ca, tā, sabbā, evaṁ, cha).
 NOT_IMAGE = ('ind.', 'pron.', 'sandhi.', 'card.', 'ordin.', 'prefix.')
+stem = lambda w: re.sub(r'[aāiīuūeoṁṃ]+$', '', w)
 first_sense = lambda h: re.search(r'\s(\d+)(?:\.(\d+))?$', h) is None or bool(re.search(r'\s1(?:\.1)?$', h))
 NAME_RE = re.compile(r"^\w+\. (?:\(\w+\) )?(?:\w+ )?(?:name of|family name|monk's name)")
 
@@ -380,6 +381,11 @@ def main():
             # word is a pronoun or one of the frame words above. Not by the stem: DPD lists devāna, mātu, agginā as words too.
             if any(lemma_base(h) == norm(form) != img and (lemma_base(h) in DEF_FORMULA or ebts_en.get(h, '').startswith('pron.'))
                    for h in i2h.get(form, []) if not h.endswith(' (DG)')):
+                continue
+            # a glossary term's own spelling is that term, not another word: santi «peace» shows santi, not santa «calm»
+            # too (owner 2026-12-02). The same word in another spelling stays (vedanā / vedana, saddhā / saddha).
+            f0 = norm(form)
+            if f0 in nnames and not (stem(f0).startswith(stem(img)) or stem(img).startswith(stem(f0))):
                 continue
             lst = i2h.setdefault(form, [])
             if key not in lst:
