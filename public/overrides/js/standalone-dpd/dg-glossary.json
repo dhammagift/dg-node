@@ -1897,13 +1897,7 @@
             "tārakarūpa",
             "tārakarūpesu",
             "tārakarūpānaṁ",
-            "tārakarūpāni",
-            "tāsa",
-            "tāsañca",
-            "tāsaṁ",
-            "tāso",
-            "tāsveva",
-            "tāsā"
+            "tārakarūpāni"
           ]
         }
       ],
@@ -2622,13 +2616,7 @@
             "tārakarūpa",
             "tārakarūpesu",
             "tārakarūpānaṁ",
-            "tārakarūpāni",
-            "tāsa",
-            "tāsañca",
-            "tāsaṁ",
-            "tāso",
-            "tāsveva",
-            "tāsā"
+            "tārakarūpāni"
           ]
         }
       ],
@@ -9373,7 +9361,6 @@
             "balavaṁ",
             "balavā",
             "balavāti",
-            "muddhani",
             "purisa",
             "purisampi",
             "purisassa",
@@ -10847,9 +10834,12 @@
             "pāṇīhipi",
             "pāṇīnaṁ",
             "sela",
+            "selamhi",
+            "selassa",
             "selaṁ",
             "selaṁva",
             "sele",
+            "selo",
             "selā",
             "selāti",
             "selāva",
@@ -14173,13 +14163,7 @@
             "tārakarūpa",
             "tārakarūpesu",
             "tārakarūpānaṁ",
-            "tārakarūpāni",
-            "tāsa",
-            "tāsañca",
-            "tāsaṁ",
-            "tāso",
-            "tāsveva",
-            "tāsā"
+            "tārakarūpāni"
           ]
         }
       ],
@@ -24528,24 +24512,6 @@
             "iti15:3.1",
             "iti105:3.1",
             "snp3.12:28.1"
-          ],
-          "forms": [
-            "dutiya",
-            "dutiyamhi",
-            "dutiyampi",
-            "dutiyanti",
-            "dutiyasmiṁ",
-            "dutiyassa",
-            "dutiyañca",
-            "dutiyaṁ",
-            "dutiye",
-            "dutiyena",
-            "dutiyepi",
-            "dutiyo",
-            "dutiyopi",
-            "dutiyā",
-            "dutiyāpi",
-            "dutiyāya"
           ]
         },
         {
@@ -27913,3281 +27879,6 @@
   "defOf": [
     {
       "forms": [
-        "bhikkhave",
-        "bhikkhaveti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "ācayagāmī dhammo",
-          "ru": "к-накоплению-ведущее явление",
-          "en": "phenomenon leading to accumulation",
-          "refs": [
-            "an10.142:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhamma",
-          "ru": "не-Дхамма",
-          "en": "non-Dhamma",
-          "refs": [
-            "an10.114:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhammavādinī parisā",
-          "ru": "не-Дхамму-говорящее собрание",
-          "en": "assembly speaking non-Dhamma",
-          "refs": [
-            "an2.51:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhammo anattho",
-          "ru": "не-Дхамма и бесцельное",
-          "en": "non-Dhamma and the purposeless",
-          "refs": [
-            "an10.113:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhicittasikkhā",
-          "ru": "высшего-ума-состояния-тренировка",
-          "en": "training in higher mind-state",
-          "refs": [
-            "an3.89:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhipaññāsikkhā",
-          "ru": "высшего-понимания-тренировка",
-          "en": "training in higher understanding",
-          "refs": [
-            "an3.89:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhisīlasikkhā",
-          "ru": "высшей-нравственности-тренировка",
-          "en": "training in higher morality",
-          "refs": [
-            "an3.89:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āgāḷhā paṭipadā",
-          "ru": "грубая практика",
-          "en": "coarse practice",
-          "refs": [
-            "an3.156:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "aggavatī parisā",
-          "ru": "собрание с-лучшими",
-          "en": "assembly with the foremost",
-          "refs": [
-            "an2.44:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "aghaṁ",
-          "ru": "беда (agha)",
-          "en": "misery",
-          "refs": [
-            "sn22.31:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "aghamūlaṁ",
-          "ru": "беды-корень",
-          "en": "root of misery",
-          "refs": [
-            "sn22.31:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ājīvasampadā",
-          "ru": "быта-наделённость",
-          "en": "accomplishment in way of living",
-          "refs": [
-            "an3.119:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ājīvavipatti",
-          "ru": "быта-повреждённость",
-          "en": "failure in way of living",
-          "refs": [
-            "an3.119:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ajjhattaṁ saṅkhittā vīmaṁsā",
-          "ru": "внутренне-сжатое исследование",
-          "en": "internally constricted investigation",
-          "refs": [
-            "sn51.20:22.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ajjhattaṁ saṅkhittaṁ cittaṁ",
-          "ru": "внутренне-сжатое ум-состояние",
-          "en": "internally constricted mind-state",
-          "refs": [
-            "sn51.20:18.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ajjhattaṁ saṅkhittaṁ vīriyaṁ",
-          "ru": "внутренне-сжатая решимость",
-          "en": "internally constricted determination",
-          "refs": [
-            "sn51.20:13.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ajjhattaṁ saṅkhitto chando",
-          "ru": "внутренне-сжатый импульс",
-          "en": "internally constricted impulse",
-          "refs": [
-            "sn51.20:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "akkhamā paṭipadā",
-          "ru": "нетерпеливая практика",
-          "en": "impatient practice",
-          "refs": [
-            "an4.164:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "akusalā dhammā",
-          "ru": "неблаготворные явления",
-          "en": "unbeneficial phenomena",
-          "refs": [
-            "sn45.22:1.4"
-          ]
-        },
-        {
-          "kind": "assutavā puthujjano bhāsati",
-          "pali": "amātāputtikāni bhayāni",
-          "ru": "опасности",
-          "en": "fears that separate mother and child",
-          "refs": [
-            "an3.62:1.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āmisagaru parisā",
-          "ru": "плотское-ценящее собрание",
-          "en": "assembly that values the material",
-          "refs": [
-            "an2.48:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anaggavatī parisā",
-          "ru": "собрание без-лучших",
-          "en": "assembly without the foremost",
-          "refs": [
-            "an2.44:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anariyā parisā",
-          "ru": "неблагородное собрание",
-          "en": "ignoble assembly",
-          "refs": [
-            "an2.45:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anariyo dhammo",
-          "ru": "неблагородное явление",
-          "en": "ignoble phenomenon",
-          "refs": [
-            "an10.135:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anariyo maggo",
-          "ru": "неблагородный путь",
-          "en": "ignoble path",
-          "refs": [
-            "an10.145:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anāsavo dhammo",
-          "ru": "без-истечений явление",
-          "en": "phenomenon without outflows",
-          "refs": [
-            "an10.139:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anattha",
-          "ru": "бесцельное (не-благо)",
-          "en": "purposeless (non-benefit)",
-          "refs": [
-            "an10.137:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anavajjabalaṁ",
-          "ru": "безупречности-сила",
-          "en": "power of blamelessness",
-          "refs": [
-            "an9.5:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anavajjo dhammo",
-          "ru": "безупречное явление",
-          "en": "blameless phenomenon",
-          "refs": [
-            "an10.140:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anupādāparinibbānaṁ",
-          "ru": "без-поддерживания-окончательная-ниббана",
-          "en": "final nibbana without sustaining",
-          "refs": [
-            "an7.55:9.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anupādisesā nibbānadhātu",
-          "ru": "ниббана-дхату без остатка поддерживания",
-          "en": "nibbana-dhatu without residue of sustaining",
-          "refs": [
-            "iti44:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anurakkhaṇāpadhānaṁ",
-          "ru": "сбережения-прилежание",
-          "en": "diligence in preservation",
-          "refs": [
-            "an4.14:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anusotagāmī puggalo",
-          "ru": "по-течению-идущий индивид",
-          "en": "individual going with the stream",
-          "refs": [
-            "an4.5:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anussaritabbo dhammo",
-          "ru": "должное-вспоминаться явление",
-          "en": "phenomenon to be recollected",
-          "refs": [
-            "an10.153:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "apacayagāmī dhammo",
-          "ru": "к-убыванию-ведущее явление",
-          "en": "phenomenon leading to dispersal",
-          "refs": [
-            "an10.142:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "appamāda",
-          "ru": "не-беспечность",
-          "en": "non-carelessness",
-          "refs": [
-            "sn48.56:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "appiyehi sampayogo",
-          "ru": "с-нелюбимыми-соединение",
-          "en": "union-with-the-unloved",
-          "refs": [
-            "dn22:18.27"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "arahaṁ",
-          "ru": "арахант",
-          "en": "arahant",
-          "refs": [
-            "mn39:29.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariya",
-          "ru": "благородный",
-          "en": "noble",
-          "refs": [
-            "mn22:35.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyā paccorohaṇī",
-          "ru": "благородное нисхождение",
-          "en": "noble descent",
-          "refs": [
-            "an10.120:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyā parisā",
-          "ru": "благородное собрание",
-          "en": "noble assembly",
-          "refs": [
-            "an2.45:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo aṭṭhaṅgiko maggo",
-          "ru": "Благородный Восьмеричный Путь",
-          "en": "Noble Eightfold Path",
-          "refs": [
-            "sn45.8:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo dhammo",
-          "ru": "благородное явление",
-          "en": "noble phenomenon",
-          "refs": [
-            "an10.135:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo maggo",
-          "ru": "благородный путь",
-          "en": "noble path",
-          "refs": [
-            "an10.145:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo sammāsamādhi saupaniso",
-          "ru": "благородное правильное самадхи с опорами",
-          "en": "noble right samadhi with its supports",
-          "refs": [
-            "mn117:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "arukūpamacitto puggalo",
-          "ru": "с-умом-подобным-язве индивид",
-          "en": "individual with a mind like an open sore",
-          "refs": [
-            "an3.25:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asaddhammo",
-          "ru": "не-истинная Дхамма",
-          "en": "untrue Dhamma",
-          "refs": [
-            "an10.147:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asādhu",
-          "ru": "не-хорошее",
-          "en": "the not-good",
-          "refs": [
-            "an10.134:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asaṅkhata",
-          "ru": "не-составное",
-          "en": "non-composite",
-          "refs": [
-            "sn43.1:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asaṅkhatagāmimaggo",
-          "ru": "к-несоставному-ведущий путь",
-          "en": "path leading to the unconstituted",
-          "refs": [
-            "sn43.10:1.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asappurisa",
-          "ru": "нечистый человек",
-          "en": "impure person",
-          "refs": [
-            "sn45.25:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asappurisadhammo",
-          "ru": "нечистого-человека явление",
-          "en": "quality of an impure person",
-          "refs": [
-            "an10.148:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asappurisena asappurisataro",
-          "ru": "хуже нечистого человека",
-          "en": "worse than an impure person",
-          "refs": [
-            "an4.201:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavā adhivāsanā pahātabbā",
-          "ru": "истечения",
-          "en": "outflows to be abandoned by enduring",
-          "refs": [
-            "an6.58:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavā bhāvanā pahātabbā",
-          "ru": "истечения",
-          "en": "outflows to be abandoned by development",
-          "refs": [
-            "an6.58:8.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavā parivajjanā pahātabbā",
-          "ru": "истечения",
-          "en": "outflows to be abandoned by avoiding",
-          "refs": [
-            "an6.58:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavā paṭisevanā pahātabbā",
-          "ru": "истечения",
-          "en": "outflows to be abandoned by using",
-          "refs": [
-            "an6.58:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavā saṁvarā pahātabbā",
-          "ru": "истечения",
-          "en": "outflows to be abandoned by restraint",
-          "refs": [
-            "an6.58:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavā vinodanā pahātabbā",
-          "ru": "истечения",
-          "en": "outflows to be abandoned by dispelling",
-          "refs": [
-            "an6.58:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavānaṁ vemattatā",
-          "ru": "истечений-разнообразие",
-          "en": "diversity of outflows",
-          "refs": [
-            "an6.63:28.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsavānaṁ vipāko",
-          "ru": "истечений-созревание-результат",
-          "en": "result of outflows",
-          "refs": [
-            "an6.63:30.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsevitabbo dhammo",
-          "ru": "должное-практиковаться явление",
-          "en": "phenomenon to be cultivated",
-          "refs": [
-            "an10.150:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atapanīyo dhammo",
-          "ru": "не-мучительное явление",
-          "en": "non-tormenting phenomenon",
-          "refs": [
-            "an10.141:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atilīnā vīmaṁsā",
-          "ru": "слишком-вялое исследование",
-          "en": "too slack investigation",
-          "refs": [
-            "sn51.20:20.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atilīnaṁ cittaṁ",
-          "ru": "слишком-вялое ум-состояние",
-          "en": "too slack mind-state",
-          "refs": [
-            "sn51.20:16.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atilīnaṁ vīriyaṁ",
-          "ru": "слишком-вялая решимость",
-          "en": "too slack determination",
-          "refs": [
-            "sn51.20:11.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atilīno chando",
-          "ru": "слишком-вялый импульс",
-          "en": "too slack impulse",
-          "refs": [
-            "sn51.20:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atippaggahitā vīmaṁsā",
-          "ru": "слишком-напряжённое исследование",
-          "en": "too tense investigation",
-          "refs": [
-            "sn51.20:21.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atippaggahitaṁ cittaṁ",
-          "ru": "слишком-напряжённое ум-состояние",
-          "en": "too tense mind-state",
-          "refs": [
-            "sn51.20:17.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atippaggahitaṁ vīriyaṁ",
-          "ru": "слишком-напряжённая решимость",
-          "en": "too tense determination",
-          "refs": [
-            "sn51.20:12.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atippaggahito chando",
-          "ru": "слишком-напряжённый импульс",
-          "en": "too tense impulse",
-          "refs": [
-            "sn51.20:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "attādhipateyyaṁ",
-          "ru": "себя-главенство",
-          "en": "self as authority",
-          "refs": [
-            "an3.40:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "attānuvādabhayaṁ",
-          "ru": "самоосуждения-тревога",
-          "en": "fear of self-reproach",
-          "refs": [
-            "an4.121:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "attha",
-          "ru": "благо",
-          "en": "benefit",
-          "refs": [
-            "an10.137:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "aṭṭhārasa vedanā",
-          "ru": "восемнадцать чувствований",
-          "en": "eighteen feelings",
-          "refs": [
-            "sn36.22:2.14"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "aṭṭhasataṁ vedanā",
-          "ru": "сто восемь чувствований",
-          "en": "one hundred and eight feelings",
-          "refs": [
-            "sn36.22:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "avakujjapañño puggalo",
-          "ru": "с-перевёрнутым-пониманием индивид",
-          "en": "individual with upside-down understanding",
-          "refs": [
-            "an3.30:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittā vīmaṁsā",
-          "ru": "внешне-рассеянное исследование",
-          "en": "externally scattered investigation",
-          "refs": [
-            "sn51.20:23.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittaṁ cittaṁ",
-          "ru": "внешне-рассеянное ум-состояние",
-          "en": "externally scattered mind-state",
-          "refs": [
-            "sn51.20:19.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittaṁ vīriyaṁ",
-          "ru": "внешне-рассеянная решимость",
-          "en": "externally scattered determination",
-          "refs": [
-            "sn51.20:14.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhitto chando",
-          "ru": "внешне-рассеянный импульс",
-          "en": "externally scattered impulse",
-          "refs": [
-            "sn51.20:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahulīkātabbo dhammo",
-          "ru": "должное-умножаться явление",
-          "en": "phenomenon to be made much of",
-          "refs": [
-            "an10.152:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhārādānaṁ",
-          "ru": "ноши-взятие",
-          "en": "taking up the burden",
-          "refs": [
-            "sn22.22:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhārahāro",
-          "ru": "ноши-носитель",
-          "en": "the bearer of the burden",
-          "refs": [
-            "sn22.22:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhāranikkhepanaṁ",
-          "ru": "ноши-сбрасывание",
-          "en": "laying down the burden",
-          "refs": [
-            "sn22.22:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhāro",
-          "ru": "ноша",
-          "en": "the burden",
-          "refs": [
-            "sn22.22:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhāvanābalaṁ",
-          "ru": "развития-сила",
-          "en": "power of development",
-          "refs": [
-            "an2.12:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhāvanāpadhānaṁ",
-          "ru": "развития-прилежание",
-          "en": "diligence in development",
-          "refs": [
-            "an4.14:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhāvetabbo dhammo",
-          "ru": "должное-быть-развито явление",
-          "en": "phenomenon to be developed",
-          "refs": [
-            "an10.151:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bodhipakkhiyā dhammā",
-          "ru": "к-пробуждению-относящиеся явления",
-          "en": "awakening-related phenomena",
-          "refs": [
-            "sn48.51:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brahmacariyaphalānī",
-          "ru": "святой-жизни-плоды",
-          "en": "fruits of the holy life",
-          "refs": [
-            "sn45.39:1.8"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brahmacariyattho",
-          "ru": "святой-жизни-цель",
-          "en": "goal of the holy life",
-          "refs": [
-            "sn45.40:1.8"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brāhmaṇa",
-          "ru": "брахман",
-          "en": "brahmin",
-          "refs": [
-            "mn39:24.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brahmaññaṁ",
-          "ru": "брахманство",
-          "en": "the life of a brahmin",
-          "refs": [
-            "sn45.37:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brahmaññaphalānī",
-          "ru": "брахманства-плоды",
-          "en": "fruits of the brahmin life",
-          "refs": [
-            "sn45.37:1.8"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brahmaññattho",
-          "ru": "брахманства-цель",
-          "en": "goal of the brahmin life",
-          "refs": [
-            "sn45.38:1.8"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "cāgadhanaṁ",
-          "ru": "щедрости-богатство",
-          "en": "wealth of generosity",
-          "refs": [
-            "an5.47:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "catucattārīsaṁ ñāṇavatthūni",
-          "ru": "сорок четыре основы знания",
-          "en": "forty-four bases of knowledge",
-          "refs": [
-            "sn12.33:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "chattiṁsa vedanā",
-          "ru": "тридцать шесть чувствований",
-          "en": "thirty-six feelings",
-          "refs": [
-            "sn36.22:2.17"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "cittasampadā",
-          "ru": "ума-состояния-наделённость",
-          "en": "accomplishment in mind-state",
-          "refs": [
-            "an3.117:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "cittavipatti",
-          "ru": "ума-состояния-повреждённость",
-          "en": "failure in mind-state",
-          "refs": [
-            "an3.117:2.1"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "dalidda assaka anāḷhika",
-          "ru": "нищий",
-          "en": "poor",
-          "refs": [
-            "an6.45:7.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "damā paṭipadā",
-          "ru": "укрощающая практика",
-          "en": "taming practice",
-          "refs": [
-            "an4.164:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "daṇḍabhayaṁ",
-          "ru": "наказания-тревога",
-          "en": "fear of punishment",
-          "refs": [
-            "an4.121:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dassanānuttariyaṁ",
-          "ru": "видения-непревзойдённость",
-          "en": "unsurpassable seeing",
-          "refs": [
-            "an6.30:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhamma",
-          "ru": "явление (Дхамма)",
-          "en": "phenomenon (Dhamma)",
-          "refs": [
-            "mn2:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā bhāvetabbā",
-          "ru": "явления",
-          "en": "phenomena to be developed through direct knowledge",
-          "refs": [
-            "an4.254:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned through direct knowledge",
-          "refs": [
-            "an4.254:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā pariññeyyā",
-          "ru": "явления",
-          "en": "phenomena to be understood through direct knowledge",
-          "refs": [
-            "an4.254:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā sacchikātabbā",
-          "ru": "явления",
-          "en": "phenomena to be witnessed through direct knowledge",
-          "refs": [
-            "an4.254:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā kāyena pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by body",
-          "refs": [
-            "an10.23:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā vācāya pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by speech",
-          "refs": [
-            "an10.23:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammādhipateyyaṁ",
-          "ru": "Дхаммы-главенство",
-          "en": "the Dhamma as authority",
-          "refs": [
-            "an3.40:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammasamādānaṁ paccuppannadukkhaṁ āyatiṁ",
-          "ru": "принятие практики",
-          "en": "taking up a practice painful now",
-          "refs": [
-            "mn45:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammasamādānaṁ paccuppannadukkhañceva āyatiñca",
-          "ru": "принятие практики",
-          "en": "taking up a practice painful now and in the future",
-          "refs": [
-            "mn45:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammasamādānaṁ paccuppannasukhaṁ āyatiṁ",
-          "ru": "принятие практики",
-          "en": "taking up a practice pleasant now",
-          "refs": [
-            "mn46:15.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammasamādānaṁ paccuppannasukhañceva āyatiñca",
-          "ru": "принятие практики",
-          "en": "taking up a practice pleasant now and in the future",
-          "refs": [
-            "mn45:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammavādinī parisā",
-          "ru": "Дхамму-говорящее собрание",
-          "en": "assembly speaking Dhamma",
-          "refs": [
-            "an2.51:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammo attho",
-          "ru": "Дхамма и цель (благо)",
-          "en": "Dhamma and the purpose (benefit)",
-          "refs": [
-            "an10.113:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhātunānattaṁ",
-          "ru": "дхату-разнообразие",
-          "en": "diversity of dhatus",
-          "refs": [
-            "sn14.10:1.16"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "diṭṭhadhammikaṁ vajjaṁ",
-          "ru": "порицаемое в этой жизни",
-          "en": "blame pertaining to this life",
-          "refs": [
-            "an2.1:2.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "diṭṭhisampadā",
-          "ru": "взгляда-наделённость",
-          "en": "accomplishment in view",
-          "refs": [
-            "an3.117:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "diṭṭhivipatti",
-          "ru": "взгляда-повреждённость",
-          "en": "failure in view",
-          "refs": [
-            "an3.117:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "domanassa",
-          "ru": "недовольство (ментальный дискомфорт)",
-          "en": "discontent (mental discomfort)",
-          "refs": [
-            "dn22:18.21"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "domanassindriyaṁ",
-          "ru": "недовольства-способность",
-          "en": "faculty of discontent",
-          "refs": [
-            "sn48.36:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "duggatibhayaṁ",
-          "ru": "плохого-удела-тревога",
-          "en": "fear of a bad destination",
-          "refs": [
-            "an4.121:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkha",
-          "ru": "боль",
-          "en": "pain",
-          "refs": [
-            "dn22:18.18"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhaṁ ariyasaccaṁ",
-          "ru": "боль — благородно-истина",
-          "en": "pain — noble-truth",
-          "refs": [
-            "dn22:18.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
-          "refs": [
-            "dn22:21.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
-          "refs": [
-            "dn22:20.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhasamudayaṁ ariyasaccaṁ",
-          "ru": "боле-скапливание — благородно-истина",
-          "en": "pain-accumulation — noble-truth",
-          "refs": [
-            "dn22:19.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhassa vemattatā",
-          "ru": "боли-разнообразие",
-          "en": "diversity of pain",
-          "refs": [
-            "an6.63:40.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhassa vipāko",
-          "ru": "боли-созревание-результат",
-          "en": "result of pain",
-          "refs": [
-            "an6.63:42.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhavipāko dhammo",
-          "ru": "с-болезненным-созреванием явление",
-          "en": "phenomenon with painful result",
-          "refs": [
-            "an10.144:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhindriyaṁ",
-          "ru": "боли-способность",
-          "en": "faculty of pain",
-          "refs": [
-            "sn48.36:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhudrayo dhammo",
-          "ru": "болью-оборачивающееся явление",
-          "en": "phenomenon yielding pain",
-          "refs": [
-            "an10.143:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "gambhīrā parisā",
-          "ru": "глубокое собрание",
-          "en": "deep assembly",
-          "refs": [
-            "an2.42:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "gandhabbakāyikā",
-          "ru": "гандхаббов-сонма (боги)",
-          "en": "gods of the gandhabba host",
-          "refs": [
-            "sn31.1:1.5"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "hirībalaṁ",
-          "ru": "стыда-сила",
-          "en": "power of conscience",
-          "refs": [
-            "an5.2:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "hirīdhanaṁ",
-          "ru": "стыда-богатство",
-          "en": "wealth of conscience",
-          "refs": [
-            "an7.6:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhi",
-          "ru": "сверхспособность",
-          "en": "psychic power",
-          "refs": [
-            "sn51.19:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhipāda",
-          "ru": "[сверх]-способности-основа",
-          "en": "[super]-abilities-basis",
-          "refs": [
-            "sn51.19:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhipādabhāvanā",
-          "ru": "сверхспособностей-основы-развитие",
-          "en": "development of the bases of psychic power",
-          "refs": [
-            "sn51.19:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhipādabhāvanāgāminī paṭipadā",
-          "ru": "к-сверхспособностей-основы-развитию-ведущая практика",
-          "en": "practice leading to the development of the bases of psychic power",
-          "refs": [
-            "sn51.19:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "jarā",
-          "ru": "старение",
-          "en": "aging",
-          "refs": [
-            "dn22:18.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "jāti",
-          "ru": "рождение",
-          "en": "birth",
-          "refs": [
-            "dn22:18.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇa",
-          "ru": "благое (полезное)",
-          "en": "good (beneficial)",
-          "refs": [
-            "an4.207:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇadhammena kalyāṇadhammataro",
-          "ru": "благее благого-нравом",
-          "en": "better in character than the good",
-          "refs": [
-            "an4.209:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇadhammo",
-          "ru": "благого-нрава",
-          "en": "of good character",
-          "refs": [
-            "an4.209:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇena kalyāṇataro",
-          "ru": "благее благого",
-          "en": "better than the good",
-          "refs": [
-            "an4.207:5.1"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "kāma, kāmaguṇā",
-          "ru": "желание",
-          "en": "desire",
-          "refs": [
-            "an6.63:8.9"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāmabhogiseyyā",
-          "ru": "лежание потребителя-желаний",
-          "en": "lying posture of an enjoyer of desire",
-          "refs": [
-            "an4.246:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāmānaṁ vemattatā",
-          "ru": "желаний-разнообразие",
-          "en": "diversity of desires",
-          "refs": [
-            "an6.63:9.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāmānaṁ vipāko",
-          "ru": "желаний-созревание-результат",
-          "en": "result of desires",
-          "refs": [
-            "an6.63:12.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāmayogavisaṁyogo",
-          "ru": "от-желания-связи-развязывание",
-          "en": "unbinding from the bond of desire",
-          "refs": [
-            "an4.10:5.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāmayogo",
-          "ru": "желания-связь",
-          "en": "bond of desire",
-          "refs": [
-            "an4.10:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammaṁ akaṇhaasukkaṁ akaṇhaasukkavipākaṁ",
-          "ru": "не-тёмная не-светлая активность с не-тёмным не-светлым созреванием",
-          "en": "neither-dark-nor-bright activity with neither-dark-nor-bright result",
-          "refs": [
-            "an4.233:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammaṁ kaṇhaṁ kaṇhavipākaṁ",
-          "ru": "тёмная активность с тёмным созреванием",
-          "en": "dark activity with dark result",
-          "refs": [
-            "an4.233:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammaṁ kaṇhasukkaṁ kaṇhasukkavipākaṁ",
-          "ru": "тёмно-светлая активность с тёмно-светлым созреванием",
-          "en": "dark-and-bright activity with dark-and-bright result",
-          "refs": [
-            "an4.233:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammaṁ sukkaṁ sukkavipākaṁ",
-          "ru": "светлая активность со светлым созреванием",
-          "en": "bright activity with bright result",
-          "refs": [
-            "an4.233:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammānaṁ vemattatā",
-          "ru": "активностей-разнообразие",
-          "en": "diversity of activities",
-          "refs": [
-            "an6.63:34.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammānaṁ vipāko",
-          "ru": "активностей-созревание-результат",
-          "en": "result of activities",
-          "refs": [
-            "an6.63:36.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
-          "refs": [
-            "sn35.146:1.14"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammanirodho",
-          "ru": "активности-устранение",
-          "en": "elimination of activity",
-          "refs": [
-            "sn35.146:1.11"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammantasampadā",
-          "ru": "поступков-наделённость",
-          "en": "accomplishment in deeds",
-          "refs": [
-            "an3.119:4.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammantavipatti",
-          "ru": "поступков-повреждённость",
-          "en": "failure in deeds",
-          "refs": [
-            "an3.119:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kaṇhamaggo",
-          "ru": "тёмный путь",
-          "en": "dark path",
-          "refs": [
-            "an10.146:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kaṇho maggo",
-          "ru": "тёмный путь",
-          "en": "dark path",
-          "refs": [
-            "an10.190:1.3"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "kaṇṭaka",
-          "ru": "колючка",
-          "en": "thorn",
-          "refs": [
-            "sn35.244:4.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāyamoneyyaṁ",
-          "ru": "тела-безмолвие",
-          "en": "silence of body",
-          "refs": [
-            "an3.122:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāyasoceyyaṁ",
-          "ru": "тела-чистота",
-          "en": "purity of body",
-          "refs": [
-            "an3.120:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "khamā paṭipadā",
-          "ru": "терпеливая практика",
-          "en": "patient practice",
-          "refs": [
-            "an4.164:2.1"
-          ]
-        },
-        {
-          "kind": "assutavā puthujjano bhāsati",
-          "pali": "khaṇakicco loko",
-          "ru": "мир",
-          "en": "the world is a matter of the right moment",
-          "refs": [
-            "an8.29:1.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kusalā dhammā",
-          "ru": "благотворные явления",
-          "en": "beneficial phenomena",
-          "refs": [
-            "sn45.22:1.7"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "lohita",
-          "ru": "кровь",
-          "en": "blood",
-          "refs": [
-            "mn38:27.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "lokādhipateyyaṁ",
-          "ru": "мира-главенство",
-          "en": "the world as authority",
-          "refs": [
-            "an3.40:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "majjhimā paṭipadā",
-          "ru": "серединная практика",
-          "en": "middle practice",
-          "refs": [
-            "an3.156:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "manomoneyyaṁ",
-          "ru": "ума-представления-безмолвие",
-          "en": "silence of mind",
-          "refs": [
-            "an3.122:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "manosoceyyaṁ",
-          "ru": "ума-представления-чистота",
-          "en": "purity of mind",
-          "refs": [
-            "an3.120:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "maraṇa",
-          "ru": "умирание",
-          "en": "dying",
-          "refs": [
-            "dn22:18.9"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchādiṭṭhi",
-          "ru": "ошибочный взгляд",
-          "en": "wrong view",
-          "refs": [
-            "mn117:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchāpaṭipadā",
-          "ru": "ошибочная практика",
-          "en": "wrong practice",
-          "refs": [
-            "sn12.3:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchāpaṭipanno",
-          "ru": "ошибочно-практикующий",
-          "en": "one practising wrongly",
-          "refs": [
-            "sn45.32:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchāpaṭipatti",
-          "ru": "ошибочное практикование",
-          "en": "wrong practising",
-          "refs": [
-            "sn45.31:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchattā",
-          "ru": "ошибочность",
-          "en": "wrongness",
-          "refs": [
-            "sn45.21:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na anussaritabbo dhammo",
-          "ru": "не-должное-вспоминаться явление",
-          "en": "phenomenon not to be recollected",
-          "refs": [
-            "an10.153:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na āsevitabbo dhammo",
-          "ru": "не-должное-практиковаться явление",
-          "en": "phenomenon not to be cultivated",
-          "refs": [
-            "an10.150:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na bahulīkātabbo dhammo",
-          "ru": "не-должное-умножаться явление",
-          "en": "phenomenon not to be made much of",
-          "refs": [
-            "an10.152:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na bhāvetabbo dhammo",
-          "ru": "не-должное-быть-развито явление",
-          "en": "phenomenon not to be developed",
-          "refs": [
-            "an10.151:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na sacchikātabbo dhammo",
-          "ru": "не-должное-быть-засвидетельствовано явление",
-          "en": "phenomenon not to be witnessed",
-          "refs": [
-            "an10.154:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na uppādetabbo dhammo",
-          "ru": "не-должное-быть-порождено явление",
-          "en": "phenomenon not to be generated",
-          "refs": [
-            "an10.149:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nānussaritabbo dhammo",
-          "ru": "не-должное-вспоминаться явление",
-          "en": "phenomenon not to be recollected",
-          "refs": [
-            "an10.197:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nāsevitabbo dhammo",
-          "ru": "не-должное-практиковаться явление",
-          "en": "phenomenon not to be cultivated",
-          "refs": [
-            "an10.194:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "navakammaṁ",
-          "ru": "новая активность",
-          "en": "new activity",
-          "refs": [
-            "sn35.146:1.8"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nijjhāmā paṭipadā",
-          "ru": "иссушающая практика",
-          "en": "scorching practice",
-          "refs": [
-            "an3.156:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisatarā pīti",
-          "ru": "не-плотская",
-          "en": "illumination-rapture more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisatarā upekkhā",
-          "ru": "не-плотское",
-          "en": "equanimous-seeing more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:9.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisataraṁ sukhaṁ",
-          "ru": "не-плотское",
-          "en": "pleasant more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisataro vimokkho",
-          "ru": "не-плотское",
-          "en": "liberation more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:11.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā pīti",
-          "ru": "не-плотская озарённость-упоение",
-          "en": "non-carnal illumination-rapture",
-          "refs": [
-            "sn36.31:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā upekkhā",
-          "ru": "не-плотское равностное-видение",
-          "en": "non-carnal equanimous-seeing",
-          "refs": [
-            "sn36.31:8.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisaṁ sukhaṁ",
-          "ru": "не-плотское приятное",
-          "en": "non-carnal pleasant",
-          "refs": [
-            "sn36.31:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "okkācitavinītā parisā",
-          "ru": "собрание",
-          "en": "assembly trained in bombast",
-          "refs": [
-            "an2.47:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ottappabalaṁ",
-          "ru": "боязни-проступка-сила",
-          "en": "power of prudence",
-          "refs": [
-            "an5.2:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ottappadhanaṁ",
-          "ru": "боязни-проступка-богатство",
-          "en": "wealth of prudence",
-          "refs": [
-            "an7.6:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pahānapadhānaṁ",
-          "ru": "покидания-прилежание",
-          "en": "diligence in abandoning",
-          "refs": [
-            "dn33:1.11.84"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pahānappadhānaṁ",
-          "ru": "покидания-прилежание",
-          "en": "diligence in abandoning",
-          "refs": [
-            "an4.14:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pañcakkhandhā",
-          "ru": "пять блоков",
-          "en": "five blocks",
-          "refs": [
-            "sn22.48:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paññābala",
-          "ru": "понимания-сила",
-          "en": "understanding-power",
-          "refs": [
-            "an5.2:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paññādhanaṁ",
-          "ru": "понимания-богатство",
-          "en": "wealth of understanding",
-          "refs": [
-            "an5.47:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paññindriya",
-          "ru": "понимания-способность",
-          "en": "understanding-ability",
-          "refs": [
-            "sn48.9:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpadhammena pāpadhammataro",
-          "ru": "вреднее вредного-нравом",
-          "en": "worse in character than the harmful",
-          "refs": [
-            "an4.209:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpadhammo",
-          "ru": "вредного-нрава",
-          "en": "of harmful character",
-          "refs": [
-            "an4.209:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpena pāpataro",
-          "ru": "вреднее вредного",
-          "en": "more harmful than the harmful",
-          "refs": [
-            "an4.207:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpikā icchā",
-          "ru": "вредное желание",
-          "en": "harmful wish",
-          "refs": [
-            "an10.23:6.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpikā issā",
-          "ru": "вредная зависть",
-          "en": "harmful envy",
-          "refs": [
-            "an10.23:5.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpo",
-          "ru": "вредный",
-          "en": "harmful one",
-          "refs": [
-            "an4.207:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parānuvādabhayaṁ",
-          "ru": "осуждения-другими-тревога",
-          "en": "fear of reproach by others",
-          "refs": [
-            "an4.121:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parāyanagāmimaggo",
-          "ru": "к-опоре-ведущий путь",
-          "en": "path leading to the final goal",
-          "refs": [
-            "sn43.44:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parāyanaṁ",
-          "ru": "опора (конечная цель)",
-          "en": "the final goal",
-          "refs": [
-            "sn43.44:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parideva",
-          "ru": "плач (стон",
-          "en": "lamentation (moaning",
-          "refs": [
-            "dn22:18.15"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pariññā",
-          "ru": "всестороннее понимание",
-          "en": "comprehensive understanding",
-          "refs": [
-            "sn22.23:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pariññātāvī puggalo",
-          "ru": "всесторонне-понявший индивид",
-          "en": "individual who has fully understood",
-          "refs": [
-            "sn22.106:1.14"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pariññeyyā dhammā",
-          "ru": "должные-быть-поняты явления",
-          "en": "phenomena to be understood",
-          "refs": [
-            "sn22.106:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parisākasaṭo",
-          "ru": "собрания-отбросы",
-          "en": "dregs of an assembly",
-          "refs": [
-            "an2.46:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parisāmaṇḍo",
-          "ru": "собрания-сливки",
-          "en": "cream of an assembly",
-          "refs": [
-            "an2.46:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāsāṇalekhūpamo puggalo",
-          "ru": "подобный-надписи-на-камне индивид",
-          "en": "individual like a line drawn in rock",
-          "refs": [
-            "an3.132:1.2"
-          ]
-        },
-        {
-          "kind": "assutavā puthujjano bhāsati",
-          "pali": "pātāla",
-          "ru": "бездна (pātāla)",
-          "en": "abyss",
-          "refs": [
-            "sn36.4:1.5"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pathavilekhūpamo puggalo",
-          "ru": "подобный-надписи-на-земле индивид",
-          "en": "individual like a line drawn in earth",
-          "refs": [
-            "an3.132:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭiccasamuppāda",
-          "ru": "зависимое возникновение",
-          "en": "dependent arising",
-          "refs": [
-            "sn12.1:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭiccasamuppannā dhammā",
-          "ru": "зависимо-возникшие явления",
-          "en": "dependently arisen phenomena",
-          "refs": [
-            "sn12.20:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭipadā dandhābhiññā",
-          "ru": "практика с медленным прямым знанием",
-          "en": "practice with slow direct knowledge",
-          "refs": [
-            "an4.162:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭipadā khippābhiññā",
-          "ru": "практика с быстрым прямым знанием",
-          "en": "practice with quick direct knowledge",
-          "refs": [
-            "an4.162:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭipucchāvinītā parisā",
-          "ru": "собрание",
-          "en": "assembly trained by questioning",
-          "refs": [
-            "an2.47:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭisaṅkhānabalaṁ",
-          "ru": "рассмотрения-сила",
-          "en": "power of reflection",
-          "refs": [
-            "an2.11:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭisotagāmī puggalo",
-          "ru": "против-течения-идущий индивид",
-          "en": "individual going against the stream",
-          "refs": [
-            "an4.5:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "petaseyyā",
-          "ru": "лежание умерших",
-          "en": "lying posture of the dead",
-          "refs": [
-            "an4.246:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "piyehi vippayogo",
-          "ru": "с-любимыми-разъединение",
-          "en": "separation-from-the-loved",
-          "refs": [
-            "dn22:18.30"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo andho",
-          "ru": "слепой индивид",
-          "en": "blind individual",
-          "refs": [
-            "an3.29:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo appameyyo",
-          "ru": "неизмеримый индивид",
-          "en": "immeasurable individual",
-          "refs": [
-            "an3.115:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo āsaṁso",
-          "ru": "надеющийся индивид",
-          "en": "hopeful individual",
-          "refs": [
-            "an3.13:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo attantapo attaparitāpanānuyogamanuyutto",
-          "ru": "себя-мучающий индивид",
-          "en": "individual who torments himself",
-          "refs": [
-            "mn51:8.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo dhammānusārī",
-          "ru": "следующий-Дхамме индивид",
-          "en": "Dhamma-follower individual",
-          "refs": [
-            "mn70:20.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo diṭṭhippatto",
-          "ru": "достигший-взгляда индивид",
-          "en": "individual attained to view",
-          "refs": [
-            "mn70:18.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo duppameyyo",
-          "ru": "трудно-измеримый индивид",
-          "en": "individual hard to measure",
-          "refs": [
-            "an3.115:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo dvicakkhu",
-          "ru": "двуглазый индивид",
-          "en": "two-eyed individual",
-          "refs": [
-            "an3.29:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo ekacakkhu",
-          "ru": "одноглазый индивид",
-          "en": "one-eyed individual",
-          "refs": [
-            "an3.29:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo gūthabhāṇī",
-          "ru": "нечистоты-говорящий индивид",
-          "en": "individual whose speech is like dung",
-          "refs": [
-            "an3.28:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo kāyasakkhi",
-          "ru": "телом-свидетельствующий индивид",
-          "en": "body-witness individual",
-          "refs": [
-            "mn70:17.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo madhubhāṇī",
-          "ru": "мёд-говорящий индивид",
-          "en": "individual whose speech is like honey",
-          "refs": [
-            "an3.28:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo nirāso",
-          "ru": "без-надежды индивид",
-          "en": "individual without hope",
-          "refs": [
-            "an3.13:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo paññāvimutto",
-          "ru": "пониманием-высвобожденный индивид",
-          "en": "individual released by understanding",
-          "refs": [
-            "mn70:16.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo parantapo paraparitāpanānuyogamanuyutto",
-          "ru": "других-мучающий индивид",
-          "en": "individual who torments others",
-          "refs": [
-            "mn51:9.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo pupphabhāṇī",
-          "ru": "цветы-говорящий индивид",
-          "en": "individual whose speech is like flowers",
-          "refs": [
-            "an3.28:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo saddhānusārī",
-          "ru": "следующий-вере индивид",
-          "en": "faith-follower individual",
-          "refs": [
-            "mn70:21.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo suppameyyo",
-          "ru": "легко-измеримый индивид",
-          "en": "individual easy to measure",
-          "refs": [
-            "an3.115:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo tiṇṇo pāraṅgato",
-          "ru": "переправившийся",
-          "en": "individual who has crossed and reached the far shore",
-          "refs": [
-            "an4.5:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo ubhatobhāgavimutto",
-          "ru": "с-обеих-сторон-высвобожденный индивид",
-          "en": "individual released both ways",
-          "refs": [
-            "mn70:15.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo vigatāso",
-          "ru": "отбросивший-надежду индивид",
-          "en": "individual who has gone beyond hope",
-          "refs": [
-            "an3.13:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "purāṇakammaṁ",
-          "ru": "прежняя активность",
-          "en": "old activity",
-          "refs": [
-            "sn35.146:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puthupañño puggalo",
-          "ru": "с-широким-пониманием индивид",
-          "en": "individual with wide understanding",
-          "refs": [
-            "an3.30:3.1"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "ruṇṇa; ummattaka; komāraka",
-          "ru": "плач; безумие; ребячество",
-          "en": "weeping; madness; childishness",
-          "refs": [
-            "an3.107:1.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "rūpa",
-          "ru": "образ",
-          "en": "image",
-          "refs": [
-            "sn22.56:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sacchikātabbo dhammo",
-          "ru": "должное-быть-засвидетельствовано явление",
-          "en": "phenomenon to be witnessed",
-          "refs": [
-            "an10.154:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhābala",
-          "ru": "веры-сила",
-          "en": "faith-power",
-          "refs": [
-            "an5.2:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhādhanaṁ",
-          "ru": "веры-богатство",
-          "en": "wealth of faith",
-          "refs": [
-            "an5.47:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhammagaru parisā",
-          "ru": "истинную-Дхамму-ценящее собрание",
-          "en": "assembly that values the true Dhamma",
-          "refs": [
-            "an2.48:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhammo",
-          "ru": "истинная Дхамма",
-          "en": "true Dhamma",
-          "refs": [
-            "an10.147:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhindriya",
-          "ru": "веры-способность",
-          "en": "faith-ability",
-          "refs": [
-            "sn48.9:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sādhū",
-          "ru": "хорошее",
-          "en": "the good",
-          "refs": [
-            "an10.134:2.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
-          "refs": [
-            "sn22.105:1.15"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
-          "refs": [
-            "sn22.103:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
-          "refs": [
-            "sn22.103:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanirodho",
-          "ru": "отождествления-устранение",
-          "en": "elimination of identity",
-          "refs": [
-            "sn22.105:1.12"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanto",
-          "ru": "отождествления-край",
-          "en": "the boundary of identity",
-          "refs": [
-            "sn22.103:1.5"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyasamudayagāminī paṭipadā",
-          "ru": "к-отождествления-скапливанию-ведущая практика",
-          "en": "practice leading to the accumulation of identity",
-          "refs": [
-            "sn22.44:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyasamudayanto",
-          "ru": "отождествления-скапливания-край",
-          "en": "the boundary of the accumulation of identity",
-          "refs": [
-            "sn22.103:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyasamudayo",
-          "ru": "отождествления-скапливание",
-          "en": "accumulation of identity",
-          "refs": [
-            "sn22.105:1.9"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyo",
-          "ru": "отождествление (sakkāya)",
-          "en": "identity",
-          "refs": [
-            "sn22.105:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samā parisā",
-          "ru": "ровное собрание",
-          "en": "even assembly",
-          "refs": [
-            "an2.49:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samā paṭipadā",
-          "ru": "успокаивающая практика",
-          "en": "calming practice",
-          "refs": [
-            "an4.164:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samādhibala",
-          "ru": "самадхи-сила",
-          "en": "samadhi-power",
-          "refs": [
-            "an5.14:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samādhindriya",
-          "ru": "самадхи-способность",
-          "en": "samadhi-ability",
-          "refs": [
-            "sn48.9:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samaggā parisā",
-          "ru": "согласное собрание",
-          "en": "harmonious assembly",
-          "refs": [
-            "an2.43:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samaṇa",
-          "ru": "шраман",
-          "en": "shramana",
-          "refs": [
-            "mn39:23.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmaññaṁ",
-          "ru": "шраманство",
-          "en": "the life of a shramana",
-          "refs": [
-            "sn45.35:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmaññaphalānī",
-          "ru": "шраманства-плоды",
-          "en": "fruits of the shramana life",
-          "refs": [
-            "sn45.35:1.8"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmaññattho",
-          "ru": "шраманства-цель",
-          "en": "goal of the shramana life",
-          "refs": [
-            "sn45.36:1.8"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmisā pīti",
-          "ru": "плотская озарённость-упоение",
-          "en": "carnal illumination-rapture",
-          "refs": [
-            "sn36.31:1.5"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmisā upekkhā",
-          "ru": "плотское равностное-видение",
-          "en": "carnal equanimous-seeing",
-          "refs": [
-            "sn36.31:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmisaṁ sukhaṁ",
-          "ru": "плотское приятное",
-          "en": "carnal pleasant",
-          "refs": [
-            "sn36.31:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāājīva",
-          "ru": "правильный быт",
-          "en": "right way of living",
-          "refs": [
-            "dn22:21.16"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammādiṭṭhi",
-          "ru": "правильный взгляд",
-          "en": "right view",
-          "refs": [
-            "dn22:21.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammādiṭṭhi ariyā anāsavā",
-          "ru": "правильный взгляд благородный",
-          "en": "right view",
-          "refs": [
-            "mn117:4.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammākammanta",
-          "ru": "правильный поступок",
-          "en": "right deed",
-          "refs": [
-            "dn22:21.13"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāpaṭipadā",
-          "ru": "правильная практика",
-          "en": "right practice",
-          "refs": [
-            "sn12.3:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāpaṭipanno",
-          "ru": "правильно-практикующий",
-          "en": "one practising rightly",
-          "refs": [
-            "sn45.32:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāpaṭipattī",
-          "ru": "правильное практикование",
-          "en": "right practising",
-          "refs": [
-            "sn45.31:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāsamādhi",
-          "ru": "правильное самадхи",
-          "en": "right samadhi",
-          "refs": [
-            "dn22:21.31"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāsaṅkappa",
-          "ru": "правильное намерение-заготовка (намерение-привычка)",
-          "en": "right intention-preparation",
-          "refs": [
-            "dn22:21.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāsati",
-          "ru": "правильное памятование",
-          "en": "right remembrance",
-          "refs": [
-            "dn22:21.25"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammattā",
-          "ru": "правильность",
-          "en": "rightness",
-          "refs": [
-            "sn45.21:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāvācā",
-          "ru": "правильное высказывание-речь",
-          "en": "right statement-speech",
-          "refs": [
-            "dn22:21.10"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāvāyāma",
-          "ru": "правильное старание",
-          "en": "right endeavor",
-          "refs": [
-            "dn22:21.19"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sampajāna",
-          "ru": "сознательный",
-          "en": "conscious",
-          "refs": [
-            "dn16:2.13.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samparāyikaṁ vajjaṁ",
-          "ru": "порицаемое в будущей жизни",
-          "en": "blame pertaining to the next life",
-          "refs": [
-            "an2.1:4.1"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "samudda",
-          "ru": "океан",
-          "en": "ocean",
-          "refs": [
-            "sn35.228:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saṁvarappadhānaṁ",
-          "ru": "сдерживания-прилежание",
-          "en": "diligence in restraint",
-          "refs": [
-            "an4.14:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saṁyojaniyā dhammā",
-          "ru": "связывающие явления",
-          "en": "phenomena that bind",
-          "refs": [
-            "sn22.120:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saṅgāhabalaṁ",
-          "ru": "сплочения-сила",
-          "en": "power of inclusion",
-          "refs": [
-            "an9.5:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saṅkhittena pañcupādānakkhandhā",
-          "ru": "вкратце пять поддерживаемых-блоков",
-          "en": "in brief",
-          "refs": [
-            "dn22:18.48"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saññānaṁ vemattatā",
-          "ru": "сознаваний-разнообразие",
-          "en": "diversity of cognitions",
-          "refs": [
-            "an6.63:22.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saññānaṁ vipāko",
-          "ru": "сознаваний-созревание-результат",
-          "en": "result of cognitions",
-          "refs": [
-            "an6.63:24.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sappurisa",
-          "ru": "чистый человек",
-          "en": "pure person",
-          "refs": [
-            "sn45.25:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sappurisadhammo",
-          "ru": "чистого-человека явление",
-          "en": "quality of a pure person",
-          "refs": [
-            "an10.148:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sappurisena sappurisataro",
-          "ru": "лучше чистого человека",
-          "en": "better than a pure person",
-          "refs": [
-            "an4.201:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāsavo dhammo",
-          "ru": "с-истечениями явление",
-          "en": "phenomenon with outflows",
-          "refs": [
-            "an10.139:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sati",
-          "ru": "памятование",
-          "en": "remembrance",
-          "refs": [
-            "dn16:2.12.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "satibala",
-          "ru": "памятования-сила",
-          "en": "remembrance-power",
-          "refs": [
-            "an5.14:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "satindriya",
-          "ru": "памятования-способность",
-          "en": "remembrance-ability",
-          "refs": [
-            "sn48.9:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "satipaṭṭhāna",
-          "ru": "установление памятования",
-          "en": "establishment of remembrance",
-          "refs": [
-            "sn47.40:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "satipaṭṭhānabhāvanā",
-          "ru": "установления-памятования-развитие",
-          "en": "development of the establishment of remembrance",
-          "refs": [
-            "sn47.40:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "satipaṭṭhānabhāvanāgāminī paṭipadā",
-          "ru": "к-установления-памятования-развитию-ведущая практика",
-          "en": "practice leading to the development of the establishment of remembrance",
-          "refs": [
-            "sn47.40:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sattasattari ñāṇavatthūnī",
-          "ru": "семьдесят семь основ знания",
-          "en": "seventy-seven bases of knowledge",
-          "refs": [
-            "sn12.34:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saupādisesā nibbānadhātu",
-          "ru": "ниббана-дхату с остатком поддерживания",
-          "en": "nibbana-dhatu with residue of sustaining",
-          "refs": [
-            "iti44:2.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāvajjo dhammo",
-          "ru": "порицаемое явление",
-          "en": "blameworthy phenomenon",
-          "refs": [
-            "an10.140:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sīhaseyyā",
-          "ru": "лежание льва",
-          "en": "lion's lying posture",
-          "refs": [
-            "an4.246:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sīladhanaṁ",
-          "ru": "нравственности-богатство",
-          "en": "wealth of morality",
-          "refs": [
-            "an5.47:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sīlasampadā",
-          "ru": "нравственности-наделённость",
-          "en": "accomplishment in morality",
-          "refs": [
-            "an3.117:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sīlavipatti",
-          "ru": "нравственности-повреждённость",
-          "en": "failure in morality",
-          "refs": [
-            "an3.117:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "soka",
-          "ru": "страдание (экстремальная боль",
-          "en": "suffering (extreme pain)",
-          "refs": [
-            "dn22:18.12"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "somanassindriyaṁ",
-          "ru": "удовлетворённости-способность",
-          "en": "faculty of satisfaction",
-          "refs": [
-            "sn48.36:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sugato",
-          "ru": "благой",
-          "en": "Good One",
-          "refs": [
-            "an4.160:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukhā paṭipadā dandhābhiññā",
-          "ru": "приятная практика с медленным прямым знанием",
-          "en": "pleasant practice with slow direct knowledge",
-          "refs": [
-            "an4.162:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukhā paṭipadā khippābhiññā",
-          "ru": "приятная практика с быстрым прямым знанием",
-          "en": "pleasant practice with quick direct knowledge",
-          "refs": [
-            "an4.162:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukhavipāko dhammo",
-          "ru": "с-приятным-созреванием явление",
-          "en": "phenomenon with pleasant result",
-          "refs": [
-            "an10.144:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukhindriyaṁ",
-          "ru": "приятного-способность",
-          "en": "faculty of the pleasant",
-          "refs": [
-            "sn48.36:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukhudrayo dhammo",
-          "ru": "приятным-оборачивающееся явление",
-          "en": "phenomenon yielding the pleasant",
-          "refs": [
-            "an10.143:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukkamaggo",
-          "ru": "светлый путь",
-          "en": "bright path",
-          "refs": [
-            "an10.146:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukko maggo",
-          "ru": "светлый путь",
-          "en": "bright path",
-          "refs": [
-            "an10.190:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sutadhanaṁ",
-          "ru": "услышанного-богатство",
-          "en": "wealth of learning",
-          "refs": [
-            "an5.47:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "tapanīyo dhammo",
-          "ru": "мучительное явление",
-          "en": "tormenting phenomenon",
-          "refs": [
-            "an10.141:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "tathāgataseyyā",
-          "ru": "лежание Татхагаты",
-          "en": "Tathagata's lying posture",
-          "refs": [
-            "an4.246:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ṭhitatto puggalo",
-          "ru": "устойчивый индивид",
-          "en": "steady individual",
-          "refs": [
-            "an4.5:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ucchaṅgapañño puggalo",
-          "ru": "с-понимание-как-в-подоле индивид",
-          "en": "individual with lap-like understanding",
-          "refs": [
-            "an3.30:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "udakalekhūpamo puggalo",
-          "ru": "подобный-надписи-на-воде индивид",
-          "en": "individual like a line drawn in water",
-          "refs": [
-            "an3.132:3.1"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "udayagāminī paṭipadā",
-          "ru": "к-восхождению-ведущая практика",
-          "en": "practice leading to rising",
-          "refs": [
-            "sn55.12:2.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "upādāniyā dhammā",
-          "ru": "поддерживающие явления",
-          "en": "phenomena that sustain",
-          "refs": [
-            "sn22.121:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "upāyāsa",
-          "ru": "тоска",
-          "en": "anguish",
-          "refs": [
-            "dn22:18.24"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "upekkhindriyaṁ",
-          "ru": "равностного-видения-способность",
-          "en": "faculty of equanimous-seeing",
-          "refs": [
-            "sn48.36:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "uppādetabbo dhammo",
-          "ru": "должное-быть-порождено явление",
-          "en": "phenomenon to be generated",
-          "refs": [
-            "an10.149:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "uttānā parisā",
-          "ru": "мелкое собрание",
-          "en": "shallow assembly",
-          "refs": [
-            "an2.42:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vacīmoneyyaṁ",
-          "ru": "речи-безмолвие",
-          "en": "silence of speech",
-          "refs": [
-            "an3.122:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vacīsoceyyaṁ",
-          "ru": "речи-чистота",
-          "en": "purity of speech",
-          "refs": [
-            "an3.120:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vaggā parisā",
-          "ru": "разобщённое собрание",
-          "en": "divided assembly",
-          "refs": [
-            "an2.43:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vajirūpamacitto puggalo",
-          "ru": "с-умом-подобным-алмазу индивид",
-          "en": "individual with a mind like a diamond",
-          "refs": [
-            "an3.25:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "valāhakakāyikā",
-          "ru": "облаков-сонма (боги)",
-          "en": "gods of the cloud host",
-          "refs": [
-            "sn32.1:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vedanānaṁ vemattatā",
-          "ru": "чувствований-разнообразие",
-          "en": "diversity of feelings",
-          "refs": [
-            "an6.63:16.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vedanānaṁ vipāko",
-          "ru": "чувствований-созревание-результат",
-          "en": "result of feelings",
-          "refs": [
-            "an6.63:18.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vijjūpamacitto puggalo",
-          "ru": "с-умом-подобным-молнии индивид",
-          "en": "individual with a mind like lightning",
-          "refs": [
-            "an3.25:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vīriyabala",
-          "ru": "решимости-сила",
-          "en": "determination-power",
-          "refs": [
-            "an5.2:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vīriyindriya",
-          "ru": "решимости-способность",
-          "en": "determination-ability",
-          "refs": [
-            "sn48.9:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "visamā parisā",
-          "ru": "неровное собрание",
-          "en": "uneven assembly",
-          "refs": [
-            "an2.49:1.2"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "ācayagāmiñca",
         "ācayagāmiṁ",
         "ācayagāmī"
@@ -31264,6 +27955,15 @@
         },
         {
           "kind": "",
+          "pali": "akusalā dhammā",
+          "ru": "неблаготворные явления",
+          "en": "unbeneficial phenomena",
+          "refs": [
+            "sn45.22:1.4"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "anariyo dhammo",
           "ru": "неблагородное явление",
           "en": "ignoble phenomenon",
@@ -31278,6 +27978,15 @@
           "en": "phenomenon without outflows",
           "refs": [
             "an10.139:1.6"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "anattasaññā",
+          "ru": "без-личностности-сознавание",
+          "en": "cognition of non-personality",
+          "refs": [
+            "an10.60:5.1"
           ]
         },
         {
@@ -31318,6 +28027,24 @@
         },
         {
           "kind": "",
+          "pali": "appiyehi sampayogo",
+          "ru": "с-нелюбимыми-соединение",
+          "en": "union-with-the-unloved",
+          "refs": [
+            "dn22:18.27"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "arahaṁ",
+          "ru": "арахант",
+          "en": "arahant",
+          "refs": [
+            "mn39:29.1"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "ariyo dhammo",
           "ru": "благородное явление",
           "en": "noble phenomenon",
@@ -31354,6 +28081,15 @@
         },
         {
           "kind": "",
+          "pali": "ātāpī",
+          "ru": "пылкий",
+          "en": "ardent",
+          "refs": [
+            "sn16.2:4.1"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "bahulīkātabbo dhammo",
           "ru": "должное-умножаться явление",
           "en": "phenomenon to be made much of",
@@ -31377,6 +28113,69 @@
           "en": "awakening-related phenomena",
           "refs": [
             "sn48.51:2.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "brāhmaṇa",
+          "ru": "брахман",
+          "en": "brahmin",
+          "refs": [
+            "mn39:24.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "dhammā abhiññā bhāvetabbā",
+          "ru": "явления",
+          "en": "phenomena to be developed through direct knowledge",
+          "refs": [
+            "an4.254:4.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "dhammā abhiññā pahātabbā",
+          "ru": "явления",
+          "en": "phenomena to be abandoned through direct knowledge",
+          "refs": [
+            "an4.254:3.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "dhammā abhiññā pariññeyyā",
+          "ru": "явления",
+          "en": "phenomena to be understood through direct knowledge",
+          "refs": [
+            "an4.254:1.2"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "dhammā abhiññā sacchikātabbā",
+          "ru": "явления",
+          "en": "phenomena to be witnessed through direct knowledge",
+          "refs": [
+            "an4.254:5.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "dhammā kāyena pahātabbā",
+          "ru": "явления",
+          "en": "phenomena to be abandoned by body",
+          "refs": [
+            "an10.23:2.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "dhammā vācāya pahātabbā",
+          "ru": "явления",
+          "en": "phenomena to be abandoned by speech",
+          "refs": [
+            "an10.23:3.1"
           ]
         },
         {
@@ -31408,11 +28207,47 @@
         },
         {
           "kind": "",
+          "pali": "hirībalaṁ",
+          "ru": "стыда-сила",
+          "en": "power of conscience",
+          "refs": [
+            "an5.2:3.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "hirīdhanaṁ",
+          "ru": "стыда-богатство",
+          "en": "wealth of conscience",
+          "refs": [
+            "an7.6:4.1"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "kammānaṁ vipāko",
           "ru": "активностей-созревание-результат",
           "en": "result of activities",
           "refs": [
             "an6.63:36.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "kusalā dhammā",
+          "ru": "благотворные явления",
+          "en": "beneficial phenomena",
+          "refs": [
+            "sn45.22:1.7"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "magga",
+          "ru": "путь",
+          "en": "path",
+          "refs": [
+            "dn6:14.3"
           ]
         },
         {
@@ -31525,6 +28360,33 @@
         },
         {
           "kind": "",
+          "pali": "nirodha",
+          "ru": "устранение",
+          "en": "elimination",
+          "refs": [
+            "sn22.21:1.3"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "ottappabalaṁ",
+          "ru": "боязни-проступка-сила",
+          "en": "power of prudence",
+          "refs": [
+            "an5.2:4.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "ottappadhanaṁ",
+          "ru": "боязни-проступка-богатство",
+          "en": "wealth of prudence",
+          "refs": [
+            "an7.6:5.1"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "pahānapadhānaṁ",
           "ru": "покидания-прилежание",
           "en": "diligence in abandoning",
@@ -31570,6 +28432,15 @@
         },
         {
           "kind": "",
+          "pali": "paṭiccasamuppannā dhammā",
+          "ru": "зависимо-возникшие явления",
+          "en": "dependently arisen phenomena",
+          "refs": [
+            "sn12.20:4.1"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "paṭipucchāvinītā parisā",
           "ru": "собрание",
           "en": "assembly trained by questioning",
@@ -31588,11 +28459,38 @@
         },
         {
           "kind": "",
+          "pali": "piyehi vippayogo",
+          "ru": "с-любимыми-разъединение",
+          "en": "separation-from-the-loved",
+          "refs": [
+            "dn22:18.30"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "puggalo andho",
           "ru": "слепой индивид",
           "en": "blind individual",
           "refs": [
             "an3.29:1.2"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "puggalo dhammānusārī",
+          "ru": "следующий-Дхамме индивид",
+          "en": "Dhamma-follower individual",
+          "refs": [
+            "mn70:20.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "puggalo diṭṭhippatto",
+          "ru": "достигший-взгляда индивид",
+          "en": "individual attained to view",
+          "refs": [
+            "mn70:18.1"
           ]
         },
         {
@@ -31611,6 +28509,15 @@
           "en": "one-eyed individual",
           "refs": [
             "an3.29:2.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "puggalo saddhānusārī",
+          "ru": "следующий-вере индивид",
+          "en": "faith-follower individual",
+          "refs": [
+            "mn70:21.1"
           ]
         },
         {
@@ -31651,6 +28558,15 @@
         },
         {
           "kind": "",
+          "pali": "samaṇa",
+          "ru": "шраман",
+          "en": "shramana",
+          "refs": [
+            "mn39:23.1"
+          ]
+        },
+        {
+          "kind": "",
           "pali": "sammāsamādhi",
           "ru": "правильное самадхи",
           "en": "right samadhi",
@@ -31665,6 +28581,15 @@
           "en": "right remembrance",
           "refs": [
             "dn22:21.25"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "sammāvāyāma",
+          "ru": "правильное старание",
+          "en": "right endeavor",
+          "refs": [
+            "dn22:21.19"
           ]
         },
         {
@@ -31800,6 +28725,15 @@
           "en": "determination-ability",
           "refs": [
             "sn48.9:2.1"
+          ]
+        },
+        {
+          "kind": "ariyassa vinaye",
+          "pali": "vohārasamuccheda",
+          "ru": "отсечение дел (житейских обыкновений)",
+          "en": "cutting off of affairs",
+          "refs": [
+            "mn54:3.15"
           ]
         }
       ]
@@ -32092,990 +29026,6 @@
           "en": "tormenting phenomenon",
           "refs": [
             "an10.141:1.3"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "pa",
-        "passa",
-        "pe",
-        "pehi",
-        "pehīti",
-        "pesu",
-        "pā",
-        "pāeva",
-        "pāna",
-        "pānampi",
-        "pānanti",
-        "pānañca",
-        "pānaṁ",
-        "pāse",
-        "pāyaṁ"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "ācayagāmī dhammo",
-          "ru": "к-накоплению-ведущее явление",
-          "en": "phenomenon leading to accumulation",
-          "refs": [
-            "an10.142:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhicittasikkhā",
-          "ru": "высшего-ума-состояния-тренировка",
-          "en": "training in higher mind-state",
-          "refs": [
-            "an3.89:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhipaññāsikkhā",
-          "ru": "высшего-понимания-тренировка",
-          "en": "training in higher understanding",
-          "refs": [
-            "an3.89:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "adhisīlasikkhā",
-          "ru": "высшей-нравственности-тренировка",
-          "en": "training in higher morality",
-          "refs": [
-            "an3.89:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "akusalā dhammā",
-          "ru": "неблаготворные явления",
-          "en": "unbeneficial phenomena",
-          "refs": [
-            "sn45.22:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anariyo dhammo",
-          "ru": "неблагородное явление",
-          "en": "ignoble phenomenon",
-          "refs": [
-            "an10.135:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anariyo maggo",
-          "ru": "неблагородный путь",
-          "en": "ignoble path",
-          "refs": [
-            "an10.145:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anāsavo dhammo",
-          "ru": "без-истечений явление",
-          "en": "phenomenon without outflows",
-          "refs": [
-            "an10.139:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anattha",
-          "ru": "бесцельное (не-благо)",
-          "en": "purposeless (non-benefit)",
-          "refs": [
-            "an10.137:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anavajjo dhammo",
-          "ru": "безупречное явление",
-          "en": "blameless phenomenon",
-          "refs": [
-            "an10.140:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anussaritabbo dhammo",
-          "ru": "должное-вспоминаться явление",
-          "en": "phenomenon to be recollected",
-          "refs": [
-            "an10.153:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "apacayagāmī dhammo",
-          "ru": "к-убыванию-ведущее явление",
-          "en": "phenomenon leading to dispersal",
-          "refs": [
-            "an10.142:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo aṭṭhaṅgiko maggo",
-          "ru": "Благородный Восьмеричный Путь",
-          "en": "Noble Eightfold Path",
-          "refs": [
-            "sn45.8:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo dhammo",
-          "ru": "благородное явление",
-          "en": "noble phenomenon",
-          "refs": [
-            "an10.135:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo maggo",
-          "ru": "благородный путь",
-          "en": "noble path",
-          "refs": [
-            "an10.145:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asaddhammo",
-          "ru": "не-истинная Дхамма",
-          "en": "untrue Dhamma",
-          "refs": [
-            "an10.147:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asaṅkhatagāmimaggo",
-          "ru": "к-несоставному-ведущий путь",
-          "en": "path leading to the unconstituted",
-          "refs": [
-            "sn43.10:1.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "asappurisadhammo",
-          "ru": "нечистого-человека явление",
-          "en": "quality of an impure person",
-          "refs": [
-            "an10.148:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "āsevitabbo dhammo",
-          "ru": "должное-практиковаться явление",
-          "en": "phenomenon to be cultivated",
-          "refs": [
-            "an10.150:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "atapanīyo dhammo",
-          "ru": "не-мучительное явление",
-          "en": "non-tormenting phenomenon",
-          "refs": [
-            "an10.141:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ātāpī",
-          "ru": "пылкий",
-          "en": "ardent",
-          "refs": [
-            "sn16.2:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "attha",
-          "ru": "благо",
-          "en": "benefit",
-          "refs": [
-            "an10.137:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittā vīmaṁsā",
-          "ru": "внешне-рассеянное исследование",
-          "en": "externally scattered investigation",
-          "refs": [
-            "sn51.20:23.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittaṁ cittaṁ",
-          "ru": "внешне-рассеянное ум-состояние",
-          "en": "externally scattered mind-state",
-          "refs": [
-            "sn51.20:19.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittaṁ vīriyaṁ",
-          "ru": "внешне-рассеянная решимость",
-          "en": "externally scattered determination",
-          "refs": [
-            "sn51.20:14.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahulīkātabbo dhammo",
-          "ru": "должное-умножаться явление",
-          "en": "phenomenon to be made much of",
-          "refs": [
-            "an10.152:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhāvetabbo dhammo",
-          "ru": "должное-быть-развито явление",
-          "en": "phenomenon to be developed",
-          "refs": [
-            "an10.151:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brahmaññaṁ",
-          "ru": "брахманство",
-          "en": "the life of a brahmin",
-          "refs": [
-            "sn45.37:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "cittapārisuddhi",
-          "ru": "ума-состояния-очищенность",
-          "en": "purity of mind-state",
-          "refs": [
-            "an4.194:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhātunānattaṁ",
-          "ru": "дхату-разнообразие",
-          "en": "diversity of dhatus",
-          "refs": [
-            "sn14.10:1.16"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "diṭṭhipārisuddhi",
-          "ru": "взгляда-очищенность",
-          "en": "purity of view",
-          "refs": [
-            "an4.194:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
-          "refs": [
-            "mn9:18.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhavipāko dhammo",
-          "ru": "с-болезненным-созреванием явление",
-          "en": "phenomenon with painful result",
-          "refs": [
-            "an10.144:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dukkhudrayo dhammo",
-          "ru": "болью-оборачивающееся явление",
-          "en": "phenomenon yielding pain",
-          "refs": [
-            "an10.143:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhi",
-          "ru": "сверхспособность",
-          "en": "psychic power",
-          "refs": [
-            "sn51.19:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhipādabhāvanā",
-          "ru": "сверхспособностей-основы-развитие",
-          "en": "development of the bases of psychic power",
-          "refs": [
-            "sn51.19:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇa",
-          "ru": "благое (полезное)",
-          "en": "good (beneficial)",
-          "refs": [
-            "an4.207:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇadhammena kalyāṇadhammataro",
-          "ru": "благее благого-нравом",
-          "en": "better in character than the good",
-          "refs": [
-            "an4.209:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇadhammo",
-          "ru": "благого-нрава",
-          "en": "of good character",
-          "refs": [
-            "an4.209:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇena kalyāṇataro",
-          "ru": "благее благого",
-          "en": "better than the good",
-          "refs": [
-            "an4.207:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammantasampadā",
-          "ru": "поступков-наделённость",
-          "en": "accomplishment in deeds",
-          "refs": [
-            "an3.119:4.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammantavipatti",
-          "ru": "поступков-повреждённость",
-          "en": "failure in deeds",
-          "refs": [
-            "an3.119:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kaṇhamaggo",
-          "ru": "тёмный путь",
-          "en": "dark path",
-          "refs": [
-            "an10.146:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kaṇho maggo",
-          "ru": "тёмный путь",
-          "en": "dark path",
-          "refs": [
-            "an10.190:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kusalā dhammā",
-          "ru": "благотворные явления",
-          "en": "beneficial phenomena",
-          "refs": [
-            "sn45.22:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "majjhimā paṭipadā",
-          "ru": "серединная практика",
-          "en": "middle practice",
-          "refs": [
-            "an3.156:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchāpaṭipadā",
-          "ru": "ошибочная практика",
-          "en": "wrong practice",
-          "refs": [
-            "sn12.3:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchāpaṭipanno",
-          "ru": "ошибочно-практикующий",
-          "en": "one practising wrongly",
-          "refs": [
-            "sn45.32:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchāpaṭipatti",
-          "ru": "ошибочное практикование",
-          "en": "wrong practising",
-          "refs": [
-            "sn45.31:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchattā",
-          "ru": "ошибочность",
-          "en": "wrongness",
-          "refs": [
-            "sn45.21:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na anussaritabbo dhammo",
-          "ru": "не-должное-вспоминаться явление",
-          "en": "phenomenon not to be recollected",
-          "refs": [
-            "an10.153:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na āsevitabbo dhammo",
-          "ru": "не-должное-практиковаться явление",
-          "en": "phenomenon not to be cultivated",
-          "refs": [
-            "an10.150:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na bahulīkātabbo dhammo",
-          "ru": "не-должное-умножаться явление",
-          "en": "phenomenon not to be made much of",
-          "refs": [
-            "an10.152:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na bhāvetabbo dhammo",
-          "ru": "не-должное-быть-развито явление",
-          "en": "phenomenon not to be developed",
-          "refs": [
-            "an10.151:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na sacchikātabbo dhammo",
-          "ru": "не-должное-быть-засвидетельствовано явление",
-          "en": "phenomenon not to be witnessed",
-          "refs": [
-            "an10.154:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "na uppādetabbo dhammo",
-          "ru": "не-должное-быть-порождено явление",
-          "en": "phenomenon not to be generated",
-          "refs": [
-            "an10.149:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nānussaritabbo dhammo",
-          "ru": "не-должное-вспоминаться явление",
-          "en": "phenomenon not to be recollected",
-          "refs": [
-            "an10.197:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nāsevitabbo dhammo",
-          "ru": "не-должное-практиковаться явление",
-          "en": "phenomenon not to be cultivated",
-          "refs": [
-            "an10.194:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pahānapadhānaṁ",
-          "ru": "покидания-прилежание",
-          "en": "diligence in abandoning",
-          "refs": [
-            "dn33:1.11.84"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pahānappadhānaṁ",
-          "ru": "покидания-прилежание",
-          "en": "diligence in abandoning",
-          "refs": [
-            "an4.14:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pañcakkhandhā",
-          "ru": "пять блоков",
-          "en": "five blocks",
-          "refs": [
-            "sn22.48:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpadhammena pāpadhammataro",
-          "ru": "вреднее вредного-нравом",
-          "en": "worse in character than the harmful",
-          "refs": [
-            "an4.209:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpadhammo",
-          "ru": "вредного-нрава",
-          "en": "of harmful character",
-          "refs": [
-            "an4.209:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpena pāpataro",
-          "ru": "вреднее вредного",
-          "en": "more harmful than the harmful",
-          "refs": [
-            "an4.207:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpo",
-          "ru": "вредный",
-          "en": "harmful one",
-          "refs": [
-            "an4.207:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pariññeyyā dhammā",
-          "ru": "должные-быть-поняты явления",
-          "en": "phenomena to be understood",
-          "refs": [
-            "sn22.106:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "passaddhi",
-          "ru": "умиротворение",
-          "en": "tranquillity",
-          "refs": [
-            "an9.58:1.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "purāṇakammaṁ",
-          "ru": "прежняя активность",
-          "en": "old activity",
-          "refs": [
-            "sn35.146:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sacchikātabbo dhammo",
-          "ru": "должное-быть-засвидетельствовано явление",
-          "en": "phenomenon to be witnessed",
-          "refs": [
-            "an10.154:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhādhanaṁ",
-          "ru": "веры-богатство",
-          "en": "wealth of faith",
-          "refs": [
-            "an5.47:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhammo",
-          "ru": "истинная Дхамма",
-          "en": "true Dhamma",
-          "refs": [
-            "an10.147:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
-          "refs": [
-            "sn22.105:1.15"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
-          "refs": [
-            "sn22.103:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyanirodho",
-          "ru": "отождествления-устранение",
-          "en": "elimination of identity",
-          "refs": [
-            "sn22.105:1.12"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sakkāyasamudayo",
-          "ru": "отождествления-скапливание",
-          "en": "accumulation of identity",
-          "refs": [
-            "sn22.105:1.9"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samā paṭipadā",
-          "ru": "успокаивающая практика",
-          "en": "calming practice",
-          "refs": [
-            "an4.164:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmaññaṁ",
-          "ru": "шраманство",
-          "en": "the life of a shramana",
-          "refs": [
-            "sn45.35:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmisā pīti",
-          "ru": "плотская озарённость-упоение",
-          "en": "carnal illumination-rapture",
-          "refs": [
-            "sn36.31:1.5"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmisā upekkhā",
-          "ru": "плотское равностное-видение",
-          "en": "carnal equanimous-seeing",
-          "refs": [
-            "sn36.31:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāmisaṁ sukhaṁ",
-          "ru": "плотское приятное",
-          "en": "carnal pleasant",
-          "refs": [
-            "sn36.31:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāpaṭipadā",
-          "ru": "правильная практика",
-          "en": "right practice",
-          "refs": [
-            "sn12.3:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāpaṭipanno",
-          "ru": "правильно-практикующий",
-          "en": "one practising rightly",
-          "refs": [
-            "sn45.32:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāpaṭipattī",
-          "ru": "правильное практикование",
-          "en": "right practising",
-          "refs": [
-            "sn45.31:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammattā",
-          "ru": "правильность",
-          "en": "rightness",
-          "refs": [
-            "sn45.21:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sappurisadhammo",
-          "ru": "чистого-человека явление",
-          "en": "quality of a pure person",
-          "refs": [
-            "an10.148:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāsavo dhammo",
-          "ru": "с-истечениями явление",
-          "en": "phenomenon with outflows",
-          "refs": [
-            "an10.139:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sati",
-          "ru": "памятование",
-          "en": "remembrance",
-          "refs": [
-            "dn16:2.12.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "satipaṭṭhāna",
-          "ru": "установление памятования",
-          "en": "establishment of remembrance",
-          "refs": [
-            "sn47.40:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "satipaṭṭhānabhāvanā",
-          "ru": "установления-памятования-развитие",
-          "en": "development of the establishment of remembrance",
-          "refs": [
-            "sn47.40:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sāvajjo dhammo",
-          "ru": "порицаемое явление",
-          "en": "blameworthy phenomenon",
-          "refs": [
-            "an10.140:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sekhā paññā",
-          "ru": "ученика понимание",
-          "en": "learner's understanding",
-          "refs": [
-            "an3.73:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sekhaṁ sīlaṁ",
-          "ru": "ученика нравственность",
-          "en": "learner's morality",
-          "refs": [
-            "an3.73:2.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sekho samādhi",
-          "ru": "ученика самадхи",
-          "en": "learner's samadhi",
-          "refs": [
-            "an3.73:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sīladhanaṁ",
-          "ru": "нравственности-богатство",
-          "en": "wealth of morality",
-          "refs": [
-            "an5.47:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sīlapārisuddhi",
-          "ru": "нравственности-очищенность",
-          "en": "purity of morality",
-          "refs": [
-            "an4.194:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "soto",
-          "ru": "поток",
-          "en": "stream",
-          "refs": [
-            "sn55.5:2.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukhavipāko dhammo",
-          "ru": "с-приятным-созреванием явление",
-          "en": "phenomenon with pleasant result",
-          "refs": [
-            "an10.144:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukhudrayo dhammo",
-          "ru": "приятным-оборачивающееся явление",
-          "en": "phenomenon yielding the pleasant",
-          "refs": [
-            "an10.143:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukkamaggo",
-          "ru": "светлый путь",
-          "en": "bright path",
-          "refs": [
-            "an10.146:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sukko maggo",
-          "ru": "светлый путь",
-          "en": "bright path",
-          "refs": [
-            "an10.190:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sutadhanaṁ",
-          "ru": "услышанного-богатство",
-          "en": "wealth of learning",
-          "refs": [
-            "an5.47:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "tapanīyo dhammo",
-          "ru": "мучительное явление",
-          "en": "tormenting phenomenon",
-          "refs": [
-            "an10.141:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "tathāgataseyyā",
-          "ru": "лежание Татхагаты",
-          "en": "Tathagata's lying posture",
-          "refs": [
-            "an4.246:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "uppādetabbo dhammo",
-          "ru": "должное-быть-порождено явление",
-          "en": "phenomenon to be generated",
-          "refs": [
-            "an10.149:1.6"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vajirūpamacitto puggalo",
-          "ru": "с-умом-подобным-алмазу индивид",
-          "en": "individual with a mind like a diamond",
-          "refs": [
-            "an3.25:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vijja",
-          "ru": "знание-различение",
-          "en": "knowledge-discernment",
-          "refs": [
-            "sn22.114:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vijjūpamacitto puggalo",
-          "ru": "с-умом-подобным-молнии индивид",
-          "en": "individual with a mind like lightning",
-          "refs": [
-            "an3.25:2.1"
           ]
         }
       ]
@@ -35356,9 +31306,23 @@
     {
       "forms": [
         "sīlava",
+        "sīlavant",
+        "sīlavantanti",
+        "sīlavantassa",
+        "sīlavantaṁ",
+        "sīlavante",
+        "sīlavantehi",
+        "sīlavantesu",
+        "sīlavanti",
+        "sīlavanto",
+        "sīlavantānaṁ",
+        "sīlavataṁ",
+        "sīlavati",
+        "sīlavatiṁ",
         "sīlavato",
+        "sīlavatā",
+        "sīlavatī",
         "sīlavaṁ",
-        "sīlavo",
         "sīlavā",
         "sīlavāpi",
         "sīlavāti"
@@ -36822,48 +32786,6 @@
     },
     {
       "forms": [
-        "tissa",
-        "tissassa",
-        "tissañca",
-        "tissaṁ",
-        "tisse",
-        "tissena",
-        "tisso",
-        "tissopi",
-        "tissā"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "āgāḷhā paṭipadā",
-          "ru": "грубая практика",
-          "en": "coarse practice",
-          "refs": [
-            "an3.156:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhārahāro",
-          "ru": "ноши-носитель",
-          "en": "the bearer of the burden",
-          "refs": [
-            "sn22.22:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bhāro",
-          "ru": "ноша",
-          "en": "the burden",
-          "refs": [
-            "sn22.22:1.4"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "majjhima",
         "majjhimampi",
         "majjhimassa",
@@ -37045,50 +32967,6 @@
       "forms": [
         "aggavant",
         "aggavatī"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "aggavatī parisā",
-          "ru": "собрание с-лучшими",
-          "en": "assembly with the foremost",
-          "refs": [
-            "an2.44:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anaggavatī parisā",
-          "ru": "собрание без-лучших",
-          "en": "assembly without the foremost",
-          "refs": [
-            "an2.44:1.2"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "thera",
-        "theramhi",
-        "therassa",
-        "theraṁ",
-        "there",
-        "therehi",
-        "therehīti",
-        "therena",
-        "therepi",
-        "theresu",
-        "theresupi",
-        "theri",
-        "thero",
-        "theropi",
-        "theroti",
-        "therā",
-        "therānaṁ",
-        "therāpi",
-        "therāti",
-        "therī"
       ],
       "of": [
         {
@@ -42361,30 +38239,6 @@
     },
     {
       "forms": [
-        "rāhula",
-        "rāhulassa",
-        "rāhulaṁ",
-        "rāhule",
-        "rāhulo",
-        "rāhulopi",
-        "rāhuloti",
-        "rāhulā",
-        "rāhulāti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "ākāsadhātu",
-          "ru": "пространства-дхату",
-          "en": "space-dhatu",
-          "refs": [
-            "mn62:12.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "rūpasaññaṁ",
         "rūpasaññā",
         "rūpasaññānaṁ",
@@ -44163,336 +40017,6 @@
     },
     {
       "forms": [
-        "dhamma",
-        "dhammameva",
-        "dhammampi",
-        "dhammanti",
-        "dhammato",
-        "dhammañca",
-        "dhammañhi",
-        "dhammaññeva",
-        "dhammaṁ",
-        "dhammaṁyeva",
-        "dhamme",
-        "dhammepi",
-        "dhammeti",
-        "dhammā",
-        "dhammānaṁ",
-        "dhammāpi",
-        "dhammāti",
-        "dhammāya"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "akusalā dhammā",
-          "ru": "неблаготворные явления",
-          "en": "unbeneficial phenomena",
-          "refs": [
-            "sn45.22:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anattasaññā",
-          "ru": "без-личностности-сознавание",
-          "en": "cognition of non-personality",
-          "refs": [
-            "an10.60:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "appiyehi sampayogo",
-          "ru": "с-нелюбимыми-соединение",
-          "en": "union-with-the-unloved",
-          "refs": [
-            "dn22:18.27"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "arahaṁ",
-          "ru": "арахант",
-          "en": "arahant",
-          "refs": [
-            "mn39:29.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ātāpī",
-          "ru": "пылкий",
-          "en": "ardent",
-          "refs": [
-            "sn16.2:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bodhipakkhiyā dhammā",
-          "ru": "к-пробуждению-относящиеся явления",
-          "en": "awakening-related phenomena",
-          "refs": [
-            "sn48.51:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "brāhmaṇa",
-          "ru": "брахман",
-          "en": "brahmin",
-          "refs": [
-            "mn39:24.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhamma",
-          "ru": "явление (Дхамма)",
-          "en": "phenomenon (Dhamma)",
-          "refs": [
-            "mn2:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā bhāvetabbā",
-          "ru": "явления",
-          "en": "phenomena to be developed through direct knowledge",
-          "refs": [
-            "an4.254:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned through direct knowledge",
-          "refs": [
-            "an4.254:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā pariññeyyā",
-          "ru": "явления",
-          "en": "phenomena to be understood through direct knowledge",
-          "refs": [
-            "an4.254:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā abhiññā sacchikātabbā",
-          "ru": "явления",
-          "en": "phenomena to be witnessed through direct knowledge",
-          "refs": [
-            "an4.254:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā kāyena pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by body",
-          "refs": [
-            "an10.23:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā vācāya pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by speech",
-          "refs": [
-            "an10.23:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "hirībalaṁ",
-          "ru": "стыда-сила",
-          "en": "power of conscience",
-          "refs": [
-            "an5.2:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "hirīdhanaṁ",
-          "ru": "стыда-богатство",
-          "en": "wealth of conscience",
-          "refs": [
-            "an7.6:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kusalā dhammā",
-          "ru": "благотворные явления",
-          "en": "beneficial phenomena",
-          "refs": [
-            "sn45.22:1.7"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "magga",
-          "ru": "путь",
-          "en": "path",
-          "refs": [
-            "dn6:14.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirodha",
-          "ru": "устранение",
-          "en": "elimination",
-          "refs": [
-            "sn22.21:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ottappabalaṁ",
-          "ru": "боязни-проступка-сила",
-          "en": "power of prudence",
-          "refs": [
-            "an5.2:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ottappadhanaṁ",
-          "ru": "боязни-проступка-богатство",
-          "en": "wealth of prudence",
-          "refs": [
-            "an7.6:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pariññeyyā dhammā",
-          "ru": "должные-быть-поняты явления",
-          "en": "phenomena to be understood",
-          "refs": [
-            "sn22.106:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭiccasamuppannā dhammā",
-          "ru": "зависимо-возникшие явления",
-          "en": "dependently arisen phenomena",
-          "refs": [
-            "sn12.20:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "piyehi vippayogo",
-          "ru": "с-любимыми-разъединение",
-          "en": "separation-from-the-loved",
-          "refs": [
-            "dn22:18.30"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo dhammānusārī",
-          "ru": "следующий-Дхамме индивид",
-          "en": "Dhamma-follower individual",
-          "refs": [
-            "mn70:20.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo diṭṭhippatto",
-          "ru": "достигший-взгляда индивид",
-          "en": "individual attained to view",
-          "refs": [
-            "mn70:18.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo saddhānusārī",
-          "ru": "следующий-вере индивид",
-          "en": "faith-follower individual",
-          "refs": [
-            "mn70:21.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samaṇa",
-          "ru": "шраман",
-          "en": "shramana",
-          "refs": [
-            "mn39:23.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāvāyāma",
-          "ru": "правильное старание",
-          "en": "right endeavor",
-          "refs": [
-            "dn22:21.19"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saṁyojaniyā dhammā",
-          "ru": "связывающие явления",
-          "en": "phenomena that bind",
-          "refs": [
-            "sn22.120:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "upādāniyā dhammā",
-          "ru": "поддерживающие явления",
-          "en": "phenomena that sustain",
-          "refs": [
-            "sn22.121:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vīriyabala",
-          "ru": "решимости-сила",
-          "en": "determination-power",
-          "refs": [
-            "an5.2:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vīriyindriya",
-          "ru": "решимости-способность",
-          "en": "determination-ability",
-          "refs": [
-            "sn48.9:2.1"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "vohārasamuccheda",
-          "ru": "отсечение дел (житейских обыкновений)",
-          "en": "cutting off of affairs",
-          "refs": [
-            "mn54:3.15"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "thapatayo",
         "thapati",
         "thapatino",
@@ -45195,41 +40719,6 @@
     },
     {
       "forms": [
-        "vata",
-        "vatamhi",
-        "vatamhā",
-        "vatanti",
-        "vataṁ",
-        "vate",
-        "vatena",
-        "vato",
-        "vatā",
-        "vatāni",
-        "vatāyaṁ"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "amanussaggāho",
-          "ru": "нелюдей-захват",
-          "en": "being seized by non-humans",
-          "refs": [
-            "sn35.241:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paññā",
-          "ru": "понимание",
-          "en": "understanding",
-          "refs": [
-            "dn4:22.11"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "tapa",
         "tapas",
         "tapasminti",
@@ -45711,51 +41200,6 @@
           "en": "the pleasant of debtlessness",
           "refs": [
             "an4.62:5.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "bahavo",
-        "bahu",
-        "bahudeva",
-        "bahumhi",
-        "bahumpi",
-        "bahunnaṁ",
-        "bahuno",
-        "bahunti",
-        "bahunā",
-        "bahunāpi",
-        "bahussa",
-        "bahuñca",
-        "bahuñhi",
-        "bahuṁ",
-        "bahū",
-        "bahūhi",
-        "bahūnañca",
-        "bahūnaṁ",
-        "bahūni",
-        "bahūpi",
-        "bahūsu"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "ānaṇyasukhaṁ",
-          "ru": "без-долгов-приятное",
-          "en": "the pleasant of debtlessness",
-          "refs": [
-            "an4.62:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "citta",
-          "ru": "ум-состояние",
-          "en": "mind-state",
-          "refs": [
-            "mn78:10.7"
           ]
         }
       ]
@@ -47274,34 +42718,6 @@
           "en": "purity of release",
           "refs": [
             "an4.194:6.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "rādha",
-        "rādhaṁ",
-        "rādhena",
-        "rādho"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "anatta",
-          "ru": "без-личность",
-          "en": "non-personality",
-          "refs": [
-            "sn23.17:1.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "anicca",
-          "ru": "ненадёжность",
-          "en": "unreliability",
-          "refs": [
-            "sn23.13:1.3"
           ]
         }
       ]
@@ -50246,32 +45662,6 @@
     },
     {
       "forms": [
-        "manasi",
-        "manasāpi"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "anusāsanīpāṭihāriyaṁ",
-          "ru": "наставления-чудо",
-          "en": "wonder of instruction",
-          "refs": [
-            "an3.60:13.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhamma",
-          "ru": "явление (Дхамма)",
-          "en": "phenomenon (Dhamma)",
-          "refs": [
-            "mn2:6.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "anusotagāmino",
         "anusotagāmī"
       ],
@@ -51186,84 +46576,6 @@
     },
     {
       "forms": [
-        "eka",
-        "ekamhi",
-        "ekampi",
-        "ekasmiṁ",
-        "ekassa",
-        "ekassapi",
-        "ekasseva",
-        "ekato",
-        "ekatova",
-        "ekañhi",
-        "ekaññeva",
-        "ekaṁ",
-        "ekaṁva",
-        "ekaṁyeva",
-        "eke",
-        "ekena",
-        "ekenapi",
-        "ekeneva",
-        "ekenāti",
-        "ekesaṁ",
-        "ekissaṁ",
-        "ekissā",
-        "ekissāpi",
-        "ekissāya",
-        "eko",
-        "ekopi",
-        "ekova",
-        "ekoyeva",
-        "ekā",
-        "ekāhi",
-        "ekāti",
-        "ekāya",
-        "ekāyapi",
-        "ekāyaṁ",
-        "ekāyeva",
-        "ekāyāti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "appamāṇā cetovimutti",
-          "ru": "безмерное разума-высвобождение",
-          "en": "immeasurable release of mind",
-          "refs": [
-            "mn127:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhi",
-          "ru": "сверхспособность",
-          "en": "psychic power",
-          "refs": [
-            "sn51.19:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhipāṭihāriyaṁ",
-          "ru": "сверхспособности-чудо",
-          "en": "wonder of psychic power",
-          "refs": [
-            "an3.60:8.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "mahaggatā cetovimutti",
-          "ru": "возвышенное разума-высвобождение",
-          "en": "exalted release of mind",
-          "refs": [
-            "mn127:8.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "disa",
         "disaṁ",
         "diso",
@@ -51329,149 +46641,6 @@
           "en": "one who lives happily",
           "refs": [
             "an6.45:24.2"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "dutiya",
-        "dutiyamhi",
-        "dutiyampi",
-        "dutiyanti",
-        "dutiyasmiṁ",
-        "dutiyassa",
-        "dutiyañca",
-        "dutiyaṁ",
-        "dutiye",
-        "dutiyena",
-        "dutiyepi",
-        "dutiyo",
-        "dutiyopi",
-        "dutiyā",
-        "dutiyāpi",
-        "dutiyāya"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "appamāṇā cetovimutti",
-          "ru": "безмерное разума-высвобождение",
-          "en": "immeasurable release of mind",
-          "refs": [
-            "mn127:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ariyo tuṇhībhāvo",
-          "ru": "благородное молчание",
-          "en": "noble silence",
-          "refs": [
-            "sn21.1:2.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dutiya jhāna",
-          "ru": "вторая джхана",
-          "en": "second jhana",
-          "refs": [
-            "sn40.2:1.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā pīti",
-          "ru": "не-плотская озарённость-упоение",
-          "en": "non-carnal illumination-rapture",
-          "refs": [
-            "sn36.31:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisaṁ sukhaṁ",
-          "ru": "не-плотское приятное",
-          "en": "non-carnal pleasant",
-          "refs": [
-            "sn36.31:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samādhibala",
-          "ru": "самадхи-сила",
-          "en": "samadhi-power",
-          "refs": [
-            "an5.14:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāsamādhi",
-          "ru": "правильное самадхи",
-          "en": "right samadhi",
-          "refs": [
-            "dn22:21.31"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "tatiya",
-        "tatiyamhi",
-        "tatiyampi",
-        "tatiyasmiṁ",
-        "tatiyassa",
-        "tatiyañca",
-        "tatiyaṁ",
-        "tatiye",
-        "tatiyena",
-        "tatiyepi",
-        "tatiyo",
-        "tatiyopi",
-        "tatiyā",
-        "tatiyānaṁ",
-        "tatiyāpi",
-        "tatiyāya"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "appamāṇā cetovimutti",
-          "ru": "безмерное разума-высвобождение",
-          "en": "immeasurable release of mind",
-          "refs": [
-            "mn127:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samādhibala",
-          "ru": "самадхи-сила",
-          "en": "samadhi-power",
-          "refs": [
-            "an5.14:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sammāsamādhi",
-          "ru": "правильное самадхи",
-          "en": "right samadhi",
-          "refs": [
-            "dn22:21.31"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "tatiya jhāna",
-          "ru": "третья джхана",
-          "en": "third jhana",
-          "refs": [
-            "sn40.3:1.1"
           ]
         }
       ]
@@ -53359,22 +48528,6 @@
     },
     {
       "forms": [
-        "kinti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "ārakkhasampadā",
-          "ru": "охраны-наделённость",
-          "en": "accomplishment in protection",
-          "refs": [
-            "an8.54:3.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "rājāno",
         "rājānopi"
       ],
@@ -53597,59 +48750,6 @@
     },
     {
       "forms": [
-        "bhikkhuno",
-        "bhikkhunoti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "ariya",
-          "ru": "благородный",
-          "en": "noble",
-          "refs": [
-            "mn22:35.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisatarā pīti",
-          "ru": "не-плотская",
-          "en": "illumination-rapture more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisatarā upekkhā",
-          "ru": "не-плотское",
-          "en": "equanimous-seeing more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:9.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisataraṁ sukhaṁ",
-          "ru": "не-плотское",
-          "en": "pleasant more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nirāmisā nirāmisataro vimokkho",
-          "ru": "не-плотское",
-          "en": "liberation more non-carnal than non-carnal",
-          "refs": [
-            "sn36.31:11.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "asmimāna",
         "asmimānassa",
         "asmimānaṁ",
@@ -53752,26 +48852,6 @@
           "en": "noble",
           "refs": [
             "mn22:35.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "paccorohaṇi",
-        "paccorohaṇiyā",
-        "paccorohaṇiṁ",
-        "paccorohaṇī",
-        "paccorohaṇīti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "ariyā paccorohaṇī",
-          "ru": "благородное нисхождение",
-          "en": "noble descent",
-          "refs": [
-            "an10.120:1.3"
           ]
         }
       ]
@@ -55670,78 +50750,6 @@
     },
     {
       "forms": [
-        "attanā",
-        "attanāpi",
-        "attanāva"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "asappurisena asappurisataro",
-          "ru": "хуже нечистого человека",
-          "en": "worse than an impure person",
-          "refs": [
-            "an4.201:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇadhammena kalyāṇadhammataro",
-          "ru": "благее благого-нравом",
-          "en": "better in character than the good",
-          "refs": [
-            "an4.209:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kalyāṇena kalyāṇataro",
-          "ru": "благее благого",
-          "en": "better than the good",
-          "refs": [
-            "an4.207:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "manussaggāho",
-          "ru": "людей-захват",
-          "en": "being seized by humans",
-          "refs": [
-            "sn35.241:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpadhammena pāpadhammataro",
-          "ru": "вреднее вредного-нравом",
-          "en": "worse in character than the harmful",
-          "refs": [
-            "an4.209:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpena pāpataro",
-          "ru": "вреднее вредного",
-          "en": "more harmful than the harmful",
-          "refs": [
-            "an4.207:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sappurisena sappurisataro",
-          "ru": "лучше чистого человека",
-          "en": "better than a pure person",
-          "refs": [
-            "an4.201:5.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "pāṇātipāti",
         "pāṇātipātino",
         "pāṇātipātinopi",
@@ -57220,49 +52228,6 @@
     },
     {
       "forms": [
-        "nisinna",
-        "nisinnanti",
-        "nisinnassa",
-        "nisinnaṁ",
-        "nisinne",
-        "nisinnehi",
-        "nisinnena",
-        "nisinnenapi",
-        "nisinnepi",
-        "nisinnesu",
-        "nisinno",
-        "nisinnopi",
-        "nisinnoti",
-        "nisinnova",
-        "nisinnā",
-        "nisinnānaṁ",
-        "nisinnāpi",
-        "nisinnāti",
-        "nisinnāya"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "āsavā parivajjanā pahātabbā",
-          "ru": "истечения",
-          "en": "outflows to be abandoned by avoiding",
-          "refs": [
-            "an6.58:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sampajāna",
-          "ru": "сознательный",
-          "en": "conscious",
-          "refs": [
-            "dn16:2.13.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "agocara",
         "agocaraṁ",
         "agocare",
@@ -57303,6 +52268,15 @@
           "en": "outflows to be abandoned by avoiding",
           "refs": [
             "an6.58:6.1"
+          ]
+        },
+        {
+          "kind": "",
+          "pali": "piyehi vippayogo",
+          "ru": "с-любимыми-разъединение",
+          "en": "separation-from-the-loved",
+          "refs": [
+            "dn22:18.30"
           ]
         }
       ]
@@ -59156,69 +54130,6 @@
     },
     {
       "forms": [
-        "kimeva",
-        "kimhi",
-        "kimiva",
-        "kimpi",
-        "kinti",
-        "kinā",
-        "kismiṁ",
-        "kissa",
-        "kiñca",
-        "kiñhi",
-        "kiṁ",
-        "kī"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "attānuvādabhayaṁ",
-          "ru": "самоосуждения-тревога",
-          "en": "fear of self-reproach",
-          "refs": [
-            "an4.121:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "duggatibhayaṁ",
-          "ru": "плохого-удела-тревога",
-          "en": "fear of a bad destination",
-          "refs": [
-            "an4.121:6.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parānuvādabhayaṁ",
-          "ru": "осуждения-другими-тревога",
-          "en": "fear of reproach by others",
-          "refs": [
-            "an4.121:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhā",
-          "ru": "вера",
-          "en": "faith",
-          "refs": [
-            "an11.9:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "samparāyikaṁ vajjaṁ",
-          "ru": "порицаемое в будущей жизни",
-          "en": "blame pertaining to the next life",
-          "refs": [
-            "an2.1:4.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "atta",
         "attanaṁ",
         "attani",
@@ -59714,45 +54625,6 @@
     },
     {
       "forms": [
-        "attānameva",
-        "attānampi",
-        "attānanti",
-        "attānañca",
-        "attānaṁ",
-        "attānaṁyeva"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "attānuvādabhayaṁ",
-          "ru": "самоосуждения-тревога",
-          "en": "fear of self-reproach",
-          "refs": [
-            "an4.121:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "parānuvādabhayaṁ",
-          "ru": "осуждения-другими-тревога",
-          "en": "fear of reproach by others",
-          "refs": [
-            "an4.121:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paṭisaṅkhānabalaṁ",
-          "ru": "рассмотрения-сила",
-          "en": "power of reflection",
-          "refs": [
-            "an2.11:1.4"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "somanassūpavicāra",
         "somanassūpavicārā"
       ],
@@ -60178,51 +55050,6 @@
     },
     {
       "forms": [
-        "ārabbha",
-        "ārabbhā",
-        "ārabbhāti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittā vīmaṁsā",
-          "ru": "внешне-рассеянное исследование",
-          "en": "externally scattered investigation",
-          "refs": [
-            "sn51.20:23.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittaṁ cittaṁ",
-          "ru": "внешне-рассеянное ум-состояние",
-          "en": "externally scattered mind-state",
-          "refs": [
-            "sn51.20:19.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhittaṁ vīriyaṁ",
-          "ru": "внешне-рассеянная решимость",
-          "en": "externally scattered determination",
-          "refs": [
-            "sn51.20:14.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "bahiddhā vikkhitto chando",
-          "ru": "внешне-рассеянный импульс",
-          "en": "externally scattered impulse",
-          "refs": [
-            "sn51.20:6.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "bahiddhāsaṁyojana",
         "bahiddhāsaṁyojanañca",
         "bahiddhāsaṁyojanaṁ",
@@ -60376,61 +55203,6 @@
           "en": "identity",
           "refs": [
             "sn22.105:1.4"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "āyasmā",
-        "āyasmāpi",
-        "āyasmāti",
-        "āyasmāva"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "bhārahāro",
-          "ru": "ноши-носитель",
-          "en": "the bearer of the burden",
-          "refs": [
-            "sn22.22:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā kāyena pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by body",
-          "refs": [
-            "an10.23:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā vācāya pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by speech",
-          "refs": [
-            "an10.23:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pariññātāvī puggalo",
-          "ru": "всесторонне-понявший индивид",
-          "en": "individual who has fully understood",
-          "refs": [
-            "sn22.106:1.14"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sotāpanna",
-          "ru": "вступивший в поток",
-          "en": "stream-enterer",
-          "refs": [
-            "sn55.5:3.2"
           ]
         }
       ]
@@ -61344,54 +56116,6 @@
           "en": "understanding",
           "refs": [
             "dn4:22.11"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "raṭṭhapāla",
-        "raṭṭhapālassa",
-        "raṭṭhapālaṁ",
-        "raṭṭhapāle",
-        "raṭṭhapālena",
-        "raṭṭhapālo"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "bhogapārijuññaṁ",
-          "ru": "имущества-утрата",
-          "en": "loss of wealth",
-          "refs": [
-            "mn82:32.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "byādhipārijuññaṁ",
-          "ru": "болезни-утрата",
-          "en": "loss through sickness",
-          "refs": [
-            "mn82:31.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "jarāpārijuññaṁ",
-          "ru": "старения-утрата",
-          "en": "loss through ageing",
-          "refs": [
-            "mn82:30.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ñātipārijuññaṁ",
-          "ru": "родни-утрата",
-          "en": "loss of relatives",
-          "refs": [
-            "mn82:33.1"
           ]
         }
       ]
@@ -63579,24 +58303,6 @@
     },
     {
       "forms": [
-        "dassanāya",
-        "dassanāyapi",
-        "dassanāyāti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "dassanānuttariyaṁ",
-          "ru": "видения-непревзойдённость",
-          "en": "unsurpassable seeing",
-          "refs": [
-            "an6.30:2.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "assaratana",
         "assaratanampi",
         "assaratanassa",
@@ -64291,65 +58997,6 @@
           "en": "phenomena to be abandoned by speech",
           "refs": [
             "an10.23:3.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "sādhu",
-        "sādhuhi",
-        "sādhunā",
-        "sādhuñca",
-        "sādhuṁ",
-        "sādhū",
-        "sādhūpi",
-        "sādhūti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "dhammā kāyena pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by body",
-          "refs": [
-            "an10.23:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "dhammā vācāya pahātabbā",
-          "ru": "явления",
-          "en": "phenomena to be abandoned by speech",
-          "refs": [
-            "an10.23:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "paññā",
-          "ru": "понимание",
-          "en": "understanding",
-          "refs": [
-            "dn4:22.11"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sādhū",
-          "ru": "хорошее",
-          "en": "the good",
-          "refs": [
-            "an10.134:2.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "soto",
-          "ru": "поток",
-          "en": "stream",
-          "refs": [
-            "sn55.5:2.2"
           ]
         }
       ]
@@ -65940,77 +60587,6 @@
     },
     {
       "forms": [
-        "saya",
-        "sayameva",
-        "sayampi",
-        "sayaṁ",
-        "sayaṁva",
-        "saye",
-        "sayā",
-        "sayāna",
-        "sayānaṁ",
-        "sayāni",
-        "sayānāpi"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "diṭṭhisampadā",
-          "ru": "взгляда-наделённость",
-          "en": "accomplishment in view",
-          "refs": [
-            "an3.117:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "diṭṭhivipatti",
-          "ru": "взгляда-повреждённость",
-          "en": "failure in view",
-          "refs": [
-            "an3.117:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "manomoneyyaṁ",
-          "ru": "ума-представления-безмолвие",
-          "en": "silence of mind",
-          "refs": [
-            "an3.122:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "micchādiṭṭhi",
-          "ru": "ошибочный взгляд",
-          "en": "wrong view",
-          "refs": [
-            "mn117:5.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo tiṇṇo pāraṅgato",
-          "ru": "переправившийся",
-          "en": "individual who has crossed and reached the far shore",
-          "refs": [
-            "an4.5:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "vajirūpamacitto puggalo",
-          "ru": "с-умом-подобным-алмазу индивид",
-          "en": "individual with a mind like a diamond",
-          "refs": [
-            "an3.25:3.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "viparītadassana",
         "viparītadassanaṁ",
         "viparītadassano"
@@ -66609,25 +61185,6 @@
     },
     {
       "forms": [
-        "kattha",
-        "katthaṁ",
-        "katthe",
-        "katthā"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
-          "refs": [
-            "dn22:20.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "adhimatta",
         "adhimattanti",
         "adhimattaṁ",
@@ -66714,12 +61271,13 @@
     },
     {
       "forms": [
-        "abhibhūta",
-        "abhibhūtassa",
-        "abhibhūtaṁ",
-        "abhibhūtena",
-        "abhibhūto",
-        "abhibhūtā"
+        "abhibhunā",
+        "abhibhusmiṁ",
+        "abhibhussa",
+        "abhibhuto",
+        "abhibhuṁ",
+        "abhibhū",
+        "abhibhūto"
       ],
       "of": [
         {
@@ -67581,121 +62139,6 @@
     },
     {
       "forms": [
-        "passa",
-        "passato",
-        "passañca",
-        "passaññeva",
-        "passaṁ",
-        "passaṁyeva",
-        "passe",
-        "passena",
-        "passo",
-        "passā"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "gehasitaṁ domanassaṁ",
-          "ru": "домо-зависимое недовольство",
-          "en": "discontent based on the household life",
-          "refs": [
-            "mn137:11.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kāmabhogiseyyā",
-          "ru": "лежание потребителя-желаний",
-          "en": "lying posture of an enjoyer of desire",
-          "refs": [
-            "an4.246:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo gūthabhāṇī",
-          "ru": "нечистоты-говорящий индивид",
-          "en": "individual whose speech is like dung",
-          "refs": [
-            "an3.28:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo pupphabhāṇī",
-          "ru": "цветы-говорящий индивид",
-          "en": "individual whose speech is like flowers",
-          "refs": [
-            "an3.28:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sīhaseyyā",
-          "ru": "лежание льва",
-          "en": "lion's lying posture",
-          "refs": [
-            "an4.246:3.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "evarūpa",
-        "evarūpampi",
-        "evarūpassa",
-        "evarūpañca",
-        "evarūpañhi",
-        "evarūpaṁ",
-        "evarūpe",
-        "evarūpehi",
-        "evarūpena",
-        "evarūpepi",
-        "evarūpesu",
-        "evarūpiyā",
-        "evarūpiṁ",
-        "evarūpo",
-        "evarūpopi",
-        "evarūpā",
-        "evarūpānaṁ",
-        "evarūpāni",
-        "evarūpāpi",
-        "evarūpāya",
-        "evarūpī"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "gehasitaṁ domanassaṁ",
-          "ru": "домо-зависимое недовольство",
-          "en": "discontent based on the household life",
-          "refs": [
-            "mn137:11.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "gehasitaṁ somanassaṁ",
-          "ru": "домо-зависимая удовлетворённость",
-          "en": "satisfaction based on the household life",
-          "refs": [
-            "mn137:10.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "nekkhammasitaṁ domanassaṁ",
-          "ru": "от-мира-ухода-зависимое недовольство",
-          "en": "discontent based on renunciation",
-          "refs": [
-            "mn137:12.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "iṭṭha",
         "iṭṭhassa",
         "iṭṭhaṁ",
@@ -68122,39 +62565,6 @@
     },
     {
       "forms": [
-        "anekavihita",
-        "anekavihitampi",
-        "anekavihitañca",
-        "anekavihitaṁ",
-        "anekavihite",
-        "anekavihitesu",
-        "anekavihitā",
-        "anekavihitānaṁ",
-        "anekavihitāni"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "iddhi",
-          "ru": "сверхспособность",
-          "en": "psychic power",
-          "refs": [
-            "sn51.19:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "iddhipāṭihāriyaṁ",
-          "ru": "сверхспособности-чудо",
-          "en": "wonder of psychic power",
-          "refs": [
-            "an3.60:8.4"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "iddhividhaṁ",
         "iddhividhā",
         "iddhividhāsu",
@@ -68178,43 +62588,6 @@
           "en": "wonder of psychic power",
           "refs": [
             "an3.60:8.4"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "yāva",
-        "yāvade",
-        "yāvadeva",
-        "yāvant",
-        "yāvanto",
-        "yāvataṁ",
-        "yāvati",
-        "yāvato",
-        "yāvatā",
-        "yāvañca",
-        "yāvaṁ",
-        "yāvā",
-        "yāvāpi"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "iddhi",
-          "ru": "сверхспособность",
-          "en": "psychic power",
-          "refs": [
-            "sn51.19:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "mahaggatā cetovimutti",
-          "ru": "возвышенное разума-высвобождение",
-          "en": "exalted release of mind",
-          "refs": [
-            "mn127:8.1"
           ]
         }
       ]
@@ -69653,25 +64026,6 @@
     },
     {
       "forms": [
-        "netar",
-        "nete",
-        "netā",
-        "netāraṁ"
-      ],
-      "of": [
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "kāma, kāmaguṇā",
-          "ru": "желание",
-          "en": "desire",
-          "refs": [
-            "an6.63:8.9"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "saṅkapparāga",
         "saṅkapparāgo"
       ],
@@ -69914,58 +64268,6 @@
           "en": "diversity of feelings",
           "refs": [
             "an6.63:16.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "añña",
-        "aññadeva",
-        "aññamhi",
-        "aññamiva",
-        "aññampi",
-        "aññasmiṁ",
-        "aññassa",
-        "aññasseva",
-        "aññato",
-        "aññañca",
-        "aññaṁ",
-        "aññe",
-        "aññehi",
-        "aññehīti",
-        "aññena",
-        "aññenapi",
-        "aññeneva",
-        "aññepi",
-        "aññesampi",
-        "aññesanti",
-        "aññesañca",
-        "aññesaṁ",
-        "aññesu",
-        "aññeva",
-        "aññissā",
-        "añño",
-        "aññopi",
-        "aññova",
-        "aññā",
-        "aññāhi",
-        "aññāni",
-        "aññānipi",
-        "aññāpi",
-        "aññāsaṁ",
-        "aññāsu",
-        "aññāva",
-        "aññāya"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "kāmānaṁ vemattatā",
-          "ru": "желаний-разнообразие",
-          "en": "diversity of desires",
-          "refs": [
-            "an6.63:9.1"
           ]
         }
       ]
@@ -70940,45 +65242,6 @@
     },
     {
       "forms": [
-        "samāna",
-        "samānameva",
-        "samānaṁ",
-        "samāne",
-        "samāno",
-        "samānā"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "kammaṁ kaṇhaṁ kaṇhavipākaṁ",
-          "ru": "тёмная активность с тёмным созреванием",
-          "en": "dark activity with dark result",
-          "refs": [
-            "an4.233:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "kammaṁ sukkaṁ sukkavipākaṁ",
-          "ru": "светлая активность со светлым созреванием",
-          "en": "bright activity with bright result",
-          "refs": [
-            "an4.233:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "pāpikā icchā",
-          "ru": "вредное желание",
-          "en": "harmful wish",
-          "refs": [
-            "an10.23:6.2"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "nirayavedanīya",
         "nirayavedanīyaṁ"
       ],
@@ -71135,42 +65398,6 @@
         "upapajja",
         "upapajje",
         "upapajjīti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "kammānaṁ vipāko",
-          "ru": "активностей-созревание-результат",
-          "en": "result of activities",
-          "refs": [
-            "an6.63:36.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "apara",
-        "aparampi",
-        "aparassa",
-        "aparassapi",
-        "aparato",
-        "aparañca",
-        "aparaṁ",
-        "apare",
-        "aparehi",
-        "aparehipi",
-        "aparena",
-        "aparepi",
-        "aparesampi",
-        "aparesaṁ",
-        "aparo",
-        "aparopi",
-        "aparā",
-        "aparāni",
-        "aparānipi",
-        "aparāpi",
-        "aparāya"
       ],
       "of": [
         {
@@ -71389,27 +65616,6 @@
           "en": "thorn",
           "refs": [
             "sn35.244:4.3"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "aggivessana",
-        "aggivessanassa",
-        "aggivessanaṁ",
-        "aggivessano",
-        "aggivessanā",
-        "aggivessanāti"
-      ],
-      "of": [
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "kāyabhāvanā",
-          "ru": "тела-развитие",
-          "en": "development of the body",
-          "refs": [
-            "mn36:7.2"
           ]
         }
       ]
@@ -71780,42 +65986,6 @@
           "en": "beneficial habits",
           "refs": [
             "mn78:11.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "aha",
-        "ahamapi",
-        "ahameva",
-        "ahamhi",
-        "ahampi",
-        "ahanti",
-        "ahañca",
-        "ahañhi",
-        "ahaṁ",
-        "ahe",
-        "aho",
-        "ahāna"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "kusalā sīlā",
-          "ru": "благотворные нравы",
-          "en": "beneficial habits",
-          "refs": [
-            "mn78:11.1"
-          ]
-        },
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "udayagāminī paṭipadā",
-          "ru": "к-восхождению-ведущая практика",
-          "en": "practice leading to rising",
-          "refs": [
-            "sn55.12:2.2"
           ]
         }
       ]
@@ -73008,15 +67178,6 @@
           "en": "name-image",
           "refs": [
             "mn9:54.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo āsaṁso",
-          "ru": "надеющийся индивид",
-          "en": "hopeful individual",
-          "refs": [
-            "an3.13:2.1"
           ]
         }
       ]
@@ -74493,51 +68654,6 @@
     },
     {
       "forms": [
-        "santika",
-        "santikaṁ",
-        "santike",
-        "santiketi",
-        "santikeva",
-        "santiko",
-        "santikā",
-        "santikāti",
-        "santikāya",
-        "santikāyapi",
-        "santikāyaṁ",
-        "santikāyo"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "pañcakkhandhā",
-          "ru": "пять блоков",
-          "en": "five blocks",
-          "refs": [
-            "sn22.48:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puthupañño puggalo",
-          "ru": "с-широким-пониманием индивид",
-          "en": "individual with wide understanding",
-          "refs": [
-            "an3.30:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ucchaṅgapañño puggalo",
-          "ru": "с-понимание-как-в-подоле индивид",
-          "en": "individual with lap-like understanding",
-          "refs": [
-            "an3.30:2.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "rūpakkhandha",
         "rūpakkhandhassa",
         "rūpakkhandhe",
@@ -74579,60 +68695,6 @@
         "ettakaparama",
         "ettakaparamā",
         "ettakaparamāva"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "paññā",
-          "ru": "понимание",
-          "en": "understanding",
-          "refs": [
-            "dn4:22.11"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "maya",
-        "mayameva",
-        "mayamhā",
-        "mayampi",
-        "mayanti",
-        "mayañca",
-        "mayañhi",
-        "mayaṁ",
-        "mayā",
-        "mayāpi",
-        "mayāti",
-        "mayāva"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "paññā",
-          "ru": "понимание",
-          "en": "understanding",
-          "refs": [
-            "dn4:22.11"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "gotama",
-        "gotamanti",
-        "gotamassa",
-        "gotamassāti",
-        "gotamaṁ",
-        "gotame",
-        "gotamena",
-        "gotamenāti",
-        "gotamo",
-        "gotamoti",
-        "gotamā",
-        "gotamāti"
       ],
       "of": [
         {
@@ -75809,47 +69871,6 @@
     },
     {
       "forms": [
-        "vutta",
-        "vuttanti",
-        "vuttaṁ",
-        "vutte",
-        "vutto",
-        "vuttoti",
-        "vuttova",
-        "vuttā",
-        "vuttāni"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "passaddhi",
-          "ru": "умиротворение",
-          "en": "tranquillity",
-          "refs": [
-            "an9.58:1.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "bhagavatā",
-        "bhagavatāti"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "passaddhi",
-          "ru": "умиротворение",
-          "en": "tranquillity",
-          "refs": [
-            "an9.58:1.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "adhivacana",
         "adhivacananti",
         "adhivacanañca",
@@ -76854,29 +70875,6 @@
     },
     {
       "forms": [
-        "mitta",
-        "mittato",
-        "mittatopi",
-        "mittaṁ",
-        "mitte",
-        "mittā",
-        "mittānaṁ",
-        "mittāpi"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "piyehi vippayogo",
-          "ru": "с-любимыми-разъединение",
-          "en": "separation-from-the-loved",
-          "refs": [
-            "dn22:18.30"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "amacca",
         "amacce",
         "amaccehi",
@@ -77035,64 +71033,6 @@
           "en": "two-eyed individual",
           "refs": [
             "an3.29:3.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "tathārūpa",
-        "tathārūpassa",
-        "tathārūpaṁ",
-        "tathārūpe",
-        "tathārūpehi",
-        "tathārūpena",
-        "tathārūpesu",
-        "tathārūpiṁ",
-        "tathārūpo",
-        "tathārūpā",
-        "tathārūpāhi",
-        "tathārūpānaṁ",
-        "tathārūpāni",
-        "tathārūpāsu",
-        "tathārūpāya",
-        "tathārūpī"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "puggalo andho",
-          "ru": "слепой индивид",
-          "en": "blind individual",
-          "refs": [
-            "an3.29:1.2"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo dvicakkhu",
-          "ru": "двуглазый индивид",
-          "en": "two-eyed individual",
-          "refs": [
-            "an3.29:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo ekacakkhu",
-          "ru": "одноглазый индивид",
-          "en": "one-eyed individual",
-          "refs": [
-            "an3.29:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "puggalo madhubhāṇī",
-          "ru": "мёд-говорящий индивид",
-          "en": "individual whose speech is like honey",
-          "refs": [
-            "an3.28:3.1"
           ]
         }
       ]
@@ -77350,25 +71290,6 @@
     },
     {
       "forms": [
-        "rañño",
-        "raññopi",
-        "raññoti",
-        "raññova"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "puggalo āsaṁso",
-          "ru": "надеющийся индивид",
-          "en": "hopeful individual",
-          "refs": [
-            "an3.13:2.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "khattiya",
         "khattiyampi",
         "khattiyassa",
@@ -77468,32 +71389,6 @@
       "forms": [
         "acalappatta",
         "acalappatto"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "puggalo āsaṁso",
-          "ru": "надеющийся индивид",
-          "en": "hopeful individual",
-          "refs": [
-            "an3.13:2.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "itthannāma",
-        "itthannāmassa",
-        "itthannāmañca",
-        "itthannāmaṁ",
-        "itthannāme",
-        "itthannāmehi",
-        "itthannāmena",
-        "itthannāmo",
-        "itthannāmā",
-        "itthannāmāti",
-        "itthannāmāya"
       ],
       "of": [
         {
@@ -79180,41 +73075,6 @@
     },
     {
       "forms": [
-        "ārāma",
-        "ārāmanti",
-        "ārāmassa",
-        "ārāmañca",
-        "ārāmaṁ",
-        "ārāme",
-        "ārāmena",
-        "ārāmeti",
-        "ārāmo",
-        "ārāmoti",
-        "ārāmā"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "puthupañño puggalo",
-          "ru": "с-широким-пониманием индивид",
-          "en": "individual with wide understanding",
-          "refs": [
-            "an3.30:3.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "ucchaṅgapañño puggalo",
-          "ru": "с-понимание-как-в-подоле индивид",
-          "en": "individual with lap-like understanding",
-          "refs": [
-            "an3.30:2.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "gantar",
         "gantu",
         "gantumpi",
@@ -79713,71 +73573,6 @@
           "en": "faith-ability",
           "refs": [
             "sn48.9:1.4"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "bhagavā",
-        "bhagavāpi",
-        "bhagavāti",
-        "bhagavāva",
-        "bhagavāyeva"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "saddhābala",
-          "ru": "веры-сила",
-          "en": "faith-power",
-          "refs": [
-            "an5.2:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhādhanaṁ",
-          "ru": "веры-богатство",
-          "en": "wealth of faith",
-          "refs": [
-            "an5.47:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhāsampadā",
-          "ru": "веры-наделённость",
-          "en": "accomplishment in faith",
-          "refs": [
-            "an4.61:7.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "saddhindriya",
-          "ru": "веры-способность",
-          "en": "faith-ability",
-          "refs": [
-            "sn48.9:1.4"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sugato",
-          "ru": "благой",
-          "en": "Good One",
-          "refs": [
-            "an4.160:2.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "upaddavo brahmacārī",
-          "ru": "беда живущего святой жизнью",
-          "en": "the calamity of one living the holy life",
-          "refs": [
-            "mn122:24.1"
           ]
         }
       ]
@@ -83225,46 +77020,6 @@
     },
     {
       "forms": [
-        "mahānāma",
-        "mahānāmassa",
-        "mahānāmaṁ",
-        "mahānāme",
-        "mahānāmena",
-        "mahānāmo",
-        "mahānāmā"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "sekhā paññā",
-          "ru": "ученика понимание",
-          "en": "learner's understanding",
-          "refs": [
-            "an3.73:4.1"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sekhaṁ sīlaṁ",
-          "ru": "ученика нравственность",
-          "en": "learner's morality",
-          "refs": [
-            "an3.73:2.3"
-          ]
-        },
-        {
-          "kind": "",
-          "pali": "sekho samādhi",
-          "ru": "ученика самадхи",
-          "en": "learner's samadhi",
-          "refs": [
-            "an3.73:3.1"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "sekha",
         "sekhampi",
         "sekhassa",
@@ -84329,6 +78084,33 @@
           "en": "steady individual",
           "refs": [
             "an4.5:3.1"
+          ]
+        }
+      ]
+    },
+    {
+      "forms": [
+        "aha",
+        "ahamapi",
+        "ahameva",
+        "ahamhi",
+        "ahampi",
+        "ahanti",
+        "ahañca",
+        "ahañhi",
+        "ahaṁ",
+        "ahe",
+        "aho",
+        "ahāna"
+      ],
+      "of": [
+        {
+          "kind": "ariyassa vinaye",
+          "pali": "udayagāminī paṭipadā",
+          "ru": "к-восхождению-ведущая практика",
+          "en": "practice leading to rising",
+          "refs": [
+            "sn55.12:2.2"
           ]
         }
       ]
@@ -85506,26 +79288,6 @@
     },
     {
       "forms": [
-        "ala",
-        "alameva",
-        "alañca",
-        "alañhi",
-        "alaṁ"
-      ],
-      "of": [
-        {
-          "kind": "",
-          "pali": "uṭṭhānasampadā",
-          "ru": "старательности-наделённость",
-          "en": "accomplishment in initiative",
-          "refs": [
-            "an8.54:2.4"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
         "vacīmoneyya",
         "vacīmoneyyaṁ"
       ],
@@ -85560,7 +79322,6 @@
     },
     {
       "forms": [
-        "kese",
         "kesi",
         "kesiṁ",
         "kesī",
@@ -86607,55 +80368,6 @@
           "en": "uneven assembly",
           "refs": [
             "an2.49:1.2"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "aṭṭha",
-        "aṭṭhahi",
-        "aṭṭhamhā",
-        "aṭṭhannampi",
-        "aṭṭhannaṁ",
-        "aṭṭhapi",
-        "aṭṭhasu",
-        "aṭṭhaṁ",
-        "aṭṭhe",
-        "aṭṭheva",
-        "aṭṭho",
-        "aṭṭhā",
-        "aṭṭhānanti",
-        "aṭṭhānañca",
-        "aṭṭhānaṁ",
-        "aṭṭhāni"
-      ],
-      "of": [
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "vohārasamuccheda",
-          "ru": "отсечение дел (житейских обыкновений)",
-          "en": "cutting off of affairs",
-          "refs": [
-            "mn54:3.15"
-          ]
-        }
-      ]
-    },
-    {
-      "forms": [
-        "ettāvant",
-        "ettāvatā",
-        "ettāvatāpi"
-      ],
-      "of": [
-        {
-          "kind": "ariyassa vinaye",
-          "pali": "vohārasamuccheda",
-          "ru": "отсечение дел (житейских обыкновений)",
-          "en": "cutting off of affairs",
-          "refs": [
-            "mn54:3.15"
           ]
         }
       ]
