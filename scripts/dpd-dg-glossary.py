@@ -375,6 +375,12 @@ def main():
         images += bool(lines)
         defs += img in of_def
         for form in {f.replace('ṁ', nig) for f in forms if f}:
+            # a form that is another word's own dictionary spelling is that word (āyasmā «venerable», not āya «income»
+            # in the ablative: owner 2026-12-02 clicked āyasmā and got «āya → samajīvitā»; ahaṁ «I», not aha «day») when that
+            # word is a pronoun or one of the frame words above. Not by the stem: DPD lists devāna, mātu, agginā as words too.
+            if any(lemma_base(h) == norm(form) != img and (lemma_base(h) in DEF_FORMULA or ebts_en.get(h, '').startswith('pron.'))
+                   for h in i2h.get(form, []) if not h.endswith(' (DG)')):
+                continue
             lst = i2h.setdefault(form, [])
             if key not in lst:
                 lst.insert(0, key)
