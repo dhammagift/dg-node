@@ -186,6 +186,8 @@ def image_lines(lines, lang):
 # Owner 2026-11-24: every word of a metaphor that belongs to the image (pabbatasaṅkhepa, udakarahada, nivāta…) leads to it,
 # not only a one-word image; pronouns, particles, numbers and the like do not (vā, ca, tā, sabbā, evaṁ, cha).
 NOT_IMAGE = ('ind.', 'pron.', 'sandhi.', 'card.', 'ordin.', 'prefix.')
+first_sense = lambda h: re.search(r'\s(\d+)(?:\.(\d+))?$', h) is None or bool(re.search(r'\s1(?:\.1)?$', h))
+NAME_RE = re.compile(r"^\w+\. (?:\(\w+\) )?(?:\w+ )?(?:name of|family name|monk's name)")
 
 
 def image_bases(text, i2h, ebts, nig, by_base, only=None):
@@ -193,9 +195,13 @@ def image_bases(text, i2h, ebts, nig, by_base, only=None):
     form can belong to several (nadī: nadi «roared», nadī «river»; kāyo: kā, kāya), the one the word itself spells wins,
     then the one with most senses."""
     out = []
+    pos = lambda h: re.sub(r'<[^>]+>', '', ebts.get(h, ''))
     for w in re.findall(r'[^\W\d_]+', text.lower()):
-        hws = [h for h in i2h.get(w.replace('ṁ', nig), []) if not h.endswith(' (DG)')]
-        pos = lambda h: re.sub(r'<[^>]+>', '', ebts.get(h, ''))
+        raw = [h for h in i2h.get(w.replace('ṁ', nig), []) if not h.endswith(' (DG)')]
+        # a person's name is never the image or the definition (gotama, tissa, kī, the nun dhammā)
+        hws = [h for h in raw if not NAME_RE.search(pos(h))]
+        if raw and not hws:
+            continue
         keep = [lemma_base(h) for h in hws if (pos(h).startswith(only) if only else not pos(h).startswith(NOT_IMAGE))]
         if not hws and norm(w) in by_base:
             keep = [norm(w)]   # the image written as its lemma (vammika, gaṇḍa): not a form of its own in DPD
@@ -203,6 +209,14 @@ def image_bases(text, i2h, ebts, nig, by_base, only=None):
             continue
         prefix = lambda b: next((i for i, (x, y) in enumerate(zip(w, b)) if x != y), min(len(w), len(b)))
         b = max(dict.fromkeys(keep), key=lambda b: (b == w, prefix(b), keep.count(b)))
+        # the same lemma (or the word as written: ahaṁ «I», not aha «day») is first of all a pronoun, number or particle
+        # (eka, dutiya, añña, tissa):
+        # the word cannot be told apart, so it leads nowhere (owner 2026-12-02: «куча лишних слов»)
+        # Only DPD's first sense counts: puṇḍarīka/uppala are also huge numbers, assu also a particle - rarely.
+        # (as written only a pronoun: sukhaṁ, dukkhaṁ are also DPD adverbs, and stay nouns)
+        if any(first_sense(h) and (lemma_base(h) == b and pos(h).startswith(NOT_IMAGE) or lemma_base(h) == norm(w) and pos(h).startswith('pron.'))
+               for h in hws):
+            continue
         if b not in out:
             out.append(b)
             fams = {homonym(h) for h in hws if lemma_base(h) == b}
