@@ -1639,10 +1639,8 @@
     function trnName(key) {
         var lang = key.split('_')[0], id = key.slice(lang.length + 1);
         var raw = (window.siteTranslators && window.siteTranslators[lang] && window.siteTranslators[lang][id]) || '';
-        var name = String(raw)
-            // A link IS the name, internal or external ("<a href=https://dhammatalks.org/suttas/>Thanissaro
-            // Bhikkhu</a>", "<a href=/assets/texts/syrkin.html>А.Я. Сыркин</a> с Пали") — keep its text.
-            .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+        // the name alone, without the byline's licence and notes (megareader.js dgTrnLabel)
+        var name = window.dgTrnLabel ? window.dgTrnLabel(raw) : String(raw).replace(/<[^>]*>/g, '').trim();
         return name || (id.charAt(0).toUpperCase() + id.slice(1));
     }
     function dgSetLangMenuMain(menu, lang) {

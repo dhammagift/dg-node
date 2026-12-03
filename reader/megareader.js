@@ -953,6 +953,10 @@ function isDualScriptMode(modeKey) {
 // как в legacy common.js: window.siteTranslators, из /assets/js/translators.json. Это НЕ
 // window.TRANSLATORS_CONFIG/translators_config.js — тот файл беднее и без ссылок, не используется
 // продовым reader-rus-translations.js/indexBB.js.
+// The name alone for lists and column heads: a credit line's licence link ("Bhikkhu Bodhi <a>© Wisdom…</a>") and its
+// " · …" notes ("Peter Harvey · <a>introduction, notes, ©</a>") stay in the byline only; a link that IS the name keeps its text.
+window.dgTrnLabel = raw => String(raw).replace(/<a[^>]*>\s*[©·][\s\S]*?<\/a>/g, '').replace(/<[^>]*>/g, '')
+    .split(' · ')[0].replace(/\s+/g, ' ').trim();
 window.siteTranslatorsReady = fetch('/assets/js/translators.json')
     .then(r => r.ok ? r.json() : {})
     .then(data => { window.siteTranslators = data; return data; })
@@ -2568,7 +2572,7 @@ window.buildSutta = async function(rawSlug, opts) {
         const cells = (edMulti ? shownEds : [shownEds[0]]).map(e => [`ed:${e}`, edInfo(e)[uiRu ? 'ru' : 'en']])
             .concat(trnCols.map(({ lang, entry }) => {
                 const raw = (window.siteTranslators && window.siteTranslators[lang] && window.siteTranslators[lang][entry.translatorId]) || entry.translatorId;
-                return [`tr:${entry.key}`, String(raw).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() + ' · ' + lang];
+                return [`tr:${entry.key}`, window.dgTrnLabel(raw) + ' · ' + lang];
             }))
             .sort((a, b) => colIndex[a[0]] - colIndex[b[0]]);
         // Each name can be dragged sideways to move its column (home.js); the last column carries + (open the
