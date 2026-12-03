@@ -70,14 +70,14 @@ function db() {
 const asText = (obj, isError) => ({ content: [{ type: 'text', text: JSON.stringify(obj) }], isError: !!isError });
 
 // The other Pali editions in dg.db's `editions` table (build-search-db.js), names and licenses as in the docs' Terms.
-const EDITIONS = {
+const EDITIONS = {   // in the project's order (owner 2026-12-03): the national canons first, Thai first; then MS05, PTS
+    th: { name: 'Syāmaraṭṭha Tipiṭaka (Siam Rath, 1927)', source: 'E-Tipitaka (Sutee Sudprasert)', license: 'no license stated by the source' },
     bjt: { name: 'Buddha Jayanti Tipiṭaka (Sri Lanka)', source: 'tipitaka.lk', license: 'CC BY-ND 4.0, attribution tipitaka.lk; not corrected by us' },
     my: { name: 'Chaṭṭha Saṅgāyana Tipiṭaka (Myanmar)', source: 'Vipassana Research Institute, tipitaka.org', license: 'free for non-commercial use, attribution VRI' },
-    th: { name: 'Syāmaraṭṭha Tipiṭaka (Siam Rath, 1927)', source: 'E-Tipitaka (Sutee Sudprasert)', license: 'no license stated by the source' },
-    mso: { name: 'Mahāsaṅgīti Tipiṭaka as printed (World Tipiṭaka Edition, 2005)', source: 'tipitaka2500.github.io, Dhamma Society', license: 'CC0' },
-    pts: { name: 'Pali Text Society editions', source: 'GRETIL, input by the Dhammakaya Foundation', license: 'CC BY-SA 4.0, © Pali Text Society and Dhammakaya Foundation' },
     // the Khmer canon: the test server's MCP only, never prod (owner 2026-12-03), like core/search-core.js EDITION_KEYS
     ...(/dg-node-test/.test(__dirname) ? { km: { name: 'Khmer Tipiṭaka (Buddhist Institute, Phnom Penh; partial: Vinaya, DN, MN 1-100, AN 1-5, a few suttas)', source: 'Buddhist Institute volumes, typed and read from the scans (offline-data reference/pli/km)', license: 'no license stated; test only' } } : {}),
+    mso: { name: 'Mahāsaṅgīti Tipiṭaka as printed (World Tipiṭaka Edition, 2005)', source: 'tipitaka2500.github.io, Dhamma Society', license: 'CC0' },
+    pts: { name: 'Pali Text Society editions', source: 'GRETIL, input by the Dhammakaya Foundation', license: 'CC BY-SA 4.0, © Pali Text Society and Dhammakaya Foundation' },
 };
 // Siam Rath has no Pātimokkha: th for pli-tv-bu-pm is Mahāmakuṭa's Bhikkhupāṭimokkhapāli (offline-data root/build README).
 // The one text whose th is another edition, so a plain exception, not an edition of its own (owner 2026-11-17).
@@ -483,7 +483,7 @@ function getServer() {
         data.link = READER + id; data.compare_link = compareLink(id); data.cite = CITE;
         // Whole other editions, cut into the same segments (owner 2026-10-30: compare complete texts, not only the
         // variants). A segment an edition lacks is left out of its map; "editions_missing" counts them.
-        const eds = (editions || []).includes('all') ? Object.keys(EDITIONS) : [...new Set(editions || [])];
+        const eds = (editions || []).includes('all') ? Object.keys(EDITIONS) : Object.keys(EDITIONS).filter(e => (editions || []).includes(e));
         if (eds.length) {
             const byEd = editionRows(id, eds);
             const missing = {};
@@ -516,7 +516,7 @@ function getServer() {
     }, async ({ id, editions, all, limit, from }) => {
         const t = parseEditionTarget(id);
         if (!t) return asText({ error: `Not a sutta, line or range: ${id}` }, true);
-        const eds = editions && editions.length ? [...new Set(editions)] : Object.keys(EDITIONS);
+        const eds = editions && editions.length ? Object.keys(EDITIONS).filter(e => editions.includes(e)) : Object.keys(EDITIONS);
         const rows = db().prepare("SELECT segment_id, txt FROM texts WHERE sutta_id = ? AND kind = 'root' ORDER BY ord").all(t.sutta);
         if (!rows.length) return asText({ error: `Unknown sutta id: ${t.sutta}` }, true);
         const byEd = editionRows(t.sutta, eds);
@@ -535,7 +535,7 @@ function getServer() {
             if (!all && /:0\./.test(r.segment_id)) continue;
             // a line no edition has at all is the Mahāsaṅgīti's own (a heading the others print differently)
             if (eds.every(ed => !byEd[ed].get(r.segment_id))) continue;
-            const line = { line: r.segment_id, ms: r.txt.trim(), editions: {} };
+            const line = { line: r.segment_id, editions: {}, ms: r.txt.trim() };   // the national canons first, the Mahāsaṅgīti after them
             let differs = false, reading = false;
             for (const ed of eds) {
                 const txt = byEd[ed].get(r.segment_id);
