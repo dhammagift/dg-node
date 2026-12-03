@@ -335,9 +335,14 @@ window.DG_EDITIONS = READER_EDITIONS;
 const VOTING_EDITIONS = new Set(['bjt', 'my', 'th']);
 function cleanEditions(list) {
     const ids = READER_EDITIONS.map(e => e.id);
-    const out = (Array.isArray(list) ? list : []).filter((e, i, a) => ids.includes(e) && a.indexOf(e) === i);
+    let out = (Array.isArray(list) ? list : []).filter((e, i, a) => ids.includes(e) && a.indexOf(e) === i);
+    // A list in one of the old default orders (MS or BJT first, before 2026-11-28), saved or in a link made then, opens in
+    // the project's order, Thai first (owner 2026-12-04: «Почему bjt открывается первым?»); an order the reader made is kept.
+    const oldOrder = o => out.every((e, i) => i === 0 || o.indexOf(e) > o.indexOf(out[i - 1])) && out.every(e => o.includes(e));
+    if (OLD_EDITION_ORDERS.some(oldOrder)) out = ids.filter(e => out.includes(e));
     return out.length ? out : ['ms'];
 }
+const OLD_EDITION_ORDERS = [['ms', 'bjt', 'my', 'th', 'mso', 'pts'], ['bjt', 'my', 'th', 'ms', 'mso', 'pts']];
 // Multi keeps its own editions once they are changed there (owner 2026-11-01: "Compare" opens multi with every edition,
 // the single reading keeps its own); until then multi reads the single list (the settings page's).
 const EDITIONS_KEY_MULTI = 'dgEditionsMulti';
