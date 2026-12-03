@@ -313,13 +313,14 @@ const EDITIONS_KEY = 'dgEditions';
 // texts put in that are not the Buddha's first - Siam Rath, then Buddha Jayanti, then Chaṭṭha Saṅgāyana (owner 2026-11-24)
 const READER_EDITIONS = [
     { id: 'th', tag: 'SR', ru: 'Siam Rath', en: 'Siam Rath', country: { ru: 'Таиланд', en: 'Thailand' } },
-    // the Khmer canon (Buddhist Institute, Phnom Penh 1929-1969), on test only for now (owner 2026-12-03); second, after
-    // Siam Rath: the same 15 books of the Khuddaka (no Netti, Peṭakopadesa, Milinda), owner 2026-12-03; named by its own
+    { id: 'bjt', tag: 'BJT', ru: 'Buddha Jayanti', en: 'Buddha Jayanti', country: { ru: 'Шри-Ланка', en: 'Sri Lanka' } },
+    { id: 'my', tag: 'VRI', ru: 'Chaṭṭha Saṅgāyana', en: 'Chaṭṭha Saṅgāyana', country: { ru: 'Мьянма', en: 'Myanmar' } },
+    // the Khmer canon (Buddhist Institute, Phnom Penh 1929-1969), on test only for now (owner 2026-12-03); by its books
+    // second, after Siam Rath (the same 15 books of the Khuddaka, no Netti, Peṭakopadesa, Milinda), but last of the national
+    // canons while most of it is not typed yet (no SN, KN, MN 101-152, AN 6-11): owner 2026-12-03; named by its own
     // title, ព្រះត្រៃបិដក, as Buddha Jayanti is, not by the publisher (owner 2026-12-03)
     { id: 'km', tag: 'KM', ru: 'Braḥ Traipiṭaka', en: 'Braḥ Traipiṭaka', country: { ru: 'Камбоджа', en: 'Cambodia' },
       testOnly: true },
-    { id: 'bjt', tag: 'BJT', ru: 'Buddha Jayanti', en: 'Buddha Jayanti', country: { ru: 'Шри-Ланка', en: 'Sri Lanka' } },
-    { id: 'my', tag: 'VRI', ru: 'Chaṭṭha Saṅgāyana', en: 'Chaṭṭha Saṅgāyana', country: { ru: 'Мьянма', en: 'Myanmar' } },
     // MS05 before MS: the printed Mahāsaṅgīti stands nearer the national canons than the digital text made from it (owner 2026-12-01)
     { id: 'mso', tag: 'MS05', ru: 'Mahāsaṅgīti 2005', en: 'Mahāsaṅgīti 2005' },
     { id: 'ms', tag: 'MS', ru: 'Mahāsaṅgīti', en: 'Mahāsaṅgīti' },
