@@ -76,6 +76,8 @@ const EDITIONS = {
     th: { name: 'Syāmaraṭṭha Tipiṭaka (Siam Rath, 1927)', source: 'E-Tipitaka (Sutee Sudprasert)', license: 'no license stated by the source' },
     mso: { name: 'Mahāsaṅgīti Tipiṭaka as printed (World Tipiṭaka Edition, 2005)', source: 'tipitaka2500.github.io, Dhamma Society', license: 'CC0' },
     pts: { name: 'Pali Text Society editions', source: 'GRETIL, input by the Dhammakaya Foundation', license: 'CC BY-SA 4.0, © Pali Text Society and Dhammakaya Foundation' },
+    // the Khmer canon: the test server's MCP only, never prod (owner 2026-12-03), like core/search-core.js EDITION_KEYS
+    ...(/dg-node-test/.test(__dirname) ? { km: { name: 'Khmer Tipiṭaka (Buddhist Institute, Phnom Penh; partial: Vinaya, DN, MN 1-100, AN 1-5, a few suttas)', source: 'Buddhist Institute volumes, typed and read from the scans (offline-data reference/pli/km)', license: 'no license stated; test only' } } : {}),
 };
 // Siam Rath has no Pātimokkha: th for pli-tv-bu-pm is Mahāmakuṭa's Bhikkhupāṭimokkhapāli (offline-data root/build README).
 // The one text whose th is another edition, so a plain exception, not an edition of its own (owner 2026-11-17).
