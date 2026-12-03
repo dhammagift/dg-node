@@ -827,7 +827,8 @@ function publishPacks(outDir, tmpDir, buildId, fullSegments) {
     const edSrc = new DatabaseSync(`file:${OUT_PATH}?mode=ro`, { readOnly: true });
     let edCounts = [];
     try { edCounts = edSrc.prepare('SELECT edition, count(*) n FROM editions GROUP BY edition').all(); } catch { /* a dg.db without editions */ }
-    const edTotal = edCounts.reduce((a, r) => a + r.n, 0);
+    // test-only editions (km) have no pack, so they are not in the sum either
+    const edTotal = edCounts.filter(r => !TEST_ONLY_EDITIONS.has(r.edition)).reduce((a, r) => a + r.n, 0);
     edSrc.close();
     let edSum = 0;
     const edOrder = Object.keys(EDITION_TITLES);
