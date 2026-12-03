@@ -1712,7 +1712,7 @@ function principlesLineHtml(ru, audio = '') {
 // editions) that have this text: the reader's Pali chips mark
 // the rest "нет в издании". ?editions=bjt,th adds their lines to every segment (seg.editions), cut into the same segments.
 // the national canons first, Thai, Sri Lankan, Burmese, then the Mahāsaṅgīti print and PTS (owner 2026-11-28)
-const EDITION_KEYS = ['th', 'bjt', 'my', 'mso', 'pts'];
+const EDITION_KEYS = ['th', 'bjt', 'my', 'mso', 'pts', 'km'];   // km: the reader offers it on test only (megareader.js)
 const editionStmts = new WeakMap();   // per db handle: the worker opens a new one at each (re)open
 function editionStmt(sql) {
     let m = editionStmts.get(searchDb);

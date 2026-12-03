@@ -833,6 +833,7 @@ function publishPacks(outDir, tmpDir, buildId, fullSegments) {
     const edOrder = Object.keys(EDITION_TITLES);
     edCounts.sort((a, b) => (edOrder.indexOf(a.edition) + 1 || 99) - (edOrder.indexOf(b.edition) + 1 || 99));
     for (const { edition } of edCounts) {
+        if (TEST_ONLY_EDITIONS.has(edition)) continue;
         const id = `ed-${edition}`;
         const r = writeEditionDb(path.join(tmpDir, `${id}.db`), id, edition);
         const name = `${id}.${r.buildId}.db.gz`;
@@ -920,7 +921,10 @@ function writeSuttaWords(df, expected) {
    варианты»), so the reader only needs the text by sutta. An empty
    string means the edition has no such line and is not stored. Not in the offline copies or packs yet (writeOfflineDb
    copies only texts and the base tables). */
-const EDITIONS = ['bjt', 'my', 'th', 'mso', 'pts'];
+// km, the Khmer canon (Buddhist Institute), is on test only for now (owner 2026-12-03: «можно вообще только на тест»):
+// in the table, so test's reader can ask for it, but no offline pack (TEST_ONLY_EDITIONS) and no variants (EDITION_LABEL)
+const EDITIONS = ['bjt', 'my', 'th', 'mso', 'pts', 'km'];
+const TEST_ONLY_EDITIONS = new Set(['km']);
 
 function writeEditions(db, meta) {
     const t = Date.now();

@@ -322,7 +322,11 @@ const READER_EDITIONS = [
       // the GRETIL files say: (C) PTS and Dhammakaya Foundation 2015, CC BY-SA 4.0 - credited where the text is shown
       credit: '© Pali Text Society, Dhammakaya Foundation · CC BY-SA 4.0',
       creditUrl: 'https://github.com/dhammagift/offline-data/blob/main/dhammagift/LICENSE.md' },
-];
+    // the Khmer canon (Buddhist Institute, Phnom Penh 1929-1969), on test only for now (owner 2026-12-03); the name is a
+    // working one until the owner settles it
+    { id: 'km', tag: 'KM', ru: 'Buddhist Institute', en: 'Buddhist Institute', country: { ru: 'Камбоджа', en: 'Cambodia' },
+      testOnly: true },
+].filter(e => !e.testOnly || /^(test\.dhamma\.gift|localhost|127\.0\.0\.1)$/.test(location.hostname));
 window.dgEditionLabel = (ed, ru) => ed[ru ? 'ru' : 'en'] + (ed.country ? ` (${ed.country[ru ? 'ru' : 'en']})` : '');
 window.DG_EDITIONS = READER_EDITIONS;
 // the editions whose majority decides Differences: the national canons; MS, MS05 and PTS are made from them (diffMarks)
