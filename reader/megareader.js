@@ -313,6 +313,11 @@ const EDITIONS_KEY = 'dgEditions';
 // texts put in that are not the Buddha's first - Siam Rath, then Buddha Jayanti, then Chaṭṭha Saṅgāyana (owner 2026-11-24)
 const READER_EDITIONS = [
     { id: 'th', tag: 'SR', ru: 'Siam Rath', en: 'Siam Rath', country: { ru: 'Таиланд', en: 'Thailand' } },
+    // the Khmer canon (Buddhist Institute, Phnom Penh 1929-1969), on test only for now (owner 2026-12-03); second, after
+    // Siam Rath: the same 15 books of the Khuddaka (no Netti, Peṭakopadesa, Milinda), owner 2026-12-03; named by its own
+    // title, ព្រះត្រៃបិដក, as Buddha Jayanti is, not by the publisher (owner 2026-12-03)
+    { id: 'km', tag: 'KM', ru: 'Braḥ Traipiṭaka', en: 'Braḥ Traipiṭaka', country: { ru: 'Камбоджа', en: 'Cambodia' },
+      testOnly: true },
     { id: 'bjt', tag: 'BJT', ru: 'Buddha Jayanti', en: 'Buddha Jayanti', country: { ru: 'Шри-Ланка', en: 'Sri Lanka' } },
     { id: 'my', tag: 'VRI', ru: 'Chaṭṭha Saṅgāyana', en: 'Chaṭṭha Saṅgāyana', country: { ru: 'Мьянма', en: 'Myanmar' } },
     // MS05 before MS: the printed Mahāsaṅgīti stands nearer the national canons than the digital text made from it (owner 2026-12-01)
@@ -322,10 +327,6 @@ const READER_EDITIONS = [
       // the GRETIL files say: (C) PTS and Dhammakaya Foundation 2015, CC BY-SA 4.0 - credited where the text is shown
       credit: '© Pali Text Society, Dhammakaya Foundation · CC BY-SA 4.0',
       creditUrl: 'https://github.com/dhammagift/offline-data/blob/main/dhammagift/LICENSE.md' },
-    // the Khmer canon (Buddhist Institute, Phnom Penh 1929-1969), on test only for now (owner 2026-12-03); named by its own
-    // title, ព្រះត្រៃបិដក, as Buddha Jayanti is, not by the publisher (owner 2026-12-03)
-    { id: 'km', tag: 'KM', ru: 'Braḥ Traipiṭaka', en: 'Braḥ Traipiṭaka', country: { ru: 'Камбоджа', en: 'Cambodia' },
-      testOnly: true },
 ].filter(e => !e.testOnly || /^(test\.dhamma\.gift|localhost|127\.0\.0\.1)$/.test(location.hostname));
 window.dgEditionLabel = (ed, ru) => ed[ru ? 'ru' : 'en'] + (ed.country ? ` (${ed.country[ru ? 'ru' : 'en']})` : '');
 window.DG_EDITIONS = READER_EDITIONS;

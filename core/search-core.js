@@ -1715,7 +1715,7 @@ function principlesLineHtml(ru, audio = '') {
 // km, the Khmer canon, is on test only (owner 2026-12-03: «не нужно в прод»): dg.db is one build for test and prod, so the
 // test server alone (its checkout dir) serves it; prod, F1 and the apps' offline core never do. The reader hides it too.
 const ON_TEST = typeof __dirname === 'string' && /dg-node-test/.test(__dirname);
-const EDITION_KEYS = ['th', 'bjt', 'my', 'mso', 'pts'].concat(ON_TEST ? ['km'] : []);
+const EDITION_KEYS = ['th'].concat(ON_TEST ? ['km'] : [], ['bjt', 'my', 'mso', 'pts']);   // km after th: the same books
 const editionStmts = new WeakMap();   // per db handle: the worker opens a new one at each (re)open
 function editionStmt(sql) {
     let m = editionStmts.get(searchDb);
