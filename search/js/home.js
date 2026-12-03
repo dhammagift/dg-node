@@ -3628,7 +3628,7 @@
         if (drawer) {
             // Пункт «помощь» открывает bootstrap-модалку — меню при этом должно уйти само.
             drawer.addEventListener('click', function (e) {
-                if (e.target.closest && e.target.closest('.dg-drawer-row')) closeDrawer();
+                if (e.target.closest && e.target.closest('.dg-drawer-row, .dg-go-home')) closeDrawer();
             });
         }
         document.addEventListener('keydown', function (e) {

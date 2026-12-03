@@ -5563,9 +5563,10 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
 <div id="dg-drawer-backdrop" hidden></div>
 <aside id="dg-drawer" hidden aria-label="Menu" data-i18n-aria-label="{{toolbar.menuAriaLabel}}">
   <div class="dg-drawer-head">
-    <!-- Шапка шторки — только подпись, не ссылка (owner, 2026-09-28: тап по ней уводил на главную
-         с перезагрузкой, «экран дёргается»). Домой — логотип в шапке страницы и ракушка в поле. -->
-    <span class="dg-brand-link"><img class="dg-brand-logo" src="/assets/img/dgsanhkalogo-sm.webp" alt=""><span class="dg-brand-name">dhamma.gift</span></span>
+    <!-- The drawer's title leads home (owner 2026-12-03: the other apps link to Dhamma.Gift, here there was no way back to
+         the home page), the SPA way (.dg-go-home: pushState, no reload, the jerk of 2026-09-28 was the reload) and closes
+         the drawer (home.js). -->
+    <a href="/" class="dg-brand-link dg-go-home"><img class="dg-brand-logo" src="/assets/img/dgsanhkalogo-sm.webp" alt=""><span class="dg-brand-name">dhamma.gift</span></a>
     <!-- issue #5: needed our own share affordance. The manifest is standalone now, so there is no
          browser chrome and no Chrome share icon to borrow at all — but the button predates that and
          the app's WebView has no such chrome either. navigator.share() opens the native OS sheet
