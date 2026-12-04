@@ -4594,7 +4594,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         DG_STATES.forEach(function (s) { document.body.classList.toggle(s, want.indexOf(s) !== -1); });
         // Native autofocus on #paliauto (see input markup above) fires at HTML-parse time,
         // well before this runs on a direct reader URL — so by the time we know we're in the
-        // reader, the field may already be focused, eating hotkeys (Ctrl+Arrow next/prev sutta
+        // reader, the field may already be focused, eating hotkeys (Alt+Arrow next/prev sutta
         // in megareader.js). Blur it right here, the one place that actually knows the state
         // changed to reader.
         if (name === 'reader') {

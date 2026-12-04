@@ -1790,13 +1790,14 @@ window.navigateSutta = function(event, slug) {
     }
 };
 
-// Ctrl+←/→ (пред./след. сутта) через SPA, а не полную перезагрузку. Слушатель на capture-фазе —
+// Alt+←/→ (пред./след. сутта; was Ctrl+←/→, which also fired on Ctrl+Shift+←/→ while selecting text by words, owner
+// 2026-12-04: «на альт»; no Shift, so Option+Shift+←/→ on a Mac still selects) через SPA, а не полную перезагрузку. Слушатель на capture-фазе —
 // перехватывает событие ДО того, как оно дойдёт до settings.js (обычный, bubble-фазный
 // document.addEventListener('keydown', ...) с тем же сочетанием, который сейчас делает
 // location.href = ...). Сделано в обход settings.js, чтобы не трогать его самого; когда там
 // почистят дублирующий обработчик — этот можно будет оставить единственным.
 document.addEventListener('keydown', (event) => {
-    if (!event.ctrlKey || (event.code !== 'ArrowRight' && event.code !== 'ArrowLeft')) return;
+    if (!event.altKey || event.ctrlKey || event.shiftKey || event.metaKey || (event.code !== 'ArrowRight' && event.code !== 'ArrowLeft')) return;
     // Не перехватываем, если фокус в поле ввода/textarea — иначе стандартное "прыгнуть на
     // слово" (Ctrl+←/→ при редактировании текста) вместо этого листало сутты, даже когда
     // человек печатает в #paliauto или где угодно ещё. settings.js рядом уже делает такую же

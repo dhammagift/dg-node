@@ -1315,16 +1315,17 @@ if (event.altKey && !event.ctrlKey && !event.metaKey &&
     toggleQuickModal();
   }
 
-//Ctrl + ArrowRight navigate to next sutta
+//Alt + ArrowRight / ArrowLeft: next / previous sutta (megareader.js takes it first, in place; this is the fallback)
   // Owner: Alt+R (start/toggle TTS) must fire even while an input is focused — carved out of
   // this blanket "ignore while typing" gate, which every other shortcut below still respects.
   // Every Alt+… shortcut works while an input is focused too (owner: the reader focuses the search
   // field on load, which silently swallowed them). Alt combinations do not type text — Option+key on
-  // macOS would, but the handlers below preventDefault. Only plain/Ctrl keys stay with the field
-  // (Ctrl+←/→ jumps words there).
+  // macOS would, but the handlers below preventDefault. Only plain/Ctrl keys stay with the field.
   if (shouldIgnoreKeyEvent() && !event.altKey) return;
 
-  if (event.ctrlKey && event.code === "ArrowRight") {
+  // not while typing: Option+←/→ moves by word in a field on a Mac (megareader.js skips fields the same way)
+  const textNav = event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && !shouldIgnoreKeyEvent();
+  if (textNav && event.code === "ArrowRight") {
     const nextDiv = document.getElementById("next");
     if (nextDiv) {
       const link = nextDiv.querySelector("a");
@@ -1333,7 +1334,7 @@ if (event.altKey && !event.ctrlKey && !event.metaKey &&
         location.href = link.href;
       }
     }
-  } else if (event.ctrlKey && event.code === "ArrowLeft") {
+  } else if (textNav && event.code === "ArrowLeft") {
     const prevDiv = document.getElementById("previous");
     if (prevDiv) {
       const link = prevDiv.querySelector("a");
@@ -1371,7 +1372,7 @@ if (event.altKey && !event.ctrlKey && !event.metaKey &&
         // не конкретный сегмент — точечная закладка уже есть отдельно (sm-bookmark, common.js,
         // требует сначала выделить строку).
         if (window._currentSlug && typeof toggleFavoriteGlobal === 'function') {
-            // Right after Ctrl+→/← the address and the title already name the next text while _currentSlug is still
+            // Right after Alt+→/← the address and the title already name the next text while _currentSlug is still
             // the old one (sn56.11 was saved as «Tathāgatasutta sn56.12», Sadda 2026-11-17): the address wins, and a
             // title that doesn't name the saved text isn't used.
             const fromPath = (location.pathname.match(/^\/(?:ru\/)?([a-z]+\d[\w.-]*)$/i) || [])[1];

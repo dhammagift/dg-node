@@ -113,7 +113,7 @@
     "settings": "Alt+S",
     "help": "Alt+H",
     "readerModes": "Alt+1 ถึง 7",
-    "previousNext": "Ctrl + ← →",
+    "previousNext": "Alt + ← →",
     "script": "Alt + L",
     "punctuationHelp": "Alt + G",
     "dictionaryMode": "Alt + B",
