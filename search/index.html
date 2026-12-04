@@ -4986,8 +4986,12 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             try { u = new URL(params.targetURL); } catch (e) { return; }
             if (u.origin !== location.origin || u.href === location.href) return;
             if (u.pathname === '/' && /(^|[?&])source=pwa(&|$)/.test(u.search.slice(1))) return;   // the icon itself
-            if (/^\/(memo|dict|open|assets)(\/|$)/.test(u.pathname)) { location.href = u.href; return; }
-            if (!window.dgNavigateInternal || !window.dgNavigateInternal(u.pathname + u.search + u.hash)) location.href = u.href;
+            // Only what the SPA itself shows goes in place: a text, the contents, a search, the quick window. Any other address is a
+            // page of the server's own (/apps, /memo, /dict, /docs, /uposatha-calendar ...), loaded in full: in place it was
+            // taken for a search word (owner 2026-12-04: dhamma.gift/apps «то поиск, то страница», the installed app only).
+            var p = u.pathname.replace(/^\/+|\/+$/g, '');
+            var spa = !p || /^(toc|4as|search)(\/|$)/.test(p) || !!textIdFromPath(u.pathname);
+            if (!spa || !window.dgNavigateInternal || !window.dgNavigateInternal(u.pathname + u.search + u.hash)) location.href = u.href;
         });
     }
 
