@@ -5441,8 +5441,8 @@
         { img: 'chrome-cta.png', href: 'https://chromewebstore.google.com/detail/dhammagift-search-and-wor/dnnogjdcmhbiobpnkhdbfnfjnjlikabd', title: 'Chrome Web Store' },
         { img: 'firefox-cta.png', href: 'https://addons.mozilla.org/en-US/firefox/addon/dhamma-gift/', title: 'Firefox Add-ons' },
         { img: 'edge-cta.png', href: 'https://microsoftedge.microsoft.com/addons/detail/dhammagift-search-and-wo/aokegkhdaijkikbdocanadeghllhfmhj', title: 'Microsoft Edge Add-ons' },
-        // The Safari extension for macOS, in the Mac App Store since 2026-11-30 (owner 2026-12-07)
-        { img: 'mac-appstore-cta.png', href: 'https://apps.apple.com/app/dict-dhamma-gift-extension/id6814202865', title: 'Safari extension for macOS: Mac App Store' }
+        // The Safari extension for macOS, in the Mac App Store since 2026-11-30 (owner 2026-12-07); a browser badge like the three above, not a second App Store one
+        { img: 'safari-cta.png', href: 'https://apps.apple.com/app/dict-dhamma-gift-extension/id6814202865', title: 'Safari extension for Mac: Mac App Store' }
         // Opera Add-ons hidden (owner, 2026-09-19): entry was
         // { img: 'opera-cta.png', href: 'https://addons.opera.com/en/extensions/details/dhammagift/', title: 'Opera Add-ons' }
     ];
