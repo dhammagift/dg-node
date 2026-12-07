@@ -2622,31 +2622,16 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
           window.open(memoBase, '_blank');
         }
       } else if (act === 'compare') {
-        // Портировано из ридера (sm-compare) — get4ntUrl(slug) уже принимает явный slug и не
-        // зависит от того, что сейчас открыто в ридере (settings.js, общий для всего сайта).
-        if (typeof get4ntUrl !== 'function') return;
+        // Our own Compare, as the reader's line menu does (reader/common.js sm-compare): the text at that line in multi with
+        // the project's editions, every translation the reader's languages have (dgCompareSeed). Was the s.dhamma.gift mirror.
         var cmpSlugParts = (link.getAttribute('data-slug') || '').split(':');
-        var cmpSuttaId = cmpSlugParts[0];
-        var cmpSegmentId = cmpSlugParts.slice(1).join(':');
+        var cmpSuttaId = (cmpSlugParts[0] || '').toLowerCase();
         if (!cmpSuttaId) return;
-        var url4nt = get4ntUrl(cmpSuttaId);
-        if (!url4nt) return;
-        try {
-          var anchorBase = url4nt.split('#')[1] || cmpSuttaId;
-          var parsedUrl = new URL(url4nt.split('#')[0], location.origin);
-          if (!isLocalHost) {
-            parsedUrl.protocol = 'https:';
-            parsedUrl.hostname = 's.dhamma.gift';
-            parsedUrl.pathname = parsedUrl.pathname.replace(/^\/4nt/, '');
-          }
-          var cmpParams = new URLSearchParams();
-          cmpParams.set('cols', 'pali,pali_royal_iast,pali_myanmar_iast,pali_bjt_iast');
-          parsedUrl.search = cmpParams.toString();
-          parsedUrl.hash = cmpSuttaId.includes('-') ? ('#tr-' + cmpSegmentId) : ('#tr-' + anchorBase + ':' + cmpSegmentId);
-          window.open(parsedUrl.href, '_blank');
-        } catch (err) {
-          console.error('4nt compare URL error', err);
-        }
+        try { sessionStorage.setItem('dgCompareSeed', '1'); } catch (err) { /* private mode */ }
+        var cmpEds = (window.DG_EDITIONS || []).map(function (x) { return x.id; }).join(',');
+        var cmpPath = '/' + cmpSuttaId + (cmpSlugParts[1] ? ':' + cmpSlugParts.slice(1).join(':') : '') + '?mode=multi' + (cmpEds ? '&editions=' + cmpEds : '');
+        if (window.dgOfflineReady && cmpSuttaId.indexOf('.') !== -1) window.location.href = '/?_nativeRoute=' + encodeURIComponent(cmpPath);
+        else window.location.href = cmpPath;
       }
     });
 
