@@ -13,7 +13,7 @@ State and reports: /var/lib/dg-seo/ (state.json, report-YYYY-MM-DD.txt, audit-YY
 import base64, concurrent.futures as cf, http.client, json, os, random, re, socket, ssl, subprocess, sys, tempfile, time
 import urllib.parse, urllib.request
 from collections import Counter, defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 SITE = 'https://dhamma.gift'
 IP = os.environ.get('DG_SEO_IP', '127.0.0.1')          # this box serves dhamma.gift itself
@@ -215,6 +215,16 @@ def other_engines():
         out['bing'] = {'week': wk(end - timedelta(7), end), 'prev': wk(end - timedelta(14), end - timedelta(7)), 'to': str(end)}
     except Exception as e:
         out['bing'] = {'error': str(e)[:120]}
+    try:  # Copilot citations are only on the Bing Webmaster web page: the agents' browser reads it (bing-read.js)
+        t = subprocess.run(['node', '/root/dg-seo/bing-read.js', 'aiperformance'], capture_output=True, text=True, timeout=180).stdout
+        ds = re.search(r'^Date\t(.+)$', t, re.M)[1].split('\t')
+        cs = re.search(r'^Total Citations\t(.+)$', t, re.M)[1].split('\t')
+        by = {datetime.strptime(a.strip(), '%B %d, %Y').date(): int(c) for a, c in zip(ds, cs)}
+        end = max(by)
+        out['copilot'] = {'week': sum(v for d, v in by.items() if end - timedelta(7) < d <= end),
+                          'prev': sum(v for d, v in by.items() if end - timedelta(14) < d <= end - timedelta(7)), 'to': str(end)}
+    except Exception as e:
+        out['copilot'] = {'error': f'{type(e).__name__}; Bing Webmaster login in the agents browser?'}
     return out
 
 
@@ -271,6 +281,10 @@ def render(run, prev):
     if b:
         out += [('⚠ Bing: not read (' + b['error'] + ')') if 'error' in b else
                 f"Bing this week: {s_(b['week'][0], 'click')}, {s_(b['week'][1], 'impression')} (week before: {num(b['prev'][0])}, {num(b['prev'][1])})"]
+    c = run.get('engines', {}).get('copilot', {})
+    if c:
+        out.append(('⚠ Copilot citations: not read (' + c['error'] + ')') if 'error' in c else
+                   f"Copilot answers citing the site this week: {c['week']} (week before: {c['prev']})")
     out += ['', f'Site check ({num(run["urls"])} URLs in the sitemap):']
     for mark, title in (('🔴', 'Critical: pages broken'), ('🟠', 'Medium: keeps pages out of Google'), ('🟡', 'Minor: weakens pages in results')):
         group = [t for m, t in findings if m == mark]
