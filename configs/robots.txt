@@ -1,19 +1,22 @@
 Sitemap: https://dhamma.gift/sitemap.xml
 
 # TEMPORARY (2026-10-05): Disallow for /bw/ /ai/ /b/ is lifted so Google can see the 410 and drop them; put it back after ~2 months (see the dg-node issue)
-User-agent: *
-Disallow: /suttacentral.net/
 # Other sites' mirrors (en.dhammadana.org, accesstoinsight.org, buddhadust.net, theravada.ru/.rf, tipitaka.theravada.su, metta.lk, dhammatalks.org, dhamma.ru)
 # and /assets/materials/*.pdf (other authors' textbooks) are not disallowed: search engines get 410 there, and must be able to read it to drop the URLs (2026-10-23 / 2026-10-27)
 # Pages under /assets are not disallowed either: they answer X-Robots-Tag: noindex, which a search engine must read (2026-10-27)
-# /assets/js/ must stay crawlable: the SPA (jQuery, reader) loads from there; blocked, Googlebot rendered every text as the bare shell, a duplicate of the home page
+
+# Google, Bing and Yandex render pages and judge them as rendered: /assets/js/ must stay crawlable for them (blocked,
+# Googlebot once rendered every text as the bare shell, a duplicate of the home page).
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Yandex
+Disallow: /suttacentral.net/
 Disallow: /assets/apk/
 
-# OpenAI's crawlers don't render pages (the text is in the served HTML), yet in 6-20.11 OAI-SearchBot spent 98% of ~4,100
-# fetches a day on scripts, styles and the JSON API and 2% on texts (2026-11-21). A named group replaces the * group for
-# them, so its rules are repeated here. Mirrors and /assets/materials stay readable (they answer 410).
-User-agent: OAI-SearchBot
-User-agent: GPTBot
+# Every other crawler: the text is in the served HTML, scripts, styles and the reader's JSON API add nothing to it. In
+# 6-20.11 OAI-SearchBot spent 98% of its fetches on them (closed 2026-11-21); in 1-8.12 Bytespider, Applebot, Sogou,
+# Baiduspider, Bravebot and DuckAssistBot spent 80-95% (owner 2026-12-08: close it for all but the three above).
+User-agent: *
 Disallow: /suttacentral.net/
 Disallow: /assets/apk/
 Disallow: /assets/js/
