@@ -3008,6 +3008,7 @@ window.addEventListener('popstate', (e) => {
 // ==========================================
 // ИНИЦИАЛИЗАЦИЯ И МАРШРУТИЗАЦИЯ (SPA Routing)
 // ==========================================
+let initReaderRan = false;   // initReader: the page's first text vs one opened in place (the scroll reset)
 async function initReader() {
     if (window.dgReadShareView) window.dgReadShareView();   // a shared link's view, opened by the router too (top of this file)
     await window.modeTableReady;
@@ -3086,6 +3087,11 @@ async function initReader() {
         // already running for this line (the cold load) is kept, an SPA open starts one here.
         const hold = segmentId && !window.location.hash && window.dgHoldLine
             ? (window.dgHolding(segmentId) || window.dgHoldLine(window.dgFindLine(segmentId), window.dgLinePlace, segmentId, true)) : null;
+        // The page's own first text (the address the browser loaded): it opened at the top, so anywhere else is the reader's
+        // own scrolling - the server's copy of the text is up before this script wakes (see the scroll reset below).
+        let coldText = false;
+        try { coldText = !initReaderRan && new URL(performance.getEntriesByType('navigation')[0].name).pathname === location.pathname; } catch (e) { /* old browser: as before */ }
+        initReaderRan = true;
         const rendered = await window.buildSutta(normalizedSlug);
         if (hold && !rendered) hold.stop();
         if (rendered && segmentId) {
@@ -3133,7 +3139,9 @@ async function initReader() {
             // doesn't touch scroll — a real page load would naturally start at the top, but
             // this is client-side navigation, nothing resets it on its own). Owner: new text
             // opened mid-page, at the old text's leftover scroll position.
-            window.scrollTo(0, 0);
+            // Not on the page's first text: the browser opened it at the top, and a reader who had begun reading the server's
+            // copy was thrown back to the top after the load (owner 2026-12-08).
+            if (!coldText) window.scrollTo(0, 0);
         }
     } else {
         if (typeof window.getInstructionHTML === 'function' && suttaArea) {
