@@ -157,9 +157,9 @@
           "column": 3,
           "items": [
             {
-              "label": "Accesstoinsight.org",
+              "label": "Dhammatalks.org",
               "desc": "Translation by Thanissaro Bhikkhu",
-              "href": "https://www.accesstoinsight.org/tipitaka/vin/sv/index.html",
+              "href": "https://www.dhammatalks.org/vinaya/bhikkhu-pati.html",
               "blank": true
             },
             {
@@ -936,9 +936,9 @@
           "column": 3,
           "items": [
             {
-              "label": "ATI",
+              "label": "Dhammatalks.org",
               "desc": "Перевод Тханиссаро Бхиккху",
-              "href": "https://www.accesstoinsight.org/tipitaka/vin/sv/index.html",
+              "href": "https://www.dhammatalks.org/vinaya/bhikkhu-pati.html",
               "blank": true
             },
             {
