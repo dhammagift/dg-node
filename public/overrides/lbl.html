@@ -545,6 +545,16 @@ function downloadJson() {
             const toastEl = document.getElementById('toastMessage');
             const toastText = document.getElementById('toastText');
 
+            // Local file first: it used to come after the server copy's sign-in wait, so a signed-out
+            // click opened the Google window and gave no file (owner 2026-12-08). A data: URL needs
+            // no revoke, so nothing can cancel the download.
+            const a = document.createElement('a');
+            a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(jsonString);
+            a.download = fullFileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+
             // --- Отправка копии на сервер (нужен вход через Google — см. lblAuth ниже) ---
             // No session yet? This is where the Google window opens (see lblAuth at the end).
             const authHeaders = window.lblAuthHeaders ? await window.lblAuthHeaders() : {};
@@ -578,16 +588,6 @@ function downloadJson() {
                 if (window.lblAuthRefreshBar) window.lblAuthRefreshBar();
             });
 
-            // --- Локальное скачивание ---
-            const blob = new Blob([jsonString], { type: 'application/json' });
-            const objectUrl = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = objectUrl;
-            a.download = fullFileName;
-            document.body.appendChild(a);
-            a.click();
-            URL.revokeObjectURL(objectUrl);
-            document.body.removeChild(a);
         })
         .catch(error => console.error('Error fetching data:', error.message));
 }
