@@ -163,6 +163,12 @@
               "blank": true
             },
             {
+              "label": "Accesstoinsight.org",
+              "desc": "Archive of the site, not updated since 2013",
+              "href": "https://www.accesstoinsight.org/tipitaka/vin/sv/index.html",
+              "blank": true
+            },
+            {
               "label": "BMC",
               "desc": "Commentary by Thanissaro Bhikkhu",
               "href": "https://www.dhammatalks.org/vinaya/bmc/Section0000.html",
@@ -939,6 +945,12 @@
               "label": "Dhammatalks.org",
               "desc": "Перевод Тханиссаро Бхиккху",
               "href": "https://www.dhammatalks.org/vinaya/bhikkhu-pati.html",
+              "blank": true
+            },
+            {
+              "label": "Accesstoinsight.org",
+              "desc": "Архив сайта, не обновляется с 2013 года",
+              "href": "https://www.accesstoinsight.org/tipitaka/vin/sv/index.html",
               "blank": true
             },
             {
