@@ -748,7 +748,9 @@ function lookupWordInStandaloneDict(word) {
         // a link already in the entry (the DG glossary's segment, a.dg-seg) stays one link - its text is not split into words;
         // an italic is a label, not a word to look up (the glossary's «опред.», «adhivacana», «Входит в определения», «[пер. ИИ]"):
         // linked, it searched for itself, and the «Входит в определения» line went to a search instead of opening (owner 2026-12-08)
-        return text.split(/(<a\b[^>]*>[\s\S]*?<\/a>|<i\b[^>]*>[\s\S]*?<\/i>)/i)
+        // a fold's summary line (label, count, the terms' preview) is one toggle: a linked word in it sent a tap meant to open the
+        // fold to a search, «то развернётся, то провалится» (owner 2026-12-08); the terms are links in the opened rows
+        return text.split(/(<summary\b[^>]*>[\s\S]*?<\/summary>|<a\b[^>]*>[\s\S]*?<\/a>|<i\b[^>]*>[\s\S]*?<\/i>)/i)
             // every word of an entry opens in the built-in dictionary first, the online one only when it is not there
             // (owner 2026-11-05); the headword keeps opening the online dictionary
             .map((part, i) => i % 2 ? part : part.replace(wordRegex, (foundWord) => createInnerLink(foundWord)))
