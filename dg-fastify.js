@@ -246,35 +246,6 @@ app.addHook('onRequest', (req, res, done) => {
     if (/^\/en\.dhammadana\.org(\/|$)/i.test(p) || (MIRRORS.test(p) && isBot(req))) return res.code(410).type('text/plain').send('Gone');
     done();
 });
-// People reach the Access to Insight copy from ChatGPT's answers (from 30.11, ~40 a day, F1 log 2026-12-08): each of its
-// sutta pages gets one line at the top to the same sutta in Dhamma.Gift (owner 2026-12-08: the mirrors distract).
-// File name -> id: mn.010.than -> mn10, dn.11.0 -> dn11, sn22.007 -> sn22.7, an06.045 -> an6.45, snp.1.08 -> snp1.8,
-// khp.5 -> kp5; ranges (iti, dhp, an1) and unknown ids get no line.
-function atiSuttaId(url) {
-    const m = /^\/accesstoinsight\.org\/tipitaka\/.*\/([a-z]+)\.?(\d+)(?:\.(\d+))?(?:\.\d+)?\.[a-z_]+\.html$/i.exec(url.split('?')[0]);
-    if (!m) return null;
-    const book = m[1].toLowerCase() === 'khp' ? 'kp' : m[1].toLowerCase();
-    const id = book + (+m[2]) + (/^(dn|mn|kp)$/.test(book) || !m[3] ? '' : '.' + (+m[3]));
-    atiSuttaId.stmt = atiSuttaId.stmt || searchDb.prepare('SELECT 1 FROM suttas WHERE id = ?');
-    return atiSuttaId.stmt.get(id) ? id : null;
-}
-app.addHook('onSend', async (req, reply, payload) => {
-    // Only for people who came from outside (ChatGPT, a search engine, another site): opened from Dhamma.Gift's menu or
-    // within the copy (Referer on dhamma.gift) the page stays as it is (owner 2026-12-08: not when I read there myself).
-    let ref = ''; try { ref = new URL(req.headers.referer || 'x:').hostname; } catch {}
-    // A bookmark or a typed address (no Referer) is ours too; ChatGPT's links always carry utm_source.
-    if (/(^|\.)dhamma\.gift$/i.test(ref) || req.hostname === ref || (!ref && !/[?&]utm_source=/.test(req.url))) return payload;
-    const id = req.method === 'GET' && reply.statusCode === 200 && atiSuttaId(req.url);
-    if (!id) return payload;
-    let html = payload;
-    if (payload && typeof payload.pipe === 'function') { const parts = []; for await (const c of payload) parts.push(c); html = Buffer.concat(parts).toString('utf8'); }
-    else if (Buffer.isBuffer(payload)) html = payload.toString('utf8');
-    if (typeof html !== 'string') return payload;
-    const line = `<div style="background:#fff6d5;border-bottom:1px solid #e0c060;padding:10px 14px;font:16px/1.4 sans-serif;text-align:center">`
-        + `This is a copy of Access to Insight. <a href="https://dhamma.gift/${id}?lang=en" style="font-weight:bold">Read ${id.replace(/^([a-z]+)/, b => (/^(dn|mn|sn|an)$/.test(b) ? b.toUpperCase() : b[0].toUpperCase() + b.slice(1)) + ' ')} in Dhamma.Gift</a>: the Pali in 6 editions, line by line with translations</div>`;
-    reply.removeHeader('content-length').removeHeader('etag').removeHeader('last-modified').header('cache-control', 'no-store'); // not cached: the same page from the menu has no line
-    return html.replace(/<body[^>]*>/i, b => b + line);
-});
 // The private text folders are not served at all, wherever a static mount reaches them (/assets/texts -> offline-data,
 // /data/dhammagift is offline-data itself): unl, Bodhi (b), bw, the AI drafts, work in progress (svEtc), backups. Found
 // open on F1 2026-11-08 (Apache's password covered unl on old.dhamma.gift only); owner: «убери ты их вообще».
