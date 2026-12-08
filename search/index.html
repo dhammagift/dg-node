@@ -4964,6 +4964,23 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
        shortcut's address instead of opening a new one - nothing took it, so with the app already open a shortcut only
        brought the window forward (owner 2026-11-09: «в шорткатах не открывается патимоккха»). The address is opened here;
        the plain icon (start_url) leaves the reader where they are. Own pages (memo, dict) and /open?url= load in full. */
+    /* Uposatha is an app of its own (/uposatha-calendar.webmanifest, scope /uposatha-calendar), but its address lies inside
+       Dhamma.Gift's scope "/", so in the installed Dhamma.Gift a link to it, or a link the browser hands this window, loaded the
+       calendar inside Dhamma.Gift (owner 2026-12-08, computer, both installed). From this window it opens in a new one: the
+       browser gives it to the installed Uposatha app, else a tab. The Android app (dgOfflineReady) has its own Uposatha. */
+    function dgUposathaOwnApp(u) {
+        if (window.dgOfflineReady || !/^\/uposatha-calendar(\/|$)/.test(u.pathname) || u.origin !== location.origin) return false;
+        if (!(window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay)').matches)) return false;
+        window.open(u.href, '_blank', 'noopener');
+        return true;
+    }
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a[href]');
+        if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var u;
+        try { u = new URL(a.href, location.href); } catch (err) { return; }
+        if (dgUposathaOwnApp(u)) e.preventDefault();
+    }, true);
     if ('launchQueue' in window && typeof window.launchQueue.setConsumer === 'function') {
         window.launchQueue.setConsumer(function (params) {
             if (!params || !params.targetURL) return;
@@ -4971,6 +4988,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             try { u = new URL(params.targetURL); } catch (e) { return; }
             if (u.origin !== location.origin || u.href === location.href) return;
             if (u.pathname === '/' && /(^|[?&])source=pwa(&|$)/.test(u.search.slice(1))) return;   // the icon itself
+            if (dgUposathaOwnApp(u)) return;
             // Only what the SPA itself shows goes in place: a text, the contents, a search, the quick window. Any other address is a
             // page of the server's own (/apps, /memo, /dict, /docs, /uposatha-calendar ...), loaded in full: in place it was
             // taken for a search word (owner 2026-12-04: dhamma.gift/apps «то поиск, то страница», the installed app only).
