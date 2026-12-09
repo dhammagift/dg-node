@@ -184,9 +184,13 @@ function getLangOrder() {
     try { const v = JSON.parse(localStorage.getItem(LANG_ORDER_KEY)); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
 }
+// The language takes the first place and the old first one takes its place: the rest keep theirs, and switching back
+// restores the order (owner 2026-12-09: nothing changes by itself; moving to the front reshuffled three languages).
 function setLangOrderFirst(lang, fallbackColumns) {
     const base = getLangOrder().length ? getLangOrder() : (fallbackColumns || []);
-    const next = [lang, ...base.filter(l => l !== lang)];
+    const i = base.indexOf(lang);
+    const next = i === -1 ? [lang, ...base] : base.slice();
+    if (i > 0) { next[i] = base[0]; next[0] = lang; }
     try { localStorage.setItem(LANG_ORDER_KEY, JSON.stringify(next)); } catch (e) { /* приватный режим */ }
 }
 // issue #6 этап 2: which translator(s) the user picked for a language — { "ru": ["ru_khantibalo",
@@ -1948,7 +1952,14 @@ window.switchReadingLanguage = async function (lang) {
     // Trello Se898lR3). The language's translators keep their own order; a session-only trial stays session-only.
     const stack = getStack();
     if (stack.length) {
-        const mineFirst = stack.filter(k => k.startsWith(lang + '_')).concat(stack.filter(k => !k.startsWith(lang + '_')));
+        // Only the language's first translation becomes main; the others keep the Translations window's list order
+        // (home.js dgTsOrder), not grouped by language (owner 2026-12-09: the Russian column went from 1st to 4th).
+        const main = stack.find(k => k.startsWith(lang + '_'));
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem('dgTsOrder')) || []; } catch (e) { /* private mode */ }
+        const at = k => { const i = list.indexOf(k); return i === -1 ? 1e6 + stack.indexOf(k) : i; };
+        let mineFirst = !main ? stack : [main].concat(stack.filter(k => k !== main).sort((a, b) => at(a) - at(b)));
+        if (main && !list.length) { mineFirst = stack.slice(); mineFirst[stack.indexOf(main)] = stack[0]; mineFirst[0] = main; }   // no list yet: swap, so switching back restores
         if (mineFirst.join(',') !== stack.join(',')) {
             const local = readLocalStack();
             setStack(mineFirst, local && local.trial ? { local: true } : undefined);

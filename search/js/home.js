@@ -1592,7 +1592,10 @@
         try {
             var order = JSON.parse(localStorage.getItem('dgReadingLangOrder')) || [];
             if (!Array.isArray(order)) order = [];
-            localStorage.setItem('dgReadingLangOrder', JSON.stringify([lang].concat(order.filter(function (l) { return l !== lang; }))));
+            // swap with the first, as megareader.js setLangOrderFirst: the others keep their places
+            var i = order.indexOf(lang), next = i === -1 ? [lang].concat(order) : order.slice();
+            if (i > 0) { next[i] = order[0]; next[0] = lang; }
+            localStorage.setItem('dgReadingLangOrder', JSON.stringify(next));
         } catch (err) { /* приватный режим */ }
         if (currentState() !== 'reader') dgRenderLangPill();
     });
