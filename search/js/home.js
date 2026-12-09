@@ -1969,13 +1969,48 @@
         return host;
     }
 
-    function tsVisibleKeys() {
+    /* A row stays where it is (owner 2026-12-09: «под пальцем меняется… был он 8-м, он будет стоять
+       в том порядке»): the list order is saved once and changes only by dragging. A tick or the star
+       moves no row. New keys join at the end; the first order is the old one (the set first). */
+    function tsOrdered(storeKey, keys) {
+        var saved;
+        try { saved = JSON.parse(localStorage.getItem(storeKey)); } catch (e) { saved = null; }
+        if (!Array.isArray(saved)) saved = [];
+        var add = keys.filter(function (k) { return saved.indexOf(k) === -1; });
+        if (add.length) {
+            saved = saved.concat(add);
+            try { localStorage.setItem(storeKey, JSON.stringify(saved)); } catch (e) { /* private mode */ }
+        }
+        return saved.filter(function (k) { return keys.indexOf(k) !== -1; });
+    }
+    function tsSaveOrder(storeKey, keys) {   // a drag: these rows in this order, other texts' keys kept after them
+        try {
+            var all = JSON.parse(localStorage.getItem(storeKey));
+            if (!Array.isArray(all)) all = [];
+            localStorage.setItem(storeKey, JSON.stringify(keys.concat(all.filter(function (k) { return keys.indexOf(k) === -1; }))));
+        } catch (e) { /* private mode */ }
+    }
+    // The set in the list's order, its main (first) kept: what is on screen follows the rows, not the clicks.
+    function tsInOrder(order, set, main) {
+        if (set.indexOf(main) === -1) main = order.filter(function (k) { return set.indexOf(k) !== -1; })[0] || set[0];
+        return main === undefined ? [] : [main].concat(order.filter(function (k) { return k !== main && set.indexOf(k) !== -1; }),
+            set.filter(function (k) { return k !== main && order.indexOf(k) === -1; }));
+    }
+    function tsTrnOrder() {
         var stack = tsStack(), avail = tsAvailable();
-        // стек первым (в своём порядке), затем всё остальное, что есть у этого текста
-        // Выбранные — в своём порядке (его задаёт пользователь), остальные — по правилу выше.
         var keys = stack.filter(function (k) { return avail.indexOf(k) !== -1; });
         avail.filter(function (k) { return keys.indexOf(k) === -1; }).sort(tsByRank)
             .forEach(function (k) { keys.push(k); });
+        return tsOrdered('dgTsOrder', keys);
+    }
+    function tsSetWith(stack, add, drop) {
+        var set = stack.filter(function (k) { return k !== drop; });
+        if (add && set.indexOf(add) === -1) set.push(add);
+        return tsInOrder(tsTrnOrder(), set, stack[0] === drop ? stack[1] : stack[0]);   // main dropped: the next one in the text
+    }
+    function tsVisibleKeys() {
+        var stack = tsStack();
+        var keys = tsTrnOrder();
         var pool = tsEnabledLangs().concat(stack.map(tsLangOf));
         keys = keys.filter(function (k) { return pool.indexOf(tsLangOf(k)) !== -1; });
         // Список переводчиков не прячем НИКОГДА: он и есть содержимое окна. Раньше он гасился,
@@ -2064,7 +2099,7 @@
         host.querySelector('.dg-ts-sec-trn').textContent = tsStr('trnLabel');
         if (eds) {
             var edAvail = window.READER_MODE ? window.READER_MODE.availableEditions : ['ms'];   // null: not known (the app offline)
-            var edOrder = eds.concat(window.DG_EDITIONS.map(function (x) { return x.id; }).filter(function (id) { return eds.indexOf(id) === -1; }));
+            var edOrder = tsOrdered('dgTsEdOrder', eds.concat(window.DG_EDITIONS.map(function (x) { return x.id; }).filter(function (id) { return eds.indexOf(id) === -1; })));
             paliHost.innerHTML = '<div class="dg-ts-sec">' + esc(tsStr('edLabel')) + '</div><div class="dg-ts-rows dg-ts-edrows">' +
                 edOrder.map(function (id) {
                     var ed = window.DG_EDITIONS.find(function (x) { return x.id === id; });
@@ -2261,7 +2296,7 @@
             try {
                 // paliToggle too: "−" on the last translation leaves Pāḷi only, and Default did not bring the
                 // translations back (Ultra's review 2026-11-01); a shared link's view goes with it (dgShareView)
-                ['dgReadingLangOrder', 'dgReadingStack', 'dgReadingTranslators', 'dgReaderMode', 'dgEditions', 'dgEditionsMulti', 'paliToggle', 'dgColOrder']
+                ['dgReadingLangOrder', 'dgReadingStack', 'dgReadingTranslators', 'dgReaderMode', 'dgEditions', 'dgEditionsMulti', 'paliToggle', 'dgColOrder', 'dgTsOrder', 'dgTsEdOrder']
                     .forEach(function (k) { localStorage.removeItem(k); });
                 sessionStorage.removeItem('dgReadingStackLocal');
                 sessionStorage.removeItem('dgShareView');
@@ -2298,7 +2333,7 @@
         if (newLang) {
             tsAddOpen = false;
             var addKey = tsPriorityKey(newLang.dataset.tsNewlang);
-            addKey ? tsApply(tsStack().concat([addKey])) : tsRender();
+            addKey ? tsApply(tsSetWith(tsStack(), addKey)) : tsRender();
             return;
         }
         var chip = e.target.closest('[data-ts-lang]');
@@ -2311,7 +2346,7 @@
                 if (left.length) tsApply(left);          // последний язык не выключаем
             } else {
                 var key = tsPriorityKey(l);
-                if (key) tsApply(cur.concat([key]));
+                if (key) tsApply(tsSetWith(cur, key));
             }
             return;
         }
@@ -2323,9 +2358,10 @@
         if (!row) return;
         if (row.dataset.tsKey.indexOf('ed:') === 0) {
             var id = row.dataset.tsKey.slice(3), eds = window.getEditions();
-            if (e.target.closest('.dg-ts-star')) tsApplyEditions([id].concat(eds.filter(function (x) { return x !== id; })));
+            var edList = tsOrdered('dgTsEdOrder', window.DG_EDITIONS.map(function (x) { return x.id; }));
+            if (e.target.closest('.dg-ts-star')) tsApplyEditions(tsInOrder(edList, eds.indexOf(id) === -1 ? eds.concat([id]) : eds, id));
             else if (e.target.closest('.dg-ts-tick') || e.target.closest('.dg-ts-name')) {
-                tsApplyEditions(eds.indexOf(id) !== -1 ? eds.filter(function (x) { return x !== id; }) : eds.concat([id]));
+                tsApplyEditions(tsInOrder(edList, eds.indexOf(id) !== -1 ? eds.filter(function (x) { return x !== id; }) : eds.concat([id]), eds[0]));
             }
             return;
         }
@@ -2337,17 +2373,15 @@
             window.language = 'pli-2nd';
             if (typeof window.showPaliAndTranslation === 'function') window.showPaliAndTranslation();
             dgSyncLangPill();
-            tsApply(stack.indexOf(key) === -1 ? stack.concat([key]) : [key].concat(stack.filter(function (k) { return k !== key; })));
+            tsApply(stack.indexOf(key) === -1 ? tsSetWith(stack, key) : tsInOrder(tsTrnOrder(), stack, key));
             return;
         }
         if (e.target.closest('.dg-ts-star')) {                       // основной = первый в списке
-            stack = [key].concat(stack.filter(function (k) { return k !== key; }));
-            tsApply(stack);
+            tsApply(tsInOrder(tsTrnOrder(), stack.indexOf(key) === -1 ? stack.concat([key]) : stack, key));
             return;
         }
         if (e.target.closest('.dg-ts-tick') || e.target.closest('.dg-ts-name')) {
-            var i = stack.indexOf(key);
-            if (i === -1) stack.push(key); else stack.splice(i, 1);
+            stack = stack.indexOf(key) === -1 ? tsSetWith(stack, key) : tsSetWith(stack, null, key);
             if (!stack.length) stack = [key];                        // хотя бы один перевод остаётся
             tsApply(stack);
         }
@@ -2395,15 +2429,17 @@
         d.row.classList.remove('is-lift');   // вернуть переход: строка доедет до своего слота
         tsSetY(d.row, d.index * TS_ROW);     // соседей pointermove уже расставил
         if (d.keys[0].indexOf('ed:') === 0) {   // the Pali editions: the ticked ones in their new order
-            var eds = window.getEditions();
-            var nextEds = d.keys.map(function (k) { return k.slice(3); }).filter(function (id) { return eds.indexOf(id) !== -1; });
-            if (nextEds.join() !== eds.join()) tsApplyEditions(nextEds);
+            var eds = window.getEditions(), edKeys = d.keys.map(function (k) { return k.slice(3); });
+            tsSaveOrder('dgTsEdOrder', edKeys);
+            var nextEds = tsInOrder(edKeys, eds, eds[0]);
+            if (nextEds.join() !== eds.join()) tsApplyEditions(nextEds); else tsRender();
             return;
         }
-        // порядок в тексте = порядок включённых строк; выключенные в стек не попадают
+        // порядок в тексте = порядок включённых строк (основной первым); выключенные в стек не попадают
+        tsSaveOrder('dgTsOrder', d.keys);
         var stack = tsStack();
-        var next = d.keys.filter(function (k) { return stack.indexOf(k) !== -1; });
-        if (next.length && next.join() !== stack.join()) tsApply(next);
+        var next = tsInOrder(d.keys, stack, stack[0]);
+        if (next.length && next.join() !== stack.join()) tsApply(next); else tsRender();
     }
     /* Column view: a tap on a column's name opens the list of everything that column can show, in two groups that fold -
        the Pali editions this text is in, then its translations - and the pick takes the column's place, of either kind
