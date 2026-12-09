@@ -1106,9 +1106,9 @@ window.toggleThePali = function() {
             window.language = nextMode;
             localStorage.setItem("dg_localSettingsTimestamp", Date.now().toString());
 
-            if (nextMode === "pli") window.showPali();
-            else if (nextMode === "2nd") window.showEnglish();
-            else if (nextMode === "pli-2nd") window.showPaliAndTranslation();
+            // setLanguage, not the bare show*(): it keeps the line being read in its place (Alt+Z/Alt+Space lost it,
+            // 8 lines off after a full cycle; found by a Gemini review 2026-12-09) and redraws an editions grid
+            window.setLanguage(nextMode);
 
             if (typeof window.syncSettingsToCloud === "function") {
                 window.syncSettingsToCloud().then(() => {

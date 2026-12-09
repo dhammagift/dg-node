@@ -830,8 +830,16 @@
     var tocNoScrollUntil = 0;   // Back from the reader: the book opens again without its scroll to the title (restoreLeftPlace)
     function scrollTo(elem) {
         if (Date.now() < tocNoScrollUntil) return;
+        // A reader who has started scrolling (or tapped, or pressed a key) keeps the place: the repeat pulled them back
+        // to the title half a second later (owner 2026-12-09, «прыгает»)
+        var userMoved = false, INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+        var mark = function () { userMoved = true; };
+        INPUTS.forEach(function (t) { window.addEventListener(t, mark, { capture: true, passive: true }); });
         elem.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        setTimeout(function () { elem.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 500);
+        setTimeout(function () {
+            INPUTS.forEach(function (t) { window.removeEventListener(t, mark, { capture: true }); });
+            if (!userMoved) elem.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }, 500);
     }
 
     function revealTarget(target, bookEntries, groupEntries, langs, filter) {

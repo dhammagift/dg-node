@@ -1248,6 +1248,11 @@ window.addEventListener("keydown", (event) => {
             }
         }
 
+        // Let open home.js overlays handle Escape without stopping TTS or clearing active highlights.
+        if (document.querySelector('#dg-drawer.show, #dg-sheet.show, #dg-settings-sheet.show, #dg-mega.show, #dg-ts:not([hidden]), #dg-lpmenu:not([hidden]), #rsubp[data-open="true"], #subp[data-open="true"]')) {
+            return;
+        }
+
         // ==========================================
         // ПРИОРИТЕТ 4: TTS И ВЫДЕЛЕНИЯ (Active Word)
         // ==========================================
@@ -1280,6 +1285,7 @@ window.addEventListener("keydown", (event) => {
 
 
     // Добавляем обработчик сочетания клавиш Alt + Space (физическая клавиша)
+window._dgAltZBound = true;
 document.addEventListener("keydown", (event) => {
     if ((event.altKey && event.code === "Space") || (event.altKey && event.code === "KeyZ")) {
       event.preventDefault();

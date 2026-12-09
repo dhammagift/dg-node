@@ -870,14 +870,10 @@ function createPopup() {
     const currentWindowHeight = window.innerHeight;
 
     const savedWindowWidth = localStorage.getItem('windowWidth');
-    const savedWindowHeight = localStorage.getItem('windowHeight');
 
-    if (
-        savedWindowWidth &&
-        savedWindowHeight &&
-        (parseInt(savedWindowWidth, 10) !== currentWindowWidth ||
-            parseInt(savedWindowHeight, 10) !== currentWindowHeight)
-    ) {
+    // Only a width change (rotation, desktop resize) resets the saved size and place: a phone's height changes each time
+    // its address bar or keyboard shows or hides, and wiped the reader's popup size at every word (Gemini review 2026-12-09)
+    if (savedWindowWidth && parseInt(savedWindowWidth, 10) !== currentWindowWidth) {
         clearParams();
     }
 

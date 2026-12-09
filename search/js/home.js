@@ -1558,6 +1558,7 @@
     function langMenuStr(key) { return LANGMENU_STR[key][menuLang() === 'ru' ? 'ru' : 'en']; }
     var pillLangs = [];
     var pillLiveLangs = []; // what's actually rendered right now (reader: DOM; results: the UI language)
+    var resultsPillShown = []; // the translations shown before the pill hid them all (dgSetResultsPill)
     var resultsHiddenLangs = []; // results-page per-language toggle state (dgSetResultsLangVisibility) — the popover's checkboxes read this back, see dgToggleLangMenu
     // Owner: in memorize (mnemonic first-letters) and devanagari (dualScript) reader modes, the
     // main line IS the mode — hiding it makes the mode pointless — so the pill's "pli" segment
@@ -2741,7 +2742,7 @@
         if (currentState() === 'results') {
             var searchPane = document.getElementById('search-pane');
             var pli = !(searchPane && searchPane.classList.contains('hide-pali'));
-            var trn = resultsHiddenLangs.indexOf(pillLangs[0]) === -1;
+            var trn = pillLangs.some(function (l) { return resultsHiddenLangs.indexOf(l) === -1; }); // any translation shown
             return { pli: pli, trn: trn };
         }
         var mode = localStorage.getItem('paliToggle') || 'pli-2nd';
@@ -2760,14 +2761,14 @@
     function dgSetResultsPill(pli, trn) {
         var searchPane = document.getElementById('search-pane');
         if (searchPane) searchPane.classList.toggle('hide-pali', !pli);
-        var mainLang = pillLangs[0];
-        if (mainLang) {
+        // The translation button takes every translation on screen, as in the reader (owner 2026-12-09: with several
+        // languages on it hid only the main one, the rest had to be unticked one by one); one language alone is the ⋮
+        // menu's job. Back on, the set that was shown comes back.
+        if (pillLangs.length) {
             var allLangs = pillLangs.slice();
-            var checkedNow = allLangs.filter(function (l) { return resultsHiddenLangs.indexOf(l) === -1; });
-            var idx = checkedNow.indexOf(mainLang);
-            if (trn && idx === -1) checkedNow.push(mainLang);
-            else if (!trn && idx !== -1) checkedNow.splice(idx, 1);
-            dgSetResultsLangVisibility(allLangs, checkedNow);
+            var shownNow = allLangs.filter(function (l) { return resultsHiddenLangs.indexOf(l) === -1; });
+            if (!trn && shownNow.length) resultsPillShown = shownNow;
+            dgSetResultsLangVisibility(allLangs, trn ? (resultsPillShown.filter(function (l) { return allLangs.indexOf(l) !== -1; }).length ? resultsPillShown : allLangs) : []);
         }
         dgSyncLangPill();
     }
@@ -5384,6 +5385,7 @@
         });
 
         body.appendChild(form);
+        currentSheetKey = '__tileform__';
         showLater(sheet, backdrop);
     }
 
@@ -5913,8 +5915,8 @@
         // Именно здесь, а не раньше: i18n только что проставил placeholder из перевода, и
         // случайная фраза должна лечь поверх него.
         applyRandomPlaceholder();
-        // '__slides__' — не набор ссылок, перерисовывать его через openSheet() нечем.
-        if (currentSheetKey && currentSheetKey !== '__slides__') openSheet(currentSheetKey);
+        // Sentinel keys ('__slides__', '__edit__', '__tileform__', '__about__') are not tile-menu sheets.
+        if (currentSheetKey && currentSheetKey.indexOf('__') !== 0) openSheet(currentSheetKey);
         renderHint();
     }
 

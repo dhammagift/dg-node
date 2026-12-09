@@ -98,6 +98,8 @@ localStorage.paliToggleRuSearch = "pli-rus";
       // Добавляем обработчик сочетания клавиш Alt + S (физическая клавиша)
   document.addEventListener("keydown", (event) => {
     if ((event.altKey && event.code === "Space") || (event.altKey && event.code === "KeyZ")) {
+      // settings.js owns Alt+Space / Alt+KeyZ across all SPA states; only run here when settings.js is absent (e.g. abbr.html).
+      if (window._dgAltZBound) return;
       // The results' Alt+Z is settings.js's (the language pill): this one on top cycled a second state on the same
       // press, and a round took six presses (owner 2026-11-08).
       if (document.body.classList.contains('dg-state-results')) return;
