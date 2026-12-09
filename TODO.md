@@ -120,8 +120,8 @@ https://trello.com/b/1Y54f1Ww/dg-kanban:
 - [JvNeOKIn](https://trello.com/c/JvNeOKIn) «Отложено» — «редакция канона по умолчанию вместо MS»:
   рост `dg.db` ~275 МБ, подстановка MS, три варианта поиска.
 
-Общий план MCP и лицензии (Payutto, Thanissaro, PTS) — `docs/MCP_PLAN.md` (зеркало
-`dhammagift/dg-mcp`); три блокера до публикации зафиксированы там же.
+Общий план MCP и лицензии (Payutto, Thanissaro, PTS) — `docs/MCP_PLAN.md`
+(старое зеркало `dhammagift/dg-mcp` — форк tripitaka-mcp — удалено 09.12; теперь `dhammagift/dg-mcp` — публичная страница нашего MCP); три блокера до публикации зафиксированы там же.
 
 ## Не начато — ридер: режимы memorize/devanagari + паритет quick-settings с продом (2026-08-22)
 

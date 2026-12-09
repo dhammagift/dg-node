@@ -3,10 +3,10 @@
   "name": "gift.dhamma/pali-canon",
   "title": "Dhamma.Gift — Pāli Canon",
   "description": "Pāli Suttas and Vinaya: 6 editions compared, RU/EN translations line by line, Sutta-defined terms.",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "websiteUrl": "https://dhamma.gift/docs/tech/mcp",
   "repository": {
-    "url": "https://github.com/dhammagift/dg-node",
+    "url": "https://github.com/dhammagift/dg-mcp",
     "source": "github"
   },
   "remotes": [
