@@ -900,13 +900,15 @@
             // SN and AN from the reader: the chapter (saṁyutta / nipāta) with its vaggas folded and the reader's vagga marked,
             // not every vagga of it unfolded (owner 2026-12-10: «портянка… компактно, подсветили главу, из которой он вышел»);
             // the next and previous texts are the reader's arrows, the contents are for going a level up
-            if (node && node.classList.contains('toc-leaf') && (entry.code === 'sn' || entry.code === 'an')) {
+            // (owner 2026-12-10: MN, DN, KN the same — every book with chapters to fold)
+            if (node && node.classList.contains('toc-leaf')) {
                 var vagga = node.parentNode.closest('.toc-branch');
                 var chain = [];
                 for (var p = vagga && vagga.parentNode; p && p !== entry.bodyEl; p = p.parentNode) {
                     if (p.classList && p.classList.contains('toc-branch')) chain.unshift(p);
                 }
-                var chapter = chain[entry.code === 'sn' ? 1 : 0];
+                // SN: its outer grouping (Sagāthāvagga…) is no chapter; a book with vaggas only (DN, Snp): the book itself
+                var chapter = entry.code === 'sn' ? chain[1] : (chain[0] || (vagga ? entry.bodyEl : null));
                 if (vagga && chapter) {
                     var setOpen = function (li, on) {
                         var kids = li.querySelector('.toc-children'), tg = li.querySelector('.toc-toggle');
@@ -923,8 +925,9 @@
                     vagga.classList.add('toc-here');
                     node.classList.add('toc-here');
                     // the chapter's title at the top when the marked vagga is on the same screen, else the vagga in the middle
-                    var far = vagga.getBoundingClientRect().top - chapter.getBoundingClientRect().top > window.innerHeight * 0.6;
-                    scrollTo(far ? vagga : chapter, far ? 'center' : 'start');
+                    var head = chapter === entry.bodyEl ? entry.bookEl : chapter;
+                    var far = vagga.getBoundingClientRect().top - head.getBoundingClientRect().top > window.innerHeight * 0.6;
+                    scrollTo(far ? vagga : head, far ? 'center' : 'start');
                     requestAnimationFrame(function () { requestAnimationFrame(show); });
                     return;
                 }
