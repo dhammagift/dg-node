@@ -606,8 +606,10 @@ window.DgSearchRender = (function () {
     }
 
     function commonOptions() {
-        var desktopDom = '<"row"<"col-sm-12 col-md-4"l><"col-sm-12 col-md-5"p><"col-sm-12 col-md-3"f>>rt<"row"<"col-sm-12 col-md-4"i><"col-sm-12 col-md-8"p>><""Q><"footerlike"B>';
-        var mobileDom = '<"row"<"col-sm-6"l><"col-sm-6"f>><"row"<"col-sm-12"p>>rt<"row"<"col-sm-12"i><"col-sm-12"p>><""Q><"footerlike"B>';
+        var desktopDom = '<"row"<"col-sm-12 col-md-4"l><"col-sm-12 col-md-5"p><"col-sm-12 col-md-3"f>>r<"dg-table-scroll"t><"row"<"col-sm-12 col-md-4"i><"col-sm-12 col-md-8"p>><""Q><"footerlike"B>';
+        var mobileDom = '<"row"<"col-sm-6"l><"col-sm-6"f>><"row"<"col-sm-12"p>>r<"dg-table-scroll"t><"row"<"col-sm-12"i><"col-sm-12"p>><""Q><"footerlike"B>';
+        // the table in a box of its own that scrolls sideways (dg-table-scroll, home.css): its columns never fold on a
+        // phone (class="all" in search/index.html), the paging and the filter stay put (owner 2026-12-10)
         var tableDom = $(window).width() > 768 ? desktopDom : mobileDom;
 
         return {

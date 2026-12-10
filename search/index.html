@@ -3239,18 +3239,20 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
   </svg>
 </button>
 
+<!-- class="all" on the columns: Responsive never folds them into the row's ▶ on a narrow screen, the table
+     scrolls sideways instead (home.css, owner 2026-12-10: as Compare's columns); only the quote folds -->
 <table id="pali" class="display table table-striped table-hover responsive d-none" cellspacing="0" width="100%">
    <thead class="thead-light">
         <tr>
-            <th>{{table.suttaCol}}</th>
+            <th class="all">{{table.suttaCol}}</th>
             <!-- Отметки "прочитано". Колонка скрыта по умолчанию (visible:false в
                  search-render.js), показывается кнопкой #btn-read-marks. -->
             <th>{{table.readCol}}</th>
-            <th>{{table.titleCol}}</th>
-            <th>{{table.wordsCol}}</th>
-            <th>{{table.countCol}}</th>
-            <th>{{table.mrCol}}</th>
-            <th>{{table.linksCol}}</th>
+            <th class="all">{{table.titleCol}}</th>
+            <th class="all">{{table.wordsCol}}</th>
+            <th class="all">{{table.countCol}}</th>
+            <th class="all">{{table.mrCol}}</th>
+            <th class="all">{{table.linksCol}}</th>
                         <th>{{table.typeCol}}</th>
             <!-- data-dtr-notitle: the only column whose label is suppressed in the expanded
                  child row (see the responsive renderer in search-render.js). A quote reads as

@@ -4836,3 +4836,12 @@ body.dg-novar #search-pane .dg-var-word { display: none !important; }
 
 /* A page shown inside a popup: the page around it has these controls already (home.js dg-framed). */
 .dg-framed #dg-langpill, .dg-framed #scrollToTopBtn, .dg-framed .dynamic-tts-btn { display: none !important; }
+
+/* Results: the columns never fold into the row's ▶ on a phone (class="all", search/index.html); the table scrolls
+   sideways in its own box, as Compare's columns do (owner 2026-12-10). A row's opened quote stays on the screen. */
+.dg-table-scroll { overflow-x: auto; overscroll-behavior-x: contain; container-type: inline-size; }
+.dg-table-scroll > table { margin-top: 0 !important; margin-bottom: 0 !important; }
+/* the quote: as wide as the box (100cqw), pinned to its left edge while the columns scroll */
+.dg-table-scroll td.child > ul.dtr-details { position: sticky; left: 0; display: block; width: auto !important; max-width: calc(100cqw - 16px) !important; }
+/* a phone: the Words column keeps its forms readable instead of one syllable a line */
+@media (max-width: 768px) { .dg-table-scroll > #pali { min-width: 600px; } }
