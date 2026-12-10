@@ -1285,6 +1285,9 @@ body.dg-state-toc #toc-pane.toc-out .toc-aside { animation: dg-toc-out-right 240
 .toc-leaf:last-child { border-bottom: none; }
 /* The leaf the reader came from (/toc/<id>): a brief tinted highlight so the eye lands on the
    exact sutta, then fades (revealTarget adds .toc-target, strips it after the animation). */
+/* The vagga (and the text) the reader came from: SN/AN open the chapter folded with this one marked (toc.js revealTarget) */
+.toc-branch.toc-here > .toc-branch-header, .toc-leaf.toc-here { background: var(--dg-accent-soft, rgba(26, 137, 23, .14)); border-radius: 6px; }
+.toc-branch.toc-here > .toc-branch-header { padding-left: .35rem; padding-right: .35rem; }
 .toc-leaf.toc-target { background: var(--dg-accent-soft, rgba(26, 137, 23, .14)); border-radius: 6px; animation: dg-toc-target-fade 2.4s ease-out forwards; }
 @keyframes dg-toc-target-fade { 0%, 35% { background: var(--dg-accent-soft, rgba(26, 137, 23, .14)); } 100% { background: transparent; } }
 .toc-leaf-link,

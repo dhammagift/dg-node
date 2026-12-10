@@ -828,17 +828,18 @@
     // collapses into TOC state on its own transition, ~140px above the tree), so a single scroll
     // lands that much too far down. The repeat is a no-op once nothing moved.
     var tocNoScrollUntil = 0;   // Back from the reader: the book opens again without its scroll to the title (restoreLeftPlace)
-    function scrollTo(elem) {
+    function scrollTo(elem, block) {
+        block = block || 'start';
         if (Date.now() < tocNoScrollUntil) return;
         // A reader who has started scrolling (or tapped, or pressed a key) keeps the place: the repeat pulled them back
         // to the title half a second later (owner 2026-12-09, «прыгает»)
         var userMoved = false, INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
         var mark = function () { userMoved = true; };
         INPUTS.forEach(function (t) { window.addEventListener(t, mark, { capture: true, passive: true }); });
-        elem.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        elem.scrollIntoView({ block: block, behavior: 'smooth' });
         setTimeout(function () {
             INPUTS.forEach(function (t) { window.removeEventListener(t, mark, { capture: true }); });
-            if (!userMoved) elem.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            if (!userMoved) elem.scrollIntoView({ block: block, behavior: 'smooth' });
         }, 500);
     }
 
@@ -896,6 +897,38 @@
             var node = target === entry.code
                 ? null
                 : entry.bodyEl.querySelector('[data-toc-node="' + target.replace(/"/g, '\\"') + '"]');
+            // SN and AN from the reader: the chapter (saṁyutta / nipāta) with its vaggas folded and the reader's vagga marked,
+            // not every vagga of it unfolded (owner 2026-12-10: «портянка… компактно, подсветили главу, из которой он вышел»);
+            // the next and previous texts are the reader's arrows, the contents are for going a level up
+            if (node && node.classList.contains('toc-leaf') && (entry.code === 'sn' || entry.code === 'an')) {
+                var vagga = node.parentNode.closest('.toc-branch');
+                var chain = [];
+                for (var p = vagga && vagga.parentNode; p && p !== entry.bodyEl; p = p.parentNode) {
+                    if (p.classList && p.classList.contains('toc-branch')) chain.unshift(p);
+                }
+                var chapter = chain[entry.code === 'sn' ? 1 : 0];
+                if (vagga && chapter) {
+                    var setOpen = function (li, on) {
+                        var kids = li.querySelector('.toc-children'), tg = li.querySelector('.toc-toggle');
+                        kids.classList.toggle('d-none', !on);
+                        tg.textContent = on ? '−' : '+';
+                        tg.setAttribute('aria-expanded', String(on));
+                    };
+                    chain.forEach(function (li) { setOpen(li, true); });
+                    // every vagga of the chapter folded: the branches that hold texts themselves
+                    [chapter].concat([].slice.call(chapter.querySelectorAll('.toc-branch'))).forEach(function (li) {
+                        if (li !== chapter && li.querySelector(':scope > .toc-children > .toc-leaf')) setOpen(li, false);
+                        else if (li !== chapter) setOpen(li, true);
+                    });
+                    vagga.classList.add('toc-here');
+                    node.classList.add('toc-here');
+                    // the chapter's title at the top when the marked vagga is on the same screen, else the vagga in the middle
+                    var far = vagga.getBoundingClientRect().top - chapter.getBoundingClientRect().top > window.innerHeight * 0.6;
+                    scrollTo(far ? vagga : chapter, far ? 'center' : 'start');
+                    requestAnimationFrame(function () { requestAnimationFrame(show); });
+                    return;
+                }
+            }
             if (node) openAncestors(entry.bodyEl, node);
             // Всё, что НИЖЕ цели, раскрываем целиком (owner: "MN — значит развернуть всю никаю,
             // sn56 — значит все вагги"): пришли по прямому адресу раздела, а не листаем дерево
