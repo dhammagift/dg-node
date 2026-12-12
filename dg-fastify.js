@@ -238,7 +238,7 @@ app.addHook('onRequest', (req, res, done) => {
 // Removed by the owner (2026-10-21): the en.dhammadana.org mirror is gone from the site; 410 makes Google drop the old URLs.
 // The other sites' mirrors (owner 2026-10-27: search engines show the official sites, not our copies) are 410 for search
 // engines only: the menu, multiTool and reader still link people to them. suttacentral.net is the reader's data, not here.
-const BOT_UA = /\bbot\b|[a-z]bot\/|crawler|spider|slurp|googlebot|google-extended|google-notebooklm|googleother|bingbot|gptbot|chatgpt-user|oai-searchbot|perplexity|claudebot|claude-user|claude-searchbot|anthropic|ccbot|bytespider|amazonbot|applebot|duckassistbot|meta-externalagent|yandex|mistralai|cohere|bingpreview|duckduckgo|facebookexternalhit/i;
+const BOT_UA = /\bbot\b|[a-z]bot\/|crawler|spider|slurp|googlebot|google-extended|google-notebooklm|googleother|bingbot|gptbot|chatgpt-user|oai-searchbot|perplexity|claudebot|claude-user|claude-searchbot|anthropic|ccbot|bytespider|amazonbot|applebot|duckassistbot|meta-externalagent|yandex|mistralai|cohere|bingpreview|duckduckgo(?!\/\d)|facebookexternalhit/i; // duckduckgo/7 is the DuckDuckGo browser, a person
 const isBot = req => BOT_UA.test(req.headers['user-agent'] || ''); // a bare /bot/ caught phones (CUBOT)
 const MIRRORS = /^\/(assets\/)?(dhammatalks\.org|dhamma\.ru|accesstoinsight\.org|buddhadust\.net|theravada\.ru|theravada\.rf|tipitaka\.theravada\.su|metta\.lk|legacy\.suttacentral\.net|lp|4nt)(\/|$)|^\/assets\/materials\/.*\.(pdf|xlsx)$/i; // lp: a copy of palistudies.blogspot.com; 4nt: a copy of s.4nt.org (owner 2026-11-12 «Закрывай»: Google counted it as duplicates); materials: other authors' Pali textbooks
 app.addHook('onRequest', (req, res, done) => {
@@ -2672,8 +2672,8 @@ app.get('/api/text/:suttaId', async (req, res) => {
                 // page load can hit this with no lang set yet) used to fall through to the bare
                 // "ru,en" branch below regardless of mode, silently rendering a SECOND language
                 // in modes meant for exactly one. Only the truly bare "no mode at all" case
-                // (curl/api-docs) should get the multi-lang fallback.
-                ? ['ru']
+                // (curl/api-docs) should get the multi-lang fallback. Named translators name their languages.
+                ? translatorLangsFallback(req.query.translators) || ['ru']
                 // Ни mode, ни lang, ни langs — тот же фоллбэк, что и был здесь всегда для голого
                 // ручного доступа (curl/api-docs без единого языкового параметра), не новый хардкод.
                 // Исключение — голый ?translators=ru_o,ru_sv: языки названы в самих ключах, и брать
@@ -3282,9 +3282,12 @@ async function searchHandler(req, res) {
             const fastParams = metaOnly ? { ...jobParams, metaOnly } : jobParams;
             const routed = isRegex ? await regexSearch('fast', keyword, fastParams) : await searchJob('fast', keyword, fastParams, true);
             if (routed && routed.status) return res.code(routed.status).send({ error: routed.error });
-            if (routed && routed.json) return sendJsonText(res, routed.json);
-            const result = routed ? routed.result : await buildFastResponse(keyword, scope, exact, targetLangs, lb, la);
+            // the variant lines come only with ?fast=1 (/search/enrich sends none): in another script they are converted here
+            const script = !metaOnly && resolveScriptKey(req.query.script);
+            if (routed && routed.json && !script) return sendJsonText(res, routed.json);
+            const result = routed ? (routed.result || JSON.parse(routed.json)) : await buildFastResponse(keyword, scope, exact, targetLangs, lb, la);
             if (metaOnly) return res.send({ metadata: result.metadata });
+            if (script) await convertScriptInSearchResult({ variantSegments: result.variantSegments }, req.query.script);
             return res.send(withSuggestions(result, keyword));
         }
         const routed = isRegex ? await regexSearch('full', keyword, jobParams) : await searchJob('full', keyword, jobParams, !resolveScriptKey(req.query.script));
@@ -3884,7 +3887,10 @@ app.get('/:slug/:word', (req, res) => {
         return res.redirect('/' + slug.split(':').map(encodeURIComponent).join(':') + queryString(req), 301);
     }
     const base = slug.split(':')[0].toLowerCase();
-    if (!skeletonDB[base] && !findRangeContaining(base)) return res.callNotFound();
+    // the same ids /:slug opens: Vinaya short aliases (bu-pc1), "mn 10", other numberings (SN v 421)
+    const known = id => skeletonDB[id] || findRangeContaining(id);
+    const cl = DgTextRouter.classify(base), ref = DgTextRouter.resolveRef(slug.split(':')[0], REFS);
+    if (!known(base) && !(cl.type === 'text' && known(cl.id)) && !(ref && skeletonDB[ref.id])) return res.callNotFound();
     const params = new URLSearchParams(queryString(req).slice(1));
     params.set('s', word);
     return res.redirect('/' + slug.split(':').map(encodeURIComponent).join(':') + '?' + params.toString(), 301);
@@ -4209,19 +4215,20 @@ function withTextHead(html, h) {
         (ld.length ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n` : '');
     // a text asked by another numbering (dg-text-router.js resolveRef): the reader opens our id and keeps the address as typed.
     // First in <head>: the line-hold script there (search/index.html) takes the line from it at once (Cakkhu's review 2026-11-30)
-    if (h.ref) html = html.replace('<head>', `<head>\n<meta name="dg-ref" content="${htmlAttr(h.ref.id)}"${h.ref.segment ? ` data-segment="${htmlAttr(h.ref.segment)}"` : ''}>`);
+    // function replacements throughout: a "$&" or "$'" in a typed address or query is text, not a replacement pattern
+    if (h.ref) html = html.replace('<head>', () => `<head>\n<meta name="dg-ref" content="${htmlAttr(h.ref.id)}"${h.ref.segment ? ` data-segment="${htmlAttr(h.ref.segment)}"` : ''}>`);
     let out = html
         // the home slogan is the home page's heading only: on a text page the sutta's title is the one h1 (GSC 2026-11-20);
         // its look is #home-motto's own (home.css), not the tag's
         .replace(/<h1 id="home-motto">([^<]*)<\/h1>/, (m, t) => h.critical === 'home' ? m : `<div id="home-motto">${t}</div>`)
         .replace('<html ', `<html lang="${h.lang}" `)
-        .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
-        .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${d}">`);
+        .replace(/<title>[^<]*<\/title>/, () => `<title>${t}</title>`)
+        .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${d}">`);
     // the home page keeps the owner's own preview card ("Dhamma.Gift — Find the Truth")
     if (!h.keepOg) out = out
-        .replace(/(<meta (?:property|name)="(?:og|twitter):title" content=")[^"]*"/g, `$1${t}"`)
-        .replace(/(<meta (?:property|name)="(?:og|twitter):description" content=")[^"]*"/g, `$1${d}"`)
-        .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${u}"`);
+        .replace(/(<meta (?:property|name)="(?:og|twitter):title" content=")[^"]*"/g, (m, p) => `${p}${t}"`)
+        .replace(/(<meta (?:property|name)="(?:og|twitter):description" content=")[^"]*"/g, (m, p) => `${p}${d}"`)
+        .replace(/(<meta property="og:url" content=")[^"]*"/, (m, p) => `${p}${u}"`);
     if (h.body || h.readerShell) {
         // the reader's stylesheets up front (search/index.html adds them only when the reader script loads)
         const css = ['index.css', 'rus-multi.css', 'uiextra.css'].map(f => {
@@ -4255,7 +4262,7 @@ function withTextHead(html, h) {
             .replace('<div id="sutta" class="sutta"></div>', () => h.body ? `<div id="sutta" class="sutta" data-ssr="1">${h.body}</div>` : '<div id="sutta" class="sutta"></div>')
             // the search box shows the text's id from the first paint, not after the scripts (it filled in late and moved)
             .replace(/(<input [^>]*id="paliauto")/, (m) => `${m} value="${htmlAttr(decodeURIComponent(new URL(h.canonical).pathname.slice(1)))}"`);
-        return withCritical(out.replace('</head>', links + css + '\n</head>'), 'reader');
+        return withCritical(out.replace('</head>', () => links + css + '\n</head>'), 'reader');
     }
     // contents / search results: the search box's hint text is the largest thing on the first screen (PageSpeed
     // LCP: the input's placeholder), and dhamma-i18n.js fills it in only after its JSON. Set the same text inline,
@@ -4271,7 +4278,7 @@ function withTextHead(html, h) {
         .replace('<body>', () => '<body>' + h.ssr);
     // a browser's page only: a crawler would send the searches for nothing (it gets the list above)
     // after the links: the early search reads the key term's own query from meta dg-term-query
-    out = out.replace('</head>', links + '</head>');
+    out = out.replace('</head>', () => links + '</head>');
     if (h.critical === 'results' && !h.bot) out = out.replace('</head>', () => '<script>(' + searchEarly + ')()</script>\n</head>');
     out = withCritical(out, h.critical);
     return h.critical === 'home' ? withHomeTiles(out, h.lang) : out;

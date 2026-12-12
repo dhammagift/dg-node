@@ -96,6 +96,7 @@
         // carry their own gloss and need none of this.
         shownWords = words;
         const pending = !words.some(w => w.gloss);
+        wordsEl.dataset.glossGen = '';
         wordsEl.innerHTML = words.map(w => wordChip(w, lang, pending)).join('');
         wordsEl.querySelectorAll('[data-ai-word]').forEach(btn => btn.addEventListener('click', () => {
             putWordInInput(btn.dataset.aiWord);
@@ -111,8 +112,9 @@
     let shownKeepNote = false;
     document.addEventListener('dhamma:languagechange', function (e) {
         const wordsEl = document.getElementById('ai-words');
-        if (!shownWords || !wordsEl || wordsEl.classList.contains('d-none')) return;
         const lang = (e.detail && e.detail.language) === 'en' ? 'en' : 'ru';
+        if (shownSuttas) return repaintSuttas(lang); // the table, its note and the chips together
+        if (!shownWords || !wordsEl || wordsEl.classList.contains('d-none')) return;
         showWordSuggestions(shownWords.map(w => ({ word: w.word })), lang, shownKeepNote);
     });
 
@@ -128,8 +130,11 @@
     // rest is grammar and etymology, too long for a chip subtitle. Same for local and online entries.
     function shortGloss(html) {
         const m = /<b>([\s\S]*?)<\/b>/.exec(html || '');
-        if (!m) return '';
-        const text = m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        // ~24% of EN and ~67% of RU entries have no <b> ("adj. not hard []", "прил. <i>[пер. ИИ]</i> мягкий []"):
+        // the meaning is then what is left between the part of speech and the etymology (online: also the headword links).
+        const text = (m ? m[1] : String(html || '').replace(/<(a|i)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, '')
+            .replace(/<[^>]+>/g, '').trim().replace(/^\S+\.\s+/, '').replace(/\s*\[[^\]]*\]$/, ''))
+            .replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
         return text.length > 54 ? text.slice(0, 53).replace(/[;,\s]+\S*$/, '') + '\u2026' : text;
     }
 
@@ -141,15 +146,16 @@
         // dpd_i2h maps INFLECTED forms to headwords, so a word that is already the dictionary form
         // ("kacchapa") can be missing from it while sitting in dpd_ebts as its own entry — hence
         // the direct lookups too, homonym suffix included.
-        const heads = (window.dpd_i2h[key] || []).concat(
-            ebts[key] ? [key] : (ebts[key + ' 1'] ? [key + ' 1'] : []));
+        // Homonyms are numbered "x 1" or "x 1.1" ("akaṅkha 1.1" only).
+        const own = [key, key + ' 1', key + ' 1.1'].find(k => ebts[k]);
+        const heads = (window.dpd_i2h[key] || []).concat(own ? [own] : []);
         if (!heads.length) return '';
         // dpd_i2h lists every headword this form could belong to, alphabetically — not by relevance.
         // For "nibbāna" that put "nibba" (eaves; edge of a roof) first, ahead of nibbāna itself.
         // A Pali form is built by extending its lemma, so the longest headword that the form starts
         // with IS the lemma; homonym numbers ("nibbāna 1") are not part of it.
         const ranked = heads.slice().sort((a, b) => {
-            const la = a.replace(/ \d+$/, ''), lb = b.replace(/ \d+$/, '');
+            const la = a.replace(/ \d+(\.\d+)?$/, ''), lb = b.replace(/ \d+(\.\d+)?$/, '');
             return (key.startsWith(lb) ? lb.length : -1) - (key.startsWith(la) ? la.length : -1);
         });
         for (const head of ranked) {
@@ -174,11 +180,13 @@
     // One word at a time: it can't take parallel requests (core/dpd-lookup.js). Offline the fetch
     // fails and the skeleton just goes.
     const onlineGlossCache = {};
+    let glossGen = 0; // one per chips render, see fillGlossesOnline
     function onlineGloss(word, lang) {
         const key = lang + ':' + word;
         return onlineGlossCache[key] || (onlineGlossCache[key] =
             fetch('https://' + (lang === 'ru' ? 'ru' : 'www') + '.dpdict.net/search_json?q=' + encodeURIComponent(word),
-                { signal: AbortSignal.timeout(8000) })
+                // AbortSignal.timeout: Safari 16+/Chrome 103+; older ones threw here and left every skeleton stuck
+                { signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined })
                 .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
                 .then(d => {
                     const first = /<p class="summary">([\s\S]*?)<\/p>/.exec(d.summary_html || '');
@@ -186,12 +194,13 @@
                 })
                 .catch(err => { delete onlineGlossCache[key]; throw err; }));
     }
-    async function fillGlossesOnline(container, lang) {
+    async function fillGlossesOnline(container, lang, gen) {
         for (const btn of container.querySelectorAll('.aiword-term')) {
             const em = btn.querySelector('em.is-loading');
             if (!em) continue;
             const gloss = await onlineGloss(btn.dataset.aiWord, lang).catch(() => '');
-            if (container.dataset.glossLang !== lang) return; // chips re-rendered for another language
+            // chips re-rendered (another search or language) or cleared: stop, or two loops hit dpdict.net in parallel
+            if (container.dataset.glossGen !== gen) return;
             if (gloss) { em.classList.remove('is-loading'); em.textContent = gloss; }
             else em.remove(); // no entry anywhere — a bare word reads better than a stuck bar
         }
@@ -213,23 +222,31 @@
 
     // Bundled DPD first (only for people who chose it — see above), then dpdict.net for whatever is left.
     function enrichWithLocalDpd(container, lang) {
-        container.dataset.glossLang = lang;
-        // typeof, not a bare read: savedDict/lazyLoadStandaloneScripts only exist once paliLookup.js
+        const gen = container.dataset.glossGen = String(++glossGen);
+        // typeof, not a bare read: autoDictForLanguage/lazyLoadStandaloneScripts only exist once paliLookup.js
         // is in, and touching an undeclared identifier directly would throw.
         const local = typeof window.dg_loadDictionaryScripts !== 'function' ? Promise.resolve()
-            : window.dg_loadDictionaryScripts().then(() => {
-                const useLocal = typeof savedDict === 'string' && savedDict.indexOf('standalone') === 0;
+            : window.dg_loadDictionaryScripts().then(slow => {
+                // settings.js shows its "loading" toast after 150 ms and leaves hiding it to the caller
+                if (slow) window.dg_toggleNativeLoader(false);
+                // The choice as it is now, not paliLookup.js's savedDict from its load: Settings (its own frame) and
+                // other tabs change selectedDict without reaching it (same resync as its handleWordLookup).
+                const dict = (localStorage.getItem('selectedDict') || '').toLowerCase()
+                    || (typeof autoDictForLanguage === 'function' ? autoDictForLanguage() : '');
+                const useLocal = dict.indexOf('standalone') === 0;
                 if (!useLocal || typeof lazyLoadStandaloneScripts !== 'function') return;
-                const dictLang = savedDict === 'standaloneru' ? 'ru' : 'en';
+                // the language now in dpd_ebts: paliLookup.js's savedDict (it loads once per choice), else the new choice
+                const loaded = typeof savedDict === 'string' && savedDict.indexOf('standalone') === 0 ? savedDict : dict;
+                const dictLang = loaded === 'standaloneru' ? 'ru' : 'en';
                 return lazyLoadStandaloneScripts(dictLang)
                     .then(() => lang === dictLang ? window.dpd_ebts : loadDpdData(DPD_EBTS_URL[lang]))
                     .then(ebts => {
-                        // A later language switch re-rendered the chips; that call fills them.
-                        if (container.dataset.glossLang === lang) fillGlosses(container, ebts);
+                        // A later re-render (language switch, new chips) fills its own chips.
+                        if (container.dataset.glossGen === gen) fillGlosses(container, ebts);
                     });
             });
         local.catch(() => {}).then(() => {
-            if (container.dataset.glossLang === lang) fillGlossesOnline(container, lang);
+            if (container.dataset.glossGen === gen) fillGlossesOnline(container, lang, gen);
         });
     }
 
@@ -260,16 +277,16 @@
     // loading blocks now, chosen by the same "is this a single word" split the backend already
     // uses — cosmetic only (whichever real branch the server actually took still decides what's
     // shown once the fetch resolves), just so the WAITING screen matches what's actually likely.
-    function loadBlock(mode) {
+    function loadBlock(mode, ru) {
         if (mode === 'words') {
             // Owner: "обычно меньше секунды — это неадекватное время. обычно до 10 секунд" —
             // verifyCandidates (core/dpd-lookup.js) checks up to 5 candidates SEQUENTIALLY now
             // (fixed live: dpdict.net can't handle them in parallel, see that file's own comment),
             // so a cold typo-suggestions lookup routinely takes several seconds, not under one.
-            return `<p class="st"><span class="gi">⟳</span>Ищем в словаре<span class="sub">обычно до 10 секунд</span></p>
+            return `<p class="st"><span class="gi">⟳</span>${ru ? 'Ищем в словаре' : 'Searching the dictionary'}<span class="sub">${ru ? 'обычно до 10 секунд' : 'usually up to 10 seconds'}</span></p>
     <div class="aiwords">${wordSkeleton()}</div>`;
         }
-        return `<p class="st"><span class="gi">⟳</span>Ищем по смыслу<span class="sub">обычно несколько секунд — словарь и поиск дольше пишущей машинки</span></p>
+        return `<p class="st"><span class="gi">⟳</span>${ru ? 'Ищем по смыслу' : 'Searching by meaning'}<span class="sub">${ru ? 'обычно несколько секунд — словарь и поиск дольше пишущей машинки' : 'usually a few seconds — the dictionary and the search take longer than the typewriter'}</span></p>
     <div class="aiskel">
       <div class="skl" style="width:min(520px, 90%)"></div>
       <div class="aiwords">${wordSkeleton()}</div>
@@ -277,26 +294,31 @@
     </div>`;
     }
 
-    function shell(query, mode) {
+    // The page's language, as everything else here (lang === 'ru' ? … : …): was Russian on the English site too.
+    function shell(query, mode, lang) {
+        const ru = lang === 'ru';
+        const back = ru ? 'К точному поиску' : 'Back to exact search';
         return `
 <div class="ai">
   <div class="aihead">
     <h2>${esc(query)}</h2>
-    <span class="n">${mode === 'words' ? 'точных совпадений нет — похожие слова' : 'точных совпадений нет — предположения ИИ'}</span>
+    <span class="n">${ru ? (mode === 'words' ? 'точных совпадений нет — похожие слова' : 'точных совпадений нет — предположения ИИ')
+        : (mode === 'words' ? 'no exact matches — similar words' : 'no exact matches — AI guesses')}</span>
   </div>
   <div id="ai-load">
-    ${loadBlock(mode)}
+    ${loadBlock(mode, ru)}
   </div>
   <div id="ai-empty">
     <div class="aistate">
-      <p class="ttl">Не нашлось ничего — ни точно, ни по смыслу</p>
-      <p>Попробуйте написать запрос иначе или короче, дать палийский корень слова вместо перевода, описать другими словами.</p>
-      <div class="acts"><button type="button" class="ghost" data-ai-back>К точному поиску</button></div>
+      <p class="ttl">${ru ? 'Не нашлось ничего — ни точно, ни по смыслу' : 'Nothing found — neither exactly nor by meaning'}</p>
+      <p>${ru ? 'Попробуйте написать запрос иначе или короче, дать палийский корень слова вместо перевода, описать другими словами.'
+        : 'Try writing the query differently or shorter, give the Pali root of the word instead of a translation, or describe it in other words.'}</p>
+      <div class="acts"><button type="button" class="ghost" data-ai-back>${back}</button></div>
     </div>
   </div>
   <div id="ai-error">
-    <p class="aierr">Подсказки по смыслу сейчас недоступны. Точный поиск работает как обычно.</p>
-    <div class="aifoot"><button type="button" data-ai-back>К точному поиску</button></div>
+    <p class="aierr">${ru ? 'Подсказки по смыслу сейчас недоступны. Точный поиск работает как обычно.' : 'Suggestions by meaning are unavailable right now. Exact search works as usual.'}</p>
+    <div class="aifoot"><button type="button" data-ai-back>${back}</button></div>
   </div>
 </div>`;
     }
@@ -450,6 +472,7 @@
         if (!pane || !query) return;
         cancelAiRun();
         window.dgRankedQuery = null;
+        shownSuttas = null;
         const run = aiRun;
 
         // Owner: "переходи в ai режим когда это точно необходимо" — don't decide from word count;
@@ -465,10 +488,11 @@
         // own "single word, no spaces -> try DPD first" split, so the LOADING screen (if one ends
         // up needed at all) matches the branch this query is actually likely to take.
         const mode = /\s/.test(query.trim()) ? 'full' : 'words';
+        const lang = (window.siteLanguage === 'en') ? 'en' : 'ru';
         let showedAiScreen = false;
         const showTimer = aiShowTimer = setTimeout(() => {
             showedAiScreen = true;
-            pane.innerHTML = shell(query, mode);
+            pane.innerHTML = shell(query, mode, lang);
             pane.querySelectorAll('[data-ai-back]').forEach(btn => btn.addEventListener('click', () => {
                 if (window.dgSetState) window.dgSetState('results');
             }));
@@ -477,7 +501,6 @@
             sheen(pane, true);
         }, AI_SCREEN_DELAY_MS);
 
-        const lang = (window.siteLanguage === 'en') ? 'en' : 'ru';
         // Same scope the exact search that fell back here just used (localStorage.dhammaSearchScope
         // / ?scope=, see search/index.html's initSearchApp) — falls back to the site's own default
         // resolution when not passed (e.g. the direct-button entry point, not yet wired to a scope).
@@ -528,27 +551,7 @@
         // triangles/child-row expand are the real DataTables ones, not an imitation. #ai-pane is
         // only for load/empty/error now; a real result switches back to the plain results screen.
         if (data.suttas.length && window.DgSearchRender && window.dgSetState) {
-            window.dgSetState('results');
-            // the page's language, as the quotes come in it: 'en' here gave a Russian page English titles
-            window.DgSearchRender.buildDataTable('#pali', data.suttas, query, lang, true,
-                { keepOrder: !!(data.debug && data.debug.provider === 'semantic') });
-            if (window.jQuery) window.jQuery('#pali, #pali_wrapper').removeClass('d-none');
-            const noteEl = document.getElementById('ai-note');
-            if (noteEl) {
-                noteEl.textContent = lang === 'ru'
-                    ? 'Точных совпадений нет — предположения по смыслу, сверяйте найденное по самим суттам.'
-                    : 'No exact matches — guesses by meaning, check what you find against the suttas themselves.';
-                noteEl.classList.remove('d-none');
-            }
-            // «не найдено» by the query, then a table of results: the note above already says no exact match (Cakkhu 2026-11-17)
-            // and the header's own «не найдено» may come after this (it waits for the language file): it checks dgRankedQuery
-            window.dgRankedQuery = query;
-            document.querySelectorAll('.rh-notfound').forEach(el => { el.hidden = true; });
-            // Owner: "не показывает raw запрос. в футере" — a real sutta table has its own real
-            // footer row (Main/History/Export/Read/...), the natural home for a debug link once
-            // there's an actual table on screen; #ai-note-wrap (right under the header) is only
-            // the fallback for the other three AI outcomes, which have no such footer of their own.
-            showDataDebug(document.querySelector('.dt-buttons') || document.getElementById('ai-note-wrap'), data.debug, query, lang);
+            showSuttas(data, query, lang);
         } else {
             // No suttas but words.length > 0 (checked above) — typo fast path (dg-fastify.js):
             // only the word chips have anything to show, #ai-pane stays dormant (no data-ai value
@@ -569,12 +572,66 @@
             showDataDebug(document.getElementById('ai-note-wrap'), data.debug, query, lang);
             return nudgeLangPill();
         }
+    }
+
+    // The suttas answer. Kept so a language or reading-set switch paints it again: the page's own
+    // renderCurrentReport() knows only the exact search (0 hits) and hides #pali on both.
+    let shownSuttas = null;
+    // After the page's own handler of the same event (it hides #pali), whichever was registered first.
+    function repaintSuttas(lang) {
+        setTimeout(() => { if (shownSuttas) showSuttas(shownSuttas.data, shownSuttas.query, lang, shownSuttas.lang); });
+    }
+    document.addEventListener('dg:readingstackchange', () => {
+        if (shownSuttas) repaintSuttas(window.siteLanguage === 'en' ? 'en' : 'ru');
+    });
+
+    // The page wires the table's Pi/Ru links (search/index.html wireResultLinks) only for an exact
+    // search with hits; on this table their onclick (openRu/openDpr) found nothing loaded and did nothing.
+    // Same scripts, same once-only cache as the page's loadPiEnRuScripts, so nothing loads twice.
+    function loadLinkScripts() {
+        const once = window.__dgLoadScriptOnce = window.__dgLoadScriptOnce || {};
+        ['/assets/js/linksdpr.js', '/assets/js/openDpr.js', '/assets/js/linksru.js', '/assets/js/openRu.js']
+            .reduce((chain, src) => chain.then(() => once[src] || (once[src] = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            }))), Promise.resolve())
+            .catch(() => {});
+    }
+    function showSuttas(data, query, lang, askedLang) {
+        shownSuttas = { data, query, lang: askedLang || lang };
+        // a server gloss is in the language the request was made in
+        const words = shownSuttas.lang === lang ? data.wordSuggestions : data.wordSuggestions.map(w => ({ word: w.word }));
+        window.dgSetState('results');
+        // the page's language, as the quotes come in it: 'en' here gave a Russian page English titles
+        window.DgSearchRender.buildDataTable('#pali', data.suttas, query, lang, true,
+            { keepOrder: !!(data.debug && data.debug.provider === 'semantic') });
+        if (window.jQuery) window.jQuery('#pali, #pali_wrapper').removeClass('d-none');
+        const noteEl = document.getElementById('ai-note');
+        if (noteEl) {
+            noteEl.textContent = lang === 'ru'
+                ? 'Точных совпадений нет — предположения по смыслу, сверяйте найденное по самим суттам.'
+                : 'No exact matches — guesses by meaning, check what you find against the suttas themselves.';
+            noteEl.classList.remove('d-none');
+        }
+        // «не найдено» by the query, then a table of results: the note above already says no exact match (Cakkhu 2026-11-17)
+        // and the header's own «не найдено» may come after this (it waits for the language file): it checks dgRankedQuery
+        window.dgRankedQuery = query;
+        document.querySelectorAll('.rh-notfound').forEach(el => { el.hidden = true; });
+        // Owner: "не показывает raw запрос. в футере" — a real sutta table has its own real
+        // footer row (Main/History/Export/Read/...), the natural home for a debug link once
+        // there's an actual table on screen; #ai-note-wrap (right under the header) is only
+        // the fallback for the other three AI outcomes, which have no such footer of their own.
+        showDataDebug(document.querySelector('.dt-buttons') || document.getElementById('ai-note-wrap'), data.debug, query, lang);
+        loadLinkScripts();
 
         // Suttas branch: the corpus-checked Pali candidates go above the table as chips.
-        if (data.wordSuggestions.length) {
+        if (words.length) {
             const noteEl = document.getElementById('ai-note');
             if (noteEl) noteEl.textContent += lang === 'ru' ? ' Палийские слова по запросу:' : ' Pali words for this query:';
-            showWordSuggestions(data.wordSuggestions, lang, true);
+            showWordSuggestions(words, lang, true);
         } else {
             const wordsEl = document.getElementById('ai-words');
             if (wordsEl) wordsEl.classList.add('d-none');
@@ -621,9 +678,10 @@
         if (window.handleWordLookup) {
             window.handleWordLookup(word, e);
         } else if (window.dg_loadDictionaryScripts) {
-            window.dg_loadDictionaryScripts().then(() => {
+            window.dg_loadDictionaryScripts().then(slow => {
+                if (slow) window.dg_toggleNativeLoader(false); // as above: the caller hides it
                 if (window.handleWordLookup) window.handleWordLookup(word, e);
-            });
+            }).catch(() => {}); // settings.js already took its toast down
         }
     });
 
@@ -638,8 +696,11 @@
         const noteEl = document.getElementById('ai-note');
         if (noteEl) { noteEl.classList.add('d-none'); noteEl.textContent = ''; }
         const wordsEl = document.getElementById('ai-words');
-        if (wordsEl) { wordsEl.classList.add('d-none'); wordsEl.innerHTML = ''; }
+        if (wordsEl) { wordsEl.classList.add('d-none'); wordsEl.innerHTML = ''; wordsEl.dataset.glossGen = ''; }
         shownWords = null;
+        shownSuttas = null;
+        // a later search of the same words with no AI answer must still say «не найдено» (index.html renderResultHeader)
+        window.dgRankedQuery = null;
         document.querySelectorAll('.ai-debug-wrap').forEach(el => el.remove());
     }
 

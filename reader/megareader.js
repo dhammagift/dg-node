@@ -52,7 +52,7 @@ function t(path, fallback) {
         view: ['viewMode', v => v === 'columns' ? 'columns' : v === 'lines' ? 'alternate' : null],
         variants: ['variantVisibility', v => v === '1' ? 'visible' : v === '0' ? 'hidden' : null],
         pali: ['paliToggle', v => ['pli', '2nd', 'pli-2nd'].includes(v) ? v : null],
-        diff: ['dgEditionsDiff', v => v === '1' ? 'on' : v === '0' ? '' : null],
+        diff: ['dgEditionsDiff', v => v === '1' ? 'on' : v === '0' ? 'off' : null],   // 'off' as dgSetEditionsDiff saves it: '' read as unset, on in multi
         // the columns' places, a Pali text after a translation (dgColOrder): "ed:ms,tr:ru_o,ed:pts"
         cols: ['dgColOrder', v => /^(?:(?:ed|tr):[\w.+-]+,?)+$/.test(v) ? JSON.stringify(v.split(',').filter(Boolean)) : null],
     };
@@ -170,7 +170,8 @@ window.translatorPriorityReady = fetch('/reader/translator-priority.json')
     .catch(() => { window.translatorPriority = {}; return {}; });
 window.modeTableReady = fetch('/reader/mode-table.json')
     .then(r => r.json())
-    .then(data => { window.MODE_TABLE = data; return data; });
+    .then(data => { window.MODE_TABLE = data; return data; })
+    .catch(() => null);   // no table: the text still opens (MODE_TABLE stays unset, every reader of it checks); a rejection stalled initReader
 
 // Owner: the burger's EN/RU switch should also change "reading language" (which translation
 // leads), not just interface strings — but for a mode that already shows several languages at
@@ -482,6 +483,8 @@ function runEditionDiffs() {
             while (done[i]) i = (i + 1) % sets.length;
             done[i] = 1; left--;
             const els = lines[i] || [];
+            // painted by a pass a quick off/on cut short: marking again nested the marks, twice as dark
+            if (els.some(el => el.querySelector('mark.dg-ed-diff'))) continue;
             // the lines' text as drawn: a search hit's own marks (<b>) inside it are kept, the comparison reads past them
             const nodes = els.map(el => el.classList.contains('is-gap') ? null : textNodesOf(el));
             const marks = diffMarks(nodes.map(ns => ns && ns.map(n => n.nodeValue).join('')), els.map(el => VOTING_EDITIONS.has(el.dataset.ed) ? 1 : 0));
@@ -911,7 +914,8 @@ function readerShareUrl(href) {
     let u;
     try { u = new URL(href, location.origin); } catch (e) { return href; }
     const slug = decodeURIComponent(u.pathname).replace(/\/+$/, '').split('/').pop().split(':')[0];
-    if (slug.toLowerCase() !== String(window._currentSlug).toLowerCase()) return href;
+    // the address may be a short Vinaya one (/bu-pj1, /pm): _currentSlug is its db key
+    if (window.normalizeSlugToDbKey(slug) !== String(window._currentSlug).toLowerCase()) return href;
     const stack = READER_MODE.stack || [];
     const langOf = k => k.slice(0, k.indexOf('_'));
     const langs = [...new Set(stack.map(langOf))];
@@ -1044,7 +1048,8 @@ window.showPali = function() {
 
 window.setLanguage = function(lang) {
     // an editions grid drawn with (or without) the translations' columns: only a real change draws it again
-    const gridStale = suttaArea && suttaArea.classList.contains('dg-eds') && suttaArea.dataset.gridPaliOnly !== undefined
+    // only while the reader is the target: on Search Results it fetched and retitled the hidden text
+    const gridStale = suttaArea && langToggleTarget() === suttaArea && suttaArea.classList.contains('dg-eds') && suttaArea.dataset.gridPaliOnly !== undefined
         && (suttaArea.dataset.gridPaliOnly === '1') !== (lang === 'pli');
     // The line being read stays where it is on the screen while the other language appears or goes (the PHP reader did
     // this; without it the text jumped by a screen and the place was lost - owner 2026-11-02)
@@ -1924,6 +1929,8 @@ window.switchReaderMode = function(modeKey, event) {
     // switchReadingLanguage() below is the only thing that changes it.
     let params = new URLSearchParams(document.location.search);
     params.set('mode', modeKey);
+    // a multi link's set of languages (langs=ru,en) is not for the one-language modes: Single drew both
+    if (modeKey !== 'multi' && (params.get('langs') || '').includes(',')) params.delete('langs');
     history.pushState({ page: window._currentSlug, mode: modeKey }, "", `?${params.toString()}`);
 
     const anchor = captureReadingAnchor();
@@ -1967,7 +1974,8 @@ window.switchReadingLanguage = async function (lang) {
     }
     let params = new URLSearchParams(document.location.search);
     params.set('lang', lang);
-    if (cols.length > 1) params.delete('langs'); // let it re-derive from the fresh column order below, not a stale explicit langs=
+    // let it re-derive from the fresh column order below, not a stale explicit langs= (one column too: ?langs=de kept German)
+    params.delete('langs');
     history.pushState({ page: window._currentSlug, mode: READER_MODE.modeKey }, "", `?${params.toString()}`);
     // Owner: "ссылки чтобы увидеть русские нужно перезагрузить страницу, но они должны
     // обновляться в СПА-режиме" + "warning остаётся на русском всегда". Root cause of both:
@@ -2211,6 +2219,7 @@ window.buildSutta = async function(rawSlug, opts) {
         let langsQuery;
         if (!explicitLangs && explicitTranslators && !drivenExplicitly) {
             const derivedLang = explicitTranslators.split(',')[0].split('_')[0];
+            READER_MODE.modeKey = 'single';   // drawn as asked: a saved Memorize/Devanagari hid the named translation (not saved)
             langsQuery = `mode=single&lang=${encodeURIComponent(derivedLang)}&translators=${encodeURIComponent(explicitTranslators)}`;
         } else if (explicitLangs) {
             // mode= still needed even with an explicit langs= override — the server resolves
@@ -2784,7 +2793,8 @@ window.buildSutta = async function(rawSlug, opts) {
             let transIndex = 0;
             lineTrn.forEach(({ lang, entry }) => {
                 const val = entry.data[segment];
-                if (val !== undefined) {
+                // '' = missing here (mergeGathas fills gaps with ''): no empty line with a bare translator plate
+                if (val !== undefined && val !== '') {
                     const posClass = transIndex === 0 ? '' : ' lang-2nd';
                     // A second translation of the SAME language is the only case the text itself
                     // can't disambiguate — mark just those, and only the extra ones (see
@@ -3033,11 +3043,15 @@ async function initReader() {
     // сервер напрямую (см. explicitLangs там), вывод modeKey/lang здесь только навредил бы
     // презентационным вещам, завязанным на них (панель переключения режимов и т.п.).
     const explicitLangsParam = new URLSearchParams(window.location.search).get('langs');
-    if (!READER_MODE_EXPLICIT && !explicitLangsParam && window.DHAMMA_I18N_READY) {
+    // This address's ?mode=/?lang=: the SPA calls initReader for every text, modeFromUrl/langFromUrl are the first page's
+    const urlQ = new URLSearchParams(window.location.search), urlMode = urlQ.get('mode'), urlLang = urlQ.get('lang');
+    if (urlMode) READER_MODE.modeKey = Object.prototype.hasOwnProperty.call(LEGACY_MODE_ALIASES, urlMode) ? LEGACY_MODE_ALIASES[urlMode][0] : urlMode;
+    if (urlLang) READER_MODE.lang = urlLang;
+    if (!urlMode && !(READER_MODE_EXPLICIT && !modeFromUrl) && !explicitLangsParam && window.DHAMMA_I18N_READY) {
         try { await window.DHAMMA_I18N_READY; } catch (error) {}
         // ?lang= first: the interface stays ru/en (dhamma-i18n.js uiLanguage), so DHAMMA_I18N.language is 'en' for
         // ?lang=th and the Thai text was asked as English (Sippa 2026-11-01)
-        const resolvedLang = langFromUrl || (window.DHAMMA_I18N && window.DHAMMA_I18N.language)
+        const resolvedLang = urlLang || (window.DHAMMA_I18N && window.DHAMMA_I18N.language)
             || localStorage.getItem('dhammaLanguage') || 'en';
         // The mode the user last picked (drawer / Alt+1..4) — not always 'single'.
         READER_MODE.modeKey = getSavedMode() || 'single';

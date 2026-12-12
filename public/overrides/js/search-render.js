@@ -51,6 +51,9 @@ window.DgSearchRender = (function () {
     // в ридер), или это сохранённая настройка "Языки для поиска" (тогда они только про показ
     // результатов, см. buildSuttaUrl).
     var activeState = { highlightWord: '', scope: '', requestedLangs: [], langsFromUrl: false };
+    // which search the sutta table last showed (readMarksKey: word + scope): an enrich batch redraws the same search,
+    // a new word from the field reuses the table for another one (Gemini review 2026-12-11)
+    var lastSearchKey = null;
 
     var suttaTableApi = null;
     var wordTableApi = null;
@@ -533,6 +536,9 @@ window.DgSearchRender = (function () {
                                     script.type = 'text/javascript';
                                     script.src = url;
                                     script.onload = callback;
+                                    // offline or a failed file: the button gets its name back and is free again
+                                    // (it stayed "Loading..." for good, Gemini review 2026-12-11); the next click retries
+                                    script.onerror = function () { script.remove(); node.text(originalText); if (typeof cb === 'function') cb(); };
                                     document.head.appendChild(script);
                                 };
 
@@ -887,7 +893,10 @@ window.DgSearchRender = (function () {
 
     function readMarksKey() {
         var params = new URLSearchParams(window.location.search);
-        var q = (activeState && activeState.query) || params.get('q') || '';
+        // a clean search address (/kacchapa, as the page writes it) has no ?q=: the word is the path, else every such
+        // search shared one key and its marks showed on all of them (Gemini review 2026-12-11)
+        var path = decodeURIComponent(window.location.pathname.replace(/^\/+/, ''));
+        var q = params.get('q') || (path.indexOf('/') === -1 ? path : '') || '';
         var scope = params.get('scope') || 'default';
         return READ_MARKS_PREFIX + q.toLowerCase() + '|' + scope;
     }
@@ -954,6 +963,8 @@ window.DgSearchRender = (function () {
         parkFilterPlusButton();
         if (suttaTableApi) { suttaTableApi.destroy(); suttaTableApi = null; }
         if (wordTableApi) { wordTableApi.destroy(); wordTableApi = null; }
+        // the rebuilt table starts plain: a kept rankedSaved made setRanked() skip hiding Words/Ct on it (Gemini review)
+        rankedSaved = null;
     }
 
     function parkFilterPlusButton() {
@@ -1004,8 +1015,11 @@ window.DgSearchRender = (function () {
             // раскрытое/свёрнутое состояние живёт именно на этих узлах, не на данных. Запоминаем
             // раскрытые sutta_id ДО пересборки (по данным, не по индексу строки — состав/порядок
             // строк между отрисовками может меняться) и раскрываем те же самые после.
+            // a new search opens nothing of the last one and shows the read column by its own marks
+            var newSearch = readMarksKey() !== lastSearchKey;
+            lastSearchKey = readMarksKey();
             var expandedIds = {};
-            suttaTableApi.rows('tr.dtr-expanded').every(function () {
+            if (!newSearch) suttaTableApi.rows('tr.dtr-expanded').every(function () {
                 var d = this.data();
                 if (d && d.sutta_id) expandedIds[d.sutta_id] = true;
             });
@@ -1029,8 +1043,10 @@ window.DgSearchRender = (function () {
             // THAT table's (now hidden) .dt-search — pull it into this one on every render,
             // not only on first init (owner: icon "sometimes doesn't appear").
             attachFilterPlusButton($(container));
+            if (newSearch && window.dgSyncReadColumn) window.dgSyncReadColumn();
             return suttaTableApi;
         }
+        lastSearchKey = readMarksKey();
 
         var $table = $(container);
         var headerTitles = suttaTableHeaderTitles();
@@ -1532,6 +1548,8 @@ window.DgSearchRender = (function () {
         try { fromSub = sessionStorage.getItem('dg-open-read-col') === '1'; sessionStorage.removeItem('dg-open-read-col'); } catch (e) {}
         var sub0 = activeSub();
         sync(loadReadMarks().length > 0 || fromSub || !!(sub0 && (sub0.readIds || []).length));
+        // the same rule for a new search in the reused table (buildDataTable)
+        window.dgSyncReadColumn = function () { var sub = activeSub(); sync(loadReadMarks().length > 0 || !!(sub && (sub.readIds || []).length)); };
 
         $btn.off('click.dgread').on('click.dgread', function () {
             sync(!col.visible());
@@ -1668,7 +1686,9 @@ window.DgSearchRender = (function () {
                 // caret floated in the middle of it, far from the label (owner: "какая-то жуть").
                 // The Word column takes whatever is left, which is the only column that benefits.
                 { targets: [1, 2], className: 'text-nowrap text-end', width: '6.5rem' },
-                { type: 'html', targets: [0, 1, 3] }
+                // Texts/Matches are counts: sorted as numbers (as 'html' 9 came above 82 and 100, Gemini review 2026-12-11)
+                { type: 'num', targets: [1, 2] },
+                { type: 'html', targets: [0, 3] }
             ],
             order: [[1, 'desc'], [0, 'asc']]
         });

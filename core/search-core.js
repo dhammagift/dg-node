@@ -551,8 +551,10 @@ function parseMultiTerm(keyword) {
 
 const PARAGRAPH_START = /<(?:p|h[1-6]|li|blockquote|dt|dd)[\s>]/;
 
-function multiTermRows(multi, exactMatch) {
-    const perTerm = multi.terms.map(t => sqlMatchRows(t, exactMatch));
+// keep: the caller's row filter (languages, variants off), applied BEFORE the words are intersected, or a word found
+// only in a language or variant line the caller then drops still lets the text in ("dukkha & leiden" with langs=en).
+function multiTermRows(multi, exactMatch, keep) {
+    const perTerm = multi.terms.map(t => (keep ? sqlMatchRows(t, exactMatch).filter(keep) : sqlMatchRows(t, exactMatch)));
     let keyOf = r => r.sutta_id;
     if (multi.mode === 'para') {
         // paragraph numbers only for the texts that hold every word
@@ -603,9 +605,9 @@ function sqlKeywordRows(keyword) {
     return rows;
 }
 
-function sqlMatchRows(keyword, exactMatch) {
+function sqlMatchRows(keyword, exactMatch, keep) {
     const multi = parseMultiTerm(keyword);
-    if (multi) return multiTermRows(multi, exactMatch);
+    if (multi) return multiTermRows(multi, exactMatch, keep);
     const rows = sqlKeywordRows(keyword);
     if (!exactMatch) return rows;
     if (lastExactRows.keyword === keyword) return lastExactRows.rows;
@@ -779,7 +781,8 @@ function matchesScope(suttaMeta, suttaId, allowedPrefixes) {
     return allowedPrefixes.some(prefix => {
         if (suttaMeta.category === prefix) return true;
         if (suttaId === prefix) return true;
-        if (suttaId.startsWith(prefix)) return /[0-9.-]/.test(suttaId.charAt(prefix.length));
+        // a prefix ending in a digit ("sn1", "mn1") must not take sn10-sn19 / mn100: only "." or "-" may follow it
+        if (suttaId.startsWith(prefix)) return (/\d$/.test(prefix) ? /[.-]/ : /[0-9.-]/).test(suttaId.charAt(prefix.length));
         return false;
     });
 }
@@ -842,7 +845,8 @@ async function buildMatchSkeleton(keyword, searchScope, exactMatch, targetLangs,
     let anyMatch = false;
     const noVariants = wantsNoVariants(searchScope);
 
-    for (const row of sqlMatchRows(keyword, exactMatch)) {
+    const keepRow = row => !(noVariants && row.kind === 'variant') && !(row.kind === 'translation' && wantedLangs && !wantedLangs.has(row.lang));
+    for (const row of sqlMatchRows(keyword, exactMatch, keepRow)) {
         if (noVariants && row.kind === 'variant') continue;
         const suttaMeta = skeletonDB[row.sutta_id];
         if (!suttaMeta) continue;
@@ -1015,12 +1019,31 @@ function unicodeWordBoundary(pattern) {
 // reader as the phased answer fills in. A regex keyword is matched against the raw text exactly
 // as grep -E was; anything else is matched against folded text, so a query typed without
 // diacritics still finds the real form.
+// "a" -> "[aàáâãäåāăą…]": every Latin/Cyrillic letter foldChar turns into ch, for matching folded input against raw text.
+let foldVariants = null;
+function foldVariantsClass(ch) {
+    if (!foldVariants) {
+        foldVariants = new Map();
+        for (const [from, to] of [[0xC0, 0x24F], [0x1E00, 0x1EFF], [0x401, 0x401], [0x451, 0x451]]) {
+            for (let c = from; c <= to; c++) {
+                const raw = String.fromCharCode(c), f = foldChar(raw);
+                if (f !== raw.toLowerCase() && f.length === 1) foldVariants.set(f, (foldVariants.get(f) || '') + raw);
+            }
+        }
+    }
+    const v = foldVariants.get(ch);
+    return v ? `[${escapeRegExp(ch)}${v}]` : escapeRegExp(ch);
+}
+
 function keywordMatchers(keyword) {
     const multi = parseMultiTerm(keyword);
     const parts = multi ? multi.terms : [keyword];
     const isRegexQuery = parts.some(t => REGEX_METACHARS.test(t));
-    const pattern = parts.map(t => (REGEX_METACHARS.test(t) ? unicodeWordBoundary(t) : punctTolerantPattern(foldText(t)))).join('|');
-    const wordPattern = parts.map(t => (REGEX_METACHARS.test(t) ? lazyQuantifiers(unicodeWordBoundary(t)) : punctTolerantPattern(foldText(t)))).join('|');
+    // A plain word beside a regex one ("nibbana & dukkh.*") is matched against the raw text with it, so each of its
+    // letters takes every accented form that folds to it: "nibbana" still finds "nibbāna", as it does on its own.
+    const plain = t => (isRegexQuery ? [...foldText(t)].map(foldVariantsClass).join(PUNCT_GAP) : punctTolerantPattern(foldText(t)));
+    const pattern = parts.map(t => (REGEX_METACHARS.test(t) ? unicodeWordBoundary(t) : plain(t))).join('|');
+    const wordPattern = parts.map(t => (REGEX_METACHARS.test(t) ? lazyQuantifiers(unicodeWordBoundary(t)) : plain(t))).join('|');
     return {
         prepare: isRegexQuery ? (text => text) : foldText,
         matchRegex: new RegExp(pattern, 'gi'),
@@ -1154,7 +1177,7 @@ function suttaTitleIndex() {
         const prev = titleSeg.get(row.sutta_id);
         if (!prev || row.ord > prev.ord) titleSeg.set(row.sutta_id, row);
     }
-    // by segment id, as enrichSuttaBatch reads them: a few suttas share segment ids with another (dn84's are "dn16:…")
+    // by segment id, as enrichSuttaBatch reads them
     const bySegment = new Map();
     for (const row of sqlRowsIn('segment_id, lang, translator, txt', 'texts', 'segment_id',
         [...new Set([...titleSeg.values()].map(r => r.segment_id))], "AND kind = 'translation'")) {
@@ -1309,12 +1332,11 @@ async function enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, s
         const title = titleIdBySutta.get(suttaId);
         if (title) windowIds.add(title.segment_id);
     }
-    // Keyword rows for the counting below, keyed by SEGMENT id — the same key the result window
-    // uses. Not by sutta: a few suttas share segment ids with another (dn84's segments are all
-    // "dn16:…"), so grouping per sutta would count a different set of rows than the window holds.
+    // Keyword rows for the counting below, keyed by SEGMENT id — the same key the result window uses.
     const keywordRowsBySegment = new Map();
     for (const row of sqlKeywordRows(keyword)) {
         if (row.kind === 'translation' && wantedLangs && !wantedLangs.has(row.lang)) continue;
+        if (noVariants && row.kind === 'variant') continue; // variants off: the hidden lines count no matches, give no words
         let list = keywordRowsBySegment.get(row.segment_id);
         if (!list) keywordRowsBySegment.set(row.segment_id, list = []);
         list.push(row);
@@ -1429,8 +1451,11 @@ async function buildSearchResponse(keyword, searchScope, exactMatch, targetLangs
         return { metadata: { query: keyword, langs: targetLangs, totalFiles: 0, totalMatches: 0, hasVariantMatch: false }, data: {}, variantSegments: [] };
     }
 
+    // the same word report as ?fast=1, from the matched rows before enrichment adds the preferred translator's
+    // non-matching text: buildWordReport read the Pali only (empty for a translation word) and counted a form inside
+    // longer ones ("kacchapa" in "kacchapassa")
+    const wordReport = buildWordReportFast(searchResults, keyword);
     const { globalTotalMatches } = await enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb, la);
-    const wordReport = buildWordReport(searchResults);
     const sortedData = sortSuttaResults(searchResults);
     const variantSegments = wantsNoVariants(searchScope) ? [] : await findVariantSegments(keyword, exactMatch, searchScope);
 
@@ -1647,6 +1672,7 @@ async function enrichResponse(keyword, searchScope, exactMatch, targetLangs, lb,
     const suttaIds = Object.keys(searchResults);
     if (empty || suttaIds.length === 0) return { data: {}, variantSegments: [] };
 
+    const wordReport = buildWordReportFast(searchResults, keyword); // before enrichment: the same as ?fast=1 and the full /search
     await enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb, la);
     const sortedData = sortSuttaResults(searchResults);
     let totalMatches = 0;
@@ -1657,7 +1683,7 @@ async function enrichResponse(keyword, searchScope, exactMatch, targetLangs, lb,
 
     return {
         data: sortedData,
-        wordReport: buildWordReport(searchResults), // not buildWordReportFast — same semantics as the full /search
+        wordReport,
         metadata: {
             query: keyword, scope: searchScope || 'default', resolvedPrefixes: resolveAllowedPrefixes(searchScope),
             langs: targetLangs, lb, la, exactMatch, totalFiles: suttaIds.length, totalMatches,

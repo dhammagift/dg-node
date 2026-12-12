@@ -463,7 +463,13 @@
     }
 
     function ensureSheet() {
-        if (document.getElementById('dg-sheet')) return;
+        var old = document.getElementById('dg-sheet');
+        if (old) {
+            // openAbout()'s wide/bottom-sheet chrome must not stay on the next sheet (Edit tiles lost its title)
+            old.classList.remove('dg-wide', 'dg-about-sheet');
+            document.getElementById('dg-sheet-body').className = 'dg-sheet-body';
+            return;
+        }
         ensureBackdrop();
 
         var sheet = document.createElement('div');
@@ -1092,7 +1098,8 @@
         // scrolling and the sheet visibly drifts on iOS, close button included.
         if (!window.matchMedia('(min-width: 768px)').matches) document.body.classList.add('dg-drawer-open');
         showLater(sheet, backdrop);
-        scrollForMega();
+        // a fixed sheet needs no room below the field: off home the scroll only lost the reader's place in the results
+        if (currentState() === 'home') scrollForMega();
     }
 
     // ======================================================================
@@ -2195,6 +2202,10 @@
         if (!host || host.hidden) return;
         host.hidden = true;
         document.body.classList.remove('dg-ts-open');
+        // the "+ language" screen is a step inside one opening: reopen on the main list, height unlocked
+        tsAddOpen = false;
+        host.classList.remove('dg-ts-adding');
+        host.style.height = '';
     }
     function tsToggle() {
         var host = document.getElementById('dg-ts');
@@ -2263,11 +2274,13 @@
                 if (anchor && window.restoreReadingAnchor) window.restoreReadingAnchor(anchor, true);
             });
         }
-        Promise.resolve(window.dgKeepHeader ? window.dgKeepHeader(done) : done).then(function () {
+        var settle = function () {
             tsBusy = false;
             tsRender();
             if (tsPending) { var again = tsPending; tsPending = null; tsApply(again); }
-        });
+        };
+        // a failed rebuild (offline) must not leave tsBusy set: every later click would only queue
+        Promise.resolve(window.dgKeepHeader ? window.dgKeepHeader(done) : done).then(settle, settle);
     }
 
     function tsPaliOnly() {
@@ -3304,6 +3317,8 @@
        dg-mega-compact (комментарий "toggled by scrollForMega()") — самой функции не было, только
        сейчас дописана. */
     function scrollForMega() {
+        // reader: the field sits in the fixed header, scrolling "to it" only moved the text being read
+        if (currentState() === 'reader') return;
         var margin = 16;
         var input = document.getElementById('paliauto');
         if (!input) return;

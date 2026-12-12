@@ -3,8 +3,11 @@
 
 // ?lang= first: /ru/sn56.11 redirects to /sn56.11?lang=ru, and on that first visit siteLanguage is not
 // stored yet, so the player and other scripts came up in English on the Russian page.
+// ?lang= is the reading language too (th, de...): it names the interface only when it is ru/en, as in dhamma-i18n.js;
+// "not en" read ?lang=th as Russian.
+const dgQueryLang = new URLSearchParams(window.location.search).get('lang');
 window.notEn= /^\/(ru|r|ml|mt)(\/|$)/.test(window.location.pathname)
-    || (new URLSearchParams(window.location.search).get('lang') || localStorage.getItem('siteLanguage') || 'en') !== 'en';
+    || (dgQueryLang === 'ru' || dgQueryLang === 'en' ? dgQueryLang : localStorage.getItem('siteLanguage')) === 'ru';
 
 // Портировано из легаси settings.js — скрипты легаси-репо (openDpr.js и др.) ожидают
 // эту функцию глобально, а этот override её не содержал (скопирован раньше, чем она появилась в легаси).
@@ -142,11 +145,14 @@ window.dg_restackLoaders = function() {
     };
 
     const clickHandler = function(e) {
-        if (typeof dictionaryVisible !== 'undefined' && !dictionaryVisible) return;
-
         const isPaliWord = e.target.closest('.pli-lang, [lang="pi"]');
         const isDictBtn = e.target.closest('.toggle-dict-btn');
         const isMultiSelectBtn = e.target.closest('.toggle-multiselect-btn');
+        // A word click with the dictionary off, or on a link/control, is one paliLookup.js would ignore:
+        // let it through instead of holding it for the download. (dictionaryVisible is declared in
+        // paliLookup.js, so before it loads only localStorage knows.)
+        if (isPaliWord && !isDictBtn && !isMultiSelectBtn && (localStorage.getItem('dictionaryVisible') === 'false'
+            || e.target.closest('a, button, input, textarea, select'))) return;
 
         if (isPaliWord || isDictBtn || isMultiSelectBtn) {
             if (window.isDictScriptLoaded) return; 
@@ -262,6 +268,10 @@ window.addEventListener('suttaRenderedCentral', () => {
 (function() {
     window.isVoiceScriptLoaded = false;
     let isVoiceInitializing = false;
+    // Callbacks asked for while the scripts are still loading: a click on the play button during a
+    // background load (armed by a tap on a word) was dropped and never played.
+    let voiceCallbacks = [];
+    const flushVoiceCallbacks = () => { const cbs = voiceCallbacks; voiceCallbacks = []; cbs.forEach(cb => cb()); };
 
     // force=true — явная просьба пользователя (пункт "Слушать" в контекстном меню цитаты на
     // странице поиска). Исключение ниже отключало озвучку на страницах результатов ЦЕЛИКОМ, в том
@@ -289,6 +299,7 @@ window.addEventListener('suttaRenderedCentral', () => {
             if (callback) callback();
             return;
         }
+        if (callback) voiceCallbacks.push(callback);
         if (isVoiceInitializing) return;
         isVoiceInitializing = true;
 
@@ -323,7 +334,7 @@ window.addEventListener('suttaRenderedCentral', () => {
                     loadingEl.classList.remove('show');
                     setTimeout(() => loadingEl.remove(), 300);
                 }
-                if (callback) callback();
+                flushVoiceCallbacks();
                 return; // Прерываем цепочку, не загружая voice-mem.js
             }
 
@@ -339,7 +350,7 @@ window.addEventListener('suttaRenderedCentral', () => {
                     loadingEl.classList.remove('show');
                     setTimeout(() => loadingEl.remove(), 300);
                 }
-                if (callback) callback();
+                flushVoiceCallbacks();
             };
             
             scriptMem.onerror = () => {
@@ -347,7 +358,7 @@ window.addEventListener('suttaRenderedCentral', () => {
                 window.isVoiceScriptLoaded = true; // Считаем, что ядро всё равно загружено
                 isVoiceInitializing = false;
                 if (loadingEl) loadingEl.remove();
-                if (callback) callback();
+                flushVoiceCallbacks();
             };
             
             document.head.appendChild(scriptMem);
@@ -356,6 +367,7 @@ window.addEventListener('suttaRenderedCentral', () => {
         scriptVoice.onerror = () => {
             console.error("Failed to load voice.js");
             isVoiceInitializing = false;
+            voiceCallbacks = [];
             if (loadingEl) loadingEl.remove();
         };
         
@@ -911,6 +923,9 @@ function revealStickyHeader() {
 document.addEventListener('keydown', function(event) {
     // Проверяем именно символ / (код 191 или Slash)
     if (event.key === '/' || event.code === 'Slash') {
+        // Typing "/" or "?" in a textarea, select or contentEditable stays there (inputs stop it themselves below)
+        const el = event.target;
+        if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
         // Проверяем, активно ли модальное окно через глобальный window (защита от ReferenceError)
         const isModalActive = window.quickModalIsOpen && document.getElementById('quickSearchInput');
 
@@ -940,7 +955,7 @@ document.addEventListener('keydown', function(event) {
 
         // Фокусируемся и перемещаем курсор в конец
         input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
+        if (input.setSelectionRange) input.setSelectionRange(input.value.length, input.value.length); // not on SearchBuilder's <select>
         revealStickyHeader();
     }
 });
@@ -1377,7 +1392,8 @@ if (event.altKey && !event.ctrlKey && !event.metaKey &&
         // странице ридера просто ничего не делал — owner: "alt f тоже [не работает]". Всю суттy,
         // не конкретный сегмент — точечная закладка уже есть отдельно (sm-bookmark, common.js,
         // требует сначала выделить строку).
-        if (window._currentSlug && typeof toggleFavoriteGlobal === 'function') {
+        // _currentSlug outlives the reader (it stays set on results/home), so only while the reader is on screen.
+        if (window._currentSlug && dgReaderIsActive() && typeof toggleFavoriteGlobal === 'function') {
             // Right after Alt+→/← the address and the title already name the next text while _currentSlug is still
             // the old one (sn56.11 was saved as «Tathāgatasutta sn56.12», Sadda 2026-11-17): the address wins, and a
             // title that doesn't name the saved text isn't used.
@@ -1396,7 +1412,9 @@ if (event.altKey && !event.ctrlKey && !event.metaKey &&
 
         // 3. Фолбэк: Страница поиска (если кнопок нет, сохраняем поисковый запрос)
         const urlParams = new URLSearchParams(window.location.search);
-        const q = urlParams.get('q');
+        // SPA results live at a clean path (/dukkha, /ru/dukkha), not ?q=
+        const q = urlParams.get('q') || (document.body.classList.contains('dg-state-results')
+            ? decodeURIComponent(location.pathname.replace(/^\/(ru\/)?/, '')) : null);
 
         if (q && typeof toggleFavoriteGlobal === 'function') {
             const searchData = {
@@ -1481,7 +1499,8 @@ if (event.altKey && event.code === "KeyR") {
     // (search/index.html dgPlayResultLine) — so a search can be listened to from the keyboard alone (owner).
     const firstQuoteLink = document.querySelector('#results-tbody td.none a.fdgLink');
     const playing = window.isVoiceScriptLoaded && typeof ttsState !== 'undefined' && ttsState.speaking;
-    if (firstQuoteLink && !playing && !document.querySelector('.dynamic-tts-btn') && typeof window.dgPlayResultLine === 'function') {
+    // #results-tbody stays in the DOM (hidden) after leaving the results: only on the results screen.
+    if (firstQuoteLink && document.body.classList.contains('dg-state-results') && !playing && !document.querySelector('.dynamic-tts-btn') && typeof window.dgPlayResultLine === 'function') {
         const line = firstQuoteLink.closest('[class*="-lang"], .variant');
         if (line) { window.dgPlayResultLine(line, firstQuoteLink); return; }
     }
@@ -1587,7 +1606,8 @@ if (event.altKey && event.code === "KeyJ") {
       url.searchParams.delete('script');
       history.replaceState(history.state, '', url.toString());
     }
-    if (typeof window.buildSutta === 'function' && window.currentReaderSlug) {
+    // currentReaderSlug stays set after leaving the reader: re-render the reader only while it is on screen
+    if (typeof window.buildSutta === 'function' && window.currentReaderSlug && dgReaderIsActive()) {
       window.buildSutta(window.currentReaderSlug);
     } else if (window.DgSearchRender && typeof window.DgSearchRender.redraw === 'function') {
       window.DgSearchRender.redraw();
@@ -1613,7 +1633,8 @@ if (event.altKey && event.code === "KeyJ") {
 
     // Live re-apply instead of reload — same path the quick-settings toggle and the Apply
     // button already use (owner: "должен моментально работать", the reload was the bug).
-    if (typeof window.buildSutta === 'function' && window.currentReaderSlug) {
+    // currentReaderSlug stays set after leaving the reader: re-render the reader only while it is on screen
+    if (typeof window.buildSutta === 'function' && window.currentReaderSlug && dgReaderIsActive()) {
       window.buildSutta(window.currentReaderSlug);
     } else if (window.DgSearchRender && typeof window.DgSearchRender.redraw === 'function') {
       window.DgSearchRender.redraw();
@@ -1775,9 +1796,10 @@ if (resetButton) {
       }
     };
 
-    if (!confirm(messages[language].confirm)) return;
+    const msg = messages[language] || messages.en; // only ru/en here; any other UI language reads English
+    if (!confirm(msg.confirm)) return;
 
-    const notificationText = messages[language].success;
+    const notificationText = msg.success;
 
     if (typeof clearFdgPopupParams === 'function') {
       clearFdgPopupParams();
@@ -2702,7 +2724,13 @@ function loadFirebaseScripts() {
 }
 
 // Делаем функцию глобальной, чтобы ее можно было вызвать при логине
-window.initFirebase = async function() {
+// One run shared by every caller: a second call while the first was loading skipped the wait (firebase
+// already defined, auth not yet) or raced initializeApp. A failed run may be retried.
+let firebaseInitPromise = null;
+window.initFirebase = function() {
+    return firebaseInitPromise || (firebaseInitPromise = initFirebaseOnce());
+};
+async function initFirebaseOnce() {
     try {
         await loadFirebaseScripts();
         if (firebase.apps.length) return;
@@ -2765,8 +2793,8 @@ window.initFirebase = async function() {
             if (typeof renderLoginPageUI === 'function') renderLoginPageUI(user, phraseRaw);
         });
         
-    } catch (error) { console.error("Firebase Init Error:", error); }
-};
+    } catch (error) { firebaseInitPromise = null; console.error("Firebase Init Error:", error); }
+}
 
 // --- ОТЛОЖЕННЫЙ ЗАПУСК FIREBASE ---
 // Инициализируем только если есть активная сессия (Google) или фраза
@@ -3287,9 +3315,12 @@ window.clearCloudHistory = async function() {
     const uid = getUid();
     try {
         const snap = await db.collection("users").doc(uid).collection("history").get();
-        const batch = db.batch();
-        snap.docs.forEach(doc => batch.delete(doc.ref));
-        await batch.commit();
+        // Firestore takes at most 500 writes per batch; history holds up to MAX_HISTORY (8400)
+        for (let i = 0; i < snap.docs.length; i += 500) {
+            const batch = db.batch();
+            snap.docs.slice(i, i + 500).forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+        }
         refreshSyncTimeUI();
     } catch (e) { console.error("Error clearing history:", e); }
 };
@@ -3347,7 +3378,7 @@ async function signInWithPopupOrRedirect(provider, label) {
 }
 
 window.syncLoginGoogle = async function() {
-    if (!window.firebase) await window.initFirebase(); // Подгружаем на лету, если еще нет
+    if (!auth) await window.initFirebase(); // Подгружаем на лету, если еще нет (or wait for a load in progress)
     // A bare `return` here used to be the most silent failure of all: report it (error-report.js).
     if (!auth) { if (window.dgReport) window.dgReport('[dg-login] google: firebase auth not ready'); return; }
     try {
@@ -3362,7 +3393,7 @@ window.syncLoginGoogle = async function() {
 };
 
 window.syncLoginApple = async function() {
-    if (!window.firebase) await window.initFirebase();
+    if (!auth) await window.initFirebase();
     if (!auth) { if (window.dgReport) window.dgReport('[dg-login] apple: firebase auth not ready'); return; }
     try {
         await signInWithPopupOrRedirect(appleProvider, 'apple');
@@ -3482,6 +3513,17 @@ window.syncDeleteData = async function() {
         }
     }
 
+    // Detach listeners first, as syncLogout does: deleting our own session doc fires unsubMySession
+    // -> triggerSelfDestruct (signOut + localStorage.clear), and the history/favorites listeners
+    // would drop every local entry the cloud deletion removes. Local data must stay.
+    if (unsubSettings) unsubSettings();
+    if (unsubFavs) unsubFavs();
+    if (unsubHist) unsubHist();
+    if (unsubProgress) unsubProgress();
+    if (unsubSubs) unsubSubs();
+    if (window.unsubSessionList) window.unsubSessionList();
+    if (unsubMySession) unsubMySession();
+
     if (uid && currentDb) {
         try {
             // Меняем текст кнопки, так как физическое удаление может занять 1-2 секунды
@@ -3597,13 +3639,18 @@ window.initSettingsObserver = function() {
     if (isObserverInitialized) return;
     isObserverInitialized = true;
 
-    const originalSetItem = localStorage.setItem;
-    const originalRemoveItem = localStorage.removeItem;
-    const originalClear = localStorage.clear;
+    // Wrap Storage.prototype, not localStorage's own props: an own prop shadowed megareader.js's later
+    // prototype wrappers (viewMode -> viewModeMulti, shared-view overrides) in Chromium, and in
+    // Firefox the assignment just stored a "setItem" key, so the observer never ran.
+    const S = Storage.prototype;
+    const originalSetItem = S.setItem;
+    const originalRemoveItem = S.removeItem;
+    const originalClear = S.clear;
     
     const ignoreList = DG_SYNC_IGNORE;
 
-    localStorage.setItem = function(key, value) {
+    S.setItem = function(key, value) {
+        if (this !== localStorage) return originalSetItem.apply(this, arguments);
         // Если данные пришли из облака (стоит флаг), просто пишем и снимаем флаг
         if (window.dg_ignoreNextStorageEvent) {
             originalSetItem.apply(this, arguments);
@@ -3627,7 +3674,8 @@ window.initSettingsObserver = function() {
         originalSetItem.apply(this, arguments);
     };
 
-    localStorage.removeItem = function(key) {
+    S.removeItem = function(key) {
+        if (this !== localStorage) return originalRemoveItem.apply(this, arguments);
         const isImportant = !ignoreList.some(prefix => key.startsWith(prefix));
         if (isImportant && localStorage.getItem(key) !== null) {
             window.dg_settingsChanged = true;
@@ -3637,7 +3685,8 @@ window.initSettingsObserver = function() {
         originalRemoveItem.apply(this, arguments);
     };
 
-    localStorage.clear = function() {
+    S.clear = function() {
+        if (this !== localStorage) return originalClear.apply(this, arguments);
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
             const isImportant = !ignoreList.some(prefix => key.startsWith(prefix));
