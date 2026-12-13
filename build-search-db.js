@@ -18,7 +18,7 @@ const { foldWords, wordDiff } = require('./core/edition-diff.js');
 // ничего не делает — читает свои json-конфиги и ждёт init(), которого здесь не будет.
 const { DEFAULT_SCOPE_PREFIXES, matchesScope, stripSearchPunctuation } = require('./core/search-core.js');
 
-// DG_DATA_ROOT / DG_TEXTINFO / DG_LEGACY_WORDS: set by .github/workflows/build-db.yml, where the
+// DG_DATA_ROOT / DG_LEGACY_WORDS: set by .github/workflows/build-db.yml, where the
 // corpus is checked out next to the repo instead of symlinked into siteroot/ as on the server.
 const DATA_ROOT = process.env.DG_DATA_ROOT || path.join(__dirname, 'siteroot', 'data');
 const SC_BILARA = path.join(DATA_ROOT, 'suttacentral.net', 'sc-data', 'sc_bilara_data');
@@ -37,23 +37,11 @@ const UNINDEXED_TRANSLATORS = new Set(['ai']);
 
 const OUT_PATH = path.join(__dirname, 'dg.db');
 
-// `mr` is the one piece of sutta metadata that is not in the corpus — it comes from the legacy
-// site's textinfo.json. It is NOT a relevance rank, whatever earlier comments said: the source
-// field is `mtph`, the NUMBER OF METAPHORS in the text. It is only a display-order key for the
-// search table (see sortSuttaResults), not a measure of relevance to a query.
-//
-// Coverage is thin: textinfo.json holds 4932 entries and `mtph` is filled for ~665 suttas, so
-// mr = 0 for 6940 of the 7605 suttas in dg.db (91%) — those always sort after anything with a
-// count. That is harmless while the reader sees the whole table, and misleading as soon as the
-// list is truncated (see the MCP `search` cap).
-//
-// Everything else below is derived from the corpus itself, so this build does not depend on
-// dg_db_light.json / dblight.js at all.
-const TEXTINFO_PATH = process.env.DG_TEXTINFO || (fs.existsSync('/data/data/com.termux/files/usr')
-    ? '/data/data/com.termux/files/usr/share/apache2/default-site/htdocs/assets/js/textinfo.json'
-    : (process.platform === 'win32'
-        ? 'C:/soft/dg/assets/js/textinfo.json'
-        : '/var/www/html/assets/js/textinfo.json'));
+// `mr` is the NUMBER OF EXPLICIT SIMILES in the text (seyyathāpi, adhivacana, ūpama/opama/opamma,
+// saṅkhaṁ gacchati … evameva) — the one piece of sutta metadata not derived here. The texts are static, so it was
+// counted once by the legacy site's scripts/finddhamma.sh and kept in configs/metaphor-count.tsv (texts with
+// none are left out). Only a display-order key for the search table (see sortSuttaResults), not relevance.
+const METAPHOR_COUNT_PATH = path.join(__dirname, 'configs', 'metaphor-count.tsv');
 
 // Files that are not sutta texts (UI strings, blurbs, subject indexes, study guides), plus one
 // real duplicate. Same list dblight.js keeps for the Express server's skeleton — duplicated
@@ -233,20 +221,17 @@ function suttaIdFromFile(name) {
 // is deliberately independent of dblight.js and the Express server's skeleton. The heuristics
 // below are copied from dblight.js, not shared with it (same rule already applied to
 // parseTranslationFilename above).
-function loadTextInfo() {
-    try {
-        const raw = fs.readFileSync(TEXTINFO_PATH, 'utf8')
-            .replace(/^(var|let|const)\s+\w+\s*=\s*/, '')
-            .replace(/;\s*$/, '');
-        return JSON.parse(raw);
-    } catch (e) {
-        console.warn(`textinfo.json unreadable (${e.message}) — every mr will be 0`);
-        return {};
+function loadMetaphorCounts() {
+    const counts = new Map();
+    for (const line of fs.readFileSync(METAPHOR_COUNT_PATH, 'utf8').split('\n')) {
+        const [id, n] = line.split('\t');
+        if (id && !id.startsWith('#') && n) counts.set(id, parseInt(n, 10) || 0);
     }
+    return counts;
 }
 
 function collectSuttaMeta() {
-    const textInfo = loadTextInfo();
+    const metaphorCounts = loadMetaphorCounts();
     const byId = new Map();
 
     walkJson(path.join(SC_BILARA, 'root'), (file, name) => {
@@ -257,7 +242,7 @@ function collectSuttaMeta() {
                 category: 'other',
                 dir_path: path.relative(path.join(SC_BILARA, 'root'), path.dirname(file)).replace(/\\/g, '/'),
                 title: '',
-                mr: parseInt(textInfo[suttaId] && textInfo[suttaId].mtph, 10) || 0,
+                mr: metaphorCounts.get(suttaId) || 0,
             });
         }
         const meta = byId.get(suttaId);

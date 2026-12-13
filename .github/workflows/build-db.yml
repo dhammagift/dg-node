@@ -8,7 +8,7 @@ name: Build search database
 #
 # Inputs are three public repos, only the parts the build reads: SuttaCentral's sc_bilara_data, the
 # project's own translations (offline-data/dhammagift, its ru/en folders are symlinks inside that
-# repo) and two files of the legacy site (textinfo.js for `mr`, sutta_words.txt's curated blocks).
+# repo) and one file of the legacy site (sutta_words.txt's curated blocks).
 
 on:
   workflow_dispatch:
@@ -61,13 +61,12 @@ jobs:
           filter: blob:none
           fetch-depth: 1
 
-      - name: Legacy site files (textinfo, sutta_words)
+      - name: Legacy site file (sutta_words)
         uses: actions/checkout@v5
         with:
           repository: dhammagift/dg
           path: _src/dg
           sparse-checkout: |
-            assets/js/textinfo.js
             assets/texts/sutta_words.txt
           sparse-checkout-cone-mode: false
           filter: blob:none
@@ -94,7 +93,6 @@ jobs:
       - name: Build dg.db
         env:
           DG_DATA_ROOT: ${{ github.workspace }}/_data
-          DG_TEXTINFO: ${{ github.workspace }}/_src/dg/assets/js/textinfo.js
           DG_LEGACY_WORDS: ${{ github.workspace }}/_src/dg/assets/texts/sutta_words.txt
         run: node build-search-db.js
 
