@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-13",
   "source": {
     "sheetId": "1s7n7ogJhdtSIweVO9aad63_k7lWrZgyPRUFg34AobMg",
     "gid": "0",
@@ -13,6 +13,19 @@
       "pali": "abhijjhā",
       "ru": "алчность",
       "en": "covetousness",
+      "metaphors": [
+        {
+          "kind": "no formula",
+          "text": "kaṭuviya (abhijjhā kho, bhikkhu, kaṭuviyaṁ)",
+          "refs": [
+            "an3.128:5.1"
+          ],
+          "forms": [
+            "kaṭuviya",
+            "kaṭuviyaṁ"
+          ]
+        }
+      ],
       "forms": [
         "abhijjha",
         "abhijjhaṁ",
@@ -1208,6 +1221,23 @@
             "papaṭikāpi",
             "papaṭikāya"
           ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "purisaparasso javasampanno (pañcannaṁ orambhāgiyānaṁ saṁyojanānaṁ parikkhayā opapātiko hoti)",
+          "refs": [
+            "an3.141:4.2",
+            "an3.141:4.3"
+          ],
+          "forms": [
+            "javasampanna",
+            "javasampanno",
+            "purisaparassa",
+            "purisaparasse",
+            "purisaparasso",
+            "purisaparassā",
+            "purisaparassāti"
+          ]
         }
       ],
       "forms": [
@@ -1517,6 +1547,41 @@
           "pli-tv-bu-vb-pj1:5.7.17"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "yodhājīvo dūre pātī (sabbaṁ rūpaṁ: ‘netaṁ mama, nesohamasmi, na meso attā’ti)",
+          "refs": [
+            "an3.133:1.1",
+            "an3.133:2.2"
+          ],
+          "forms": [
+            "dūra",
+            "dūrampi",
+            "dūrato",
+            "dūratopi",
+            "dūratova",
+            "dūraṁ",
+            "dūre",
+            "dūreti",
+            "dūrā",
+            "pāti",
+            "pātito",
+            "pātiyā",
+            "pātiyāpi",
+            "pātī",
+            "pātīti",
+            "yodhājīva",
+            "yodhājīvañca",
+            "yodhājīvaṁ",
+            "yodhājīvehi",
+            "yodhājīvo",
+            "yodhājīvopi",
+            "yodhājīvā",
+            "yodhājīvānaṁ"
+          ]
+        }
+      ],
       "forms": [
         "anatta",
         "anattani",
@@ -2897,7 +2962,41 @@
         "patterns": [
           "sn38.2:1.2"
         ]
-      }
+      },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "bhadro purisājānīyo javasampanno (āsavānaṁ khayā anāsavaṁ cetovimuttiṁ paññāvimuttiṁ diṭṭheva dhamme sayaṁ abhiññā sacchikatvā upasampajja viharati)",
+          "refs": [
+            "an3.142:4.3",
+            "an3.142:4.4"
+          ],
+          "forms": [
+            "bhadra",
+            "bhadrassa",
+            "bhadraṁ",
+            "bhadraṁva",
+            "bhadre",
+            "bhadrehi",
+            "bhadrena",
+            "bhadrenapi",
+            "bhadro",
+            "bhadropi",
+            "bhadrā",
+            "bhadrāni",
+            "bhadrāti",
+            "javasampanna",
+            "javasampanno",
+            "purisājānīya",
+            "purisājānīyassa",
+            "purisājānīyaṁ",
+            "purisājānīye",
+            "purisājānīyo",
+            "purisājānīyā",
+            "purisājānīyāti"
+          ]
+        }
+      ]
     },
     {
       "id": "arakkhasampada",
@@ -3152,6 +3251,79 @@
           "an3.61:14.1"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "rañño bhadro assājānīyo javasampanno (‘idaṁ dukkhan’ti yathābhūtaṁ pajānāti)",
+          "refs": [
+            "an3.96:1.1",
+            "an3.96:4.2"
+          ],
+          "forms": [
+            "assājānīya",
+            "assājānīyassa",
+            "assājānīyaṁ",
+            "assājānīye",
+            "assājānīyo",
+            "assājānīyā",
+            "bhadra",
+            "bhadrassa",
+            "bhadraṁ",
+            "bhadraṁva",
+            "bhadre",
+            "bhadrehi",
+            "bhadrena",
+            "bhadrenapi",
+            "bhadro",
+            "bhadropi",
+            "bhadrā",
+            "bhadrāni",
+            "bhadrāti",
+            "javasampanna",
+            "javasampanno",
+            "rañño",
+            "raññopi",
+            "raññoti",
+            "raññova"
+          ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "yodhājīvo akkhaṇavedhī",
+          "refs": [
+            "an3.133:1.1",
+            "an3.133:3.2"
+          ],
+          "forms": [
+            "akkhaṇavedhī",
+            "yodhājīva",
+            "yodhājīvañca",
+            "yodhājīvaṁ",
+            "yodhājīvehi",
+            "yodhājīvo",
+            "yodhājīvopi",
+            "yodhājīvā",
+            "yodhājīvānaṁ"
+          ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "purisakhaḷuṅko javasampanno (idamassa javasmiṁ vadāmi)",
+          "refs": [
+            "an3.140:4.2",
+            "an3.140:4.3"
+          ],
+          "forms": [
+            "javasampanna",
+            "javasampanno",
+            "purisakhaḷuṅka",
+            "purisakhaḷuṅke",
+            "purisakhaḷuṅko",
+            "purisakhaḷuṅkā",
+            "purisakhaḷuṅkāti"
+          ]
+        }
+      ],
       "forms": [
         "ariyasaccanti",
         "ariyasaccassa",
@@ -3513,7 +3685,81 @@
           "an3.25:1.2",
           "an3.25:1.4"
         ]
-      }
+      },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "duṭṭhāruko kaṭṭhena vā kaṭhalāya vā ghaṭṭito bhiyyoso mattāya āsavaṁ deti",
+          "refs": [
+            "an3.25:1.7",
+            "an3.25:1.8"
+          ],
+          "forms": [
+            "dehi",
+            "dehīti",
+            "dema",
+            "demi",
+            "demāti",
+            "denti",
+            "dentu",
+            "dentuyeva",
+            "dentīti",
+            "desi",
+            "desīti",
+            "detha",
+            "detho",
+            "dethāti",
+            "deti",
+            "detu",
+            "detīti",
+            "deyyaṁ",
+            "dissanteva",
+            "dissanti",
+            "dissantīti",
+            "dissasi",
+            "dissati",
+            "dissatīti",
+            "duṭṭhāruka",
+            "duṭṭhāruko",
+            "ghaṭṭita",
+            "ghaṭṭitaṁ",
+            "ghaṭṭito",
+            "ghaṭṭitā",
+            "kaṭhalaṁ",
+            "kaṭhalā",
+            "kaṭhalāya",
+            "kaṭṭha",
+            "kaṭṭhañca",
+            "kaṭṭhaṁ",
+            "kaṭṭhe",
+            "kaṭṭhena",
+            "kaṭṭho",
+            "kaṭṭhā",
+            "kaṭṭhāna",
+            "kaṭṭhānaṁ",
+            "kaṭṭhāni",
+            "kaṭṭhānipi",
+            "kaṭṭhānīti",
+            "mattāya",
+            "mattāyāti",
+            "āsava",
+            "āsavañca",
+            "āsavaṁ",
+            "āsave",
+            "āsavehi",
+            "āsavena",
+            "āsavesu",
+            "āsavo",
+            "āsavoti",
+            "āsavā",
+            "āsavānañca",
+            "āsavānañhi",
+            "āsavānaṁ",
+            "āsavāni",
+            "āsavāti"
+          ]
+        }
+      ]
     },
     {
       "id": "aruparaga",
@@ -4808,7 +5054,59 @@
           "an3.30:1.2",
           "an3.30:1.4"
         ]
-      }
+      },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "kumbho nikujjo tatra udakaṁ āsittaṁ vivaṭṭati, no saṇṭhāti",
+          "refs": [
+            "an3.30:1.9",
+            "an3.30:1.10"
+          ],
+          "forms": [
+            "kumbha",
+            "kumbhaṁ",
+            "kumbhena",
+            "kumbho",
+            "kumbhoti",
+            "kumbhā",
+            "nikujja",
+            "nikujjo",
+            "saṇṭhahi",
+            "saṇṭhahīti",
+            "saṇṭhanti",
+            "saṇṭhāsi",
+            "saṇṭhāti",
+            "saṇṭhātīti",
+            "udaka",
+            "udakamhi",
+            "udakamiva",
+            "udakampi",
+            "udakanti",
+            "udakasmiṁ",
+            "udakassa",
+            "udakato",
+            "udakañca",
+            "udakañhi",
+            "udakaṁ",
+            "udakaṁva",
+            "udake",
+            "udakena",
+            "udakepi",
+            "udakesu",
+            "udako",
+            "udakā",
+            "udakāni",
+            "vivaṭṭa",
+            "vivaṭṭampi",
+            "vivaṭṭanti",
+            "vivaṭṭati",
+            "vivaṭṭissati",
+            "āsitta",
+            "āsittaṁ"
+          ]
+        }
+      ]
     },
     {
       "id": "avarana",
@@ -4973,6 +5271,50 @@
             "kūṭāgārā",
             "kūṭāgārāni",
             "kūṭāgārānipi"
+          ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "yodhājīvo mahato kāyassa padāletā (mahantaṁ avijjākkhandhaṁ padāleti)",
+          "refs": [
+            "an3.133:1.1",
+            "an3.133:4.2"
+          ],
+          "forms": [
+            "kāya",
+            "kāyamhi",
+            "kāyamhā",
+            "kāyampi",
+            "kāyasmimpi",
+            "kāyasmiṁ",
+            "kāyasmā",
+            "kāyassa",
+            "kāyassāti",
+            "kāyato",
+            "kāyañca",
+            "kāyaṁ",
+            "kāye",
+            "kāyena",
+            "kāyenapi",
+            "kāyenāti",
+            "kāyepi",
+            "kāyesu",
+            "kāyo",
+            "kāyopi",
+            "kāyoti",
+            "kāyā",
+            "kāyānaṁ",
+            "mahato",
+            "padāletar",
+            "padāletā",
+            "yodhājīva",
+            "yodhājīvañca",
+            "yodhājīvaṁ",
+            "yodhājīvehi",
+            "yodhājīvo",
+            "yodhājīvopi",
+            "yodhājīvā",
+            "yodhājīvānaṁ"
           ]
         }
       ],
@@ -5631,6 +5973,71 @@
           "sn12.19:3.1"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "naḷāgārā vā tiṇāgārā vā aggi mutto kūṭāgārānipi ḍahati (bhayāni bālato uppajjanti, no paṇḍitato)",
+          "refs": [
+            "an3.1:2.4",
+            "an3.1:2.5"
+          ],
+          "forms": [
+            "agge",
+            "aggi",
+            "aggimhi",
+            "aggimpi",
+            "aggino",
+            "agginā",
+            "aggisminti",
+            "aggismiṁ",
+            "aggissa",
+            "aggito",
+            "aggiṁ",
+            "aggiṁva",
+            "aggī",
+            "aggīnaṁ",
+            "aggīpi",
+            "aggīti",
+            "aggīva",
+            "kūṭāgāra",
+            "kūṭāgārassa",
+            "kūṭāgāraṁ",
+            "kūṭāgāre",
+            "kūṭāgāresu",
+            "kūṭāgāresupi",
+            "kūṭāgārā",
+            "kūṭāgārāni",
+            "kūṭāgārānipi",
+            "mutta",
+            "muttanti",
+            "muttassa",
+            "muttañca",
+            "muttaṁ",
+            "mutte",
+            "muttehi",
+            "muttena",
+            "mutto",
+            "muttova",
+            "muttā",
+            "muttāni",
+            "naḷāgāra",
+            "naḷāgāraṁ",
+            "naḷāgāraṁva",
+            "naḷāgārā",
+            "tiṇāgāra",
+            "tiṇāgāraṁ",
+            "tiṇāgārā",
+            "ḍahantaṁ",
+            "ḍahanti",
+            "ḍahati",
+            "ḍahe",
+            "ḍaheyya",
+            "ḍahissasi",
+            "ḍahāmi",
+            "ḍahāmīti"
+          ]
+        }
+      ],
       "forms": [
         "bāla",
         "bālampi",
@@ -6840,6 +7247,23 @@
           "sn46.51:2.1"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "no formula",
+          "text": "āmagandha (byāpādo āmagandho)",
+          "refs": [
+            "an3.128:5.2"
+          ],
+          "forms": [
+            "āmagandha",
+            "āmagandhaṁ",
+            "āmagandhe",
+            "āmagandhena",
+            "āmagandho",
+            "āmagandhā"
+          ]
+        }
+      ],
       "forms": [
         "byāpāda",
         "byāpādassa",
@@ -7599,6 +8023,155 @@
           "pli-tv-bu-vb-pj3:3.8"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "kūṭāgāre ducchanne / succhanne kūṭampi arakkhitaṁ / rakkhitaṁ hoti (citte arakkhite / rakkhite)",
+          "refs": [
+            "an3.109:2.1",
+            "an3.109:3.1",
+            "an3.109:5.1",
+            "an3.109:6.1"
+          ],
+          "forms": [
+            "arakkhita",
+            "arakkhitaṁ",
+            "arakkhite",
+            "arakkhitena",
+            "arakkhiteneva",
+            "arakkhito",
+            "arakkhitā",
+            "arakkhitāni",
+            "arakkhitāya",
+            "ducchanna",
+            "ducchannaṁ",
+            "ducchanne",
+            "hohi",
+            "hohīti",
+            "homa",
+            "homi",
+            "homāti",
+            "homīti",
+            "honti",
+            "hontiyeva",
+            "hontu",
+            "hontīti",
+            "hontūti",
+            "hosi",
+            "hoteva",
+            "hotha",
+            "hothāti",
+            "hoti",
+            "hotiyeva",
+            "hotu",
+            "hotīti",
+            "hotūti",
+            "kūṭa",
+            "kūṭampi",
+            "kūṭañca",
+            "kūṭaṁ",
+            "kūṭaṁva",
+            "kūṭena",
+            "kūṭeneva",
+            "kūṭo",
+            "kūṭā",
+            "kūṭāgāra",
+            "kūṭāgārassa",
+            "kūṭāgāraṁ",
+            "kūṭāgāre",
+            "kūṭāgāresu",
+            "kūṭāgāresupi",
+            "kūṭāgārā",
+            "kūṭāgārāni",
+            "kūṭāgārānipi",
+            "kūṭāni",
+            "kūṭāti",
+            "rakkhita",
+            "rakkhitaṁ",
+            "rakkhite",
+            "rakkhitena",
+            "rakkhiteneva",
+            "rakkhito",
+            "rakkhitopi",
+            "rakkhitoti",
+            "rakkhitā",
+            "rakkhitāni",
+            "rakkhitāya",
+            "succhanna",
+            "succhannaṁ",
+            "succhanne"
+          ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "kūṭāgāre ducchanne / succhanne kūṭampi byāpannaṁ / abyāpannaṁ hoti (citte byāpanne / abyāpanne)",
+          "refs": [
+            "an3.110:1.4",
+            "an3.110:1.5",
+            "an3.110:2.3",
+            "an3.110:2.4"
+          ],
+          "forms": [
+            "abyāpanna",
+            "abyāpannaṁ",
+            "abyāpanne",
+            "abyāpannena",
+            "abyāpanno",
+            "abyāpannā",
+            "byāpanna",
+            "byāpannaṁ",
+            "byāpanne",
+            "byāpanno",
+            "byāpannā",
+            "ducchanna",
+            "ducchannaṁ",
+            "ducchanne",
+            "hohi",
+            "hohīti",
+            "homa",
+            "homi",
+            "homāti",
+            "homīti",
+            "honti",
+            "hontiyeva",
+            "hontu",
+            "hontīti",
+            "hontūti",
+            "hosi",
+            "hoteva",
+            "hotha",
+            "hothāti",
+            "hoti",
+            "hotiyeva",
+            "hotu",
+            "hotīti",
+            "hotūti",
+            "kūṭa",
+            "kūṭampi",
+            "kūṭañca",
+            "kūṭaṁ",
+            "kūṭaṁva",
+            "kūṭena",
+            "kūṭeneva",
+            "kūṭo",
+            "kūṭā",
+            "kūṭāgāra",
+            "kūṭāgārassa",
+            "kūṭāgāraṁ",
+            "kūṭāgāre",
+            "kūṭāgāresu",
+            "kūṭāgāresupi",
+            "kūṭāgārā",
+            "kūṭāgārāni",
+            "kūṭāgārānipi",
+            "kūṭāni",
+            "kūṭāti",
+            "succhanna",
+            "succhannaṁ",
+            "succhanne"
+          ]
+        }
+      ],
       "forms": [
         "citta",
         "cittameva",
@@ -11033,6 +11606,80 @@
             "pācīnapoṇo",
             "pācīnapoṇā"
           ]
+        },
+        {
+          "kind": "no formula",
+          "text": "dibbaṁ uccāsayanamahāsayanaṁ / dibbo caṅkamo / dibbaṁ ṭhānaṁ / dibbaṁ āsanaṁ (jhāna)",
+          "refs": [
+            "an3.63:6.1",
+            "an3.63:6.9",
+            "an3.63:6.10",
+            "an3.63:6.11",
+            "an3.63:6.13"
+          ],
+          "forms": [
+            "caṅkama",
+            "caṅkamato",
+            "caṅkamañca",
+            "caṅkamaṁ",
+            "caṅkame",
+            "caṅkamena",
+            "caṅkamo",
+            "caṅkamā",
+            "caṅkamāya",
+            "dibba",
+            "dibbassa",
+            "dibbaṁ",
+            "dibbe",
+            "dibbehi",
+            "dibbena",
+            "dibbenapi",
+            "dibbesu",
+            "dibbi",
+            "dibbiṁsu",
+            "dibbo",
+            "dibbā",
+            "dibbānañca",
+            "dibbānaṁ",
+            "dibbāni",
+            "dibbānipi",
+            "dibbāya",
+            "uccāsayanamahāsayana",
+            "uccāsayanamahāsayanassa",
+            "uccāsayanamahāsayanaṁ",
+            "uccāsayanamahāsayanā",
+            "uccāsayanamahāsayanānaṁ",
+            "uccāsayanamahāsayanāni",
+            "āsana",
+            "āsananti",
+            "āsanasmiṁ",
+            "āsanassa",
+            "āsanaṁ",
+            "āsane",
+            "āsanena",
+            "āsanenapi",
+            "āsanesu",
+            "āsaneti",
+            "āsanā",
+            "āsanāni",
+            "āsanāpi",
+            "ṭhāna",
+            "ṭhānanti",
+            "ṭhānato",
+            "ṭhānañca",
+            "ṭhānañhi",
+            "ṭhānaṁ",
+            "ṭhāne",
+            "ṭhānehi",
+            "ṭhānena",
+            "ṭhānesu",
+            "ṭhānā",
+            "ṭhānāna",
+            "ṭhānānaṁ",
+            "ṭhānāni",
+            "ṭhānānīti",
+            "ṭhānāya"
+          ]
         }
       ],
       "forms": [
@@ -12006,6 +12653,91 @@
             "loṇakapalla",
             "loṇakapallaṁ",
             "loṇakapallena"
+          ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "bījāni akhaṇḍāni apūtīni sukhette nikkhittāni (lobhapakataṁ kammaṁ tattha vipaccati)",
+          "refs": [
+            "an3.34:5.1",
+            "an3.34:5.4"
+          ],
+          "forms": [
+            "akhaṇḍa",
+            "akhaṇḍaṁ",
+            "akhaṇḍehi",
+            "akhaṇḍesu",
+            "akhaṇḍāni",
+            "apūti",
+            "apūtīni",
+            "bīja",
+            "bījañca",
+            "bījañhi",
+            "bījaṁ",
+            "bījaṁva",
+            "bīje",
+            "bījānaṁ",
+            "bījāni",
+            "nikkhitta",
+            "nikkhittanti",
+            "nikkhittaṁ",
+            "nikkhitto",
+            "nikkhittā",
+            "nikkhittānaṁ",
+            "nikkhittāni",
+            "nikkhittānīti",
+            "sukhetta",
+            "sukhettasmiṁ",
+            "sukhettaṁ",
+            "sukhette",
+            "sukhettesu",
+            "sukhetteti"
+          ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "bījāni puriso agginā ḍaheyya (alobhapakataṁ kammaṁ pahīnaṁ hoti)",
+          "refs": [
+            "an3.34:11.2",
+            "an3.34:11.6"
+          ],
+          "forms": [
+            "agginā",
+            "bīja",
+            "bījañca",
+            "bījañhi",
+            "bījaṁ",
+            "bījaṁva",
+            "bīje",
+            "bījānaṁ",
+            "bījāni",
+            "purisa",
+            "purisampi",
+            "purisassa",
+            "purisassapi",
+            "purisassāti",
+            "purisañca",
+            "purisaṁ",
+            "purise",
+            "purisehi",
+            "purisehīti",
+            "purisena",
+            "purisenāti",
+            "purisesu",
+            "puriso",
+            "purisoti",
+            "purisā",
+            "purisānañca",
+            "purisānaṁ",
+            "purisāti",
+            "ḍahantaṁ",
+            "ḍahanti",
+            "ḍahati",
+            "ḍahe",
+            "ḍaheyya",
+            "ḍahissasi",
+            "ḍahāmi",
+            "ḍahāmīti"
           ]
         }
       ],
@@ -14350,6 +15082,50 @@
           "pli-tv-bu-vb-pj4:1.2.22"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "nadīmukhe khippaṁ uḍḍeyya bahūnaṁ macchānaṁ ahitāya (makkhali moghapuriso manussakhippaṁ)",
+          "refs": [
+            "an3.137:3.1",
+            "an3.137:3.2"
+          ],
+          "forms": [
+            "ahitāya",
+            "bahavo",
+            "bahunaṁ",
+            "bahunāpi",
+            "bahū",
+            "bahūhi",
+            "bahūnañca",
+            "bahūnaṁ",
+            "bahūpi",
+            "bahūsu",
+            "khippa",
+            "khippameva",
+            "khippañca",
+            "khippañhi",
+            "khippaññeva",
+            "khippaṁ",
+            "khippaṁva",
+            "khippaṁyeva",
+            "khippā",
+            "khippābhi",
+            "maccha",
+            "macchameva",
+            "macche",
+            "macchepi",
+            "maccheva",
+            "macchā",
+            "macchānaṁ",
+            "macchāva",
+            "nadīmukha",
+            "nadīmukhe",
+            "uḍḍeti",
+            "uḍḍeyya"
+          ]
+        }
+      ],
       "forms": [
         "moghapurisa",
         "moghapurisassa",
@@ -19095,7 +19871,59 @@
         "patterns": [
           "an3.30:3.1"
         ]
-      }
+      },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "kumbho ukkujjo tatra udakaṁ āsittaṁ saṇṭhāti no vivaṭṭati",
+          "refs": [
+            "an3.30:3.6",
+            "an3.30:3.7"
+          ],
+          "forms": [
+            "kumbha",
+            "kumbhaṁ",
+            "kumbhena",
+            "kumbho",
+            "kumbhoti",
+            "kumbhā",
+            "saṇṭhahi",
+            "saṇṭhahīti",
+            "saṇṭhanti",
+            "saṇṭhāsi",
+            "saṇṭhāti",
+            "saṇṭhātīti",
+            "udaka",
+            "udakamhi",
+            "udakamiva",
+            "udakampi",
+            "udakanti",
+            "udakasmiṁ",
+            "udakassa",
+            "udakato",
+            "udakañca",
+            "udakañhi",
+            "udakaṁ",
+            "udakaṁva",
+            "udake",
+            "udakena",
+            "udakepi",
+            "udakesu",
+            "udako",
+            "udakā",
+            "udakāni",
+            "ukkujja",
+            "ukkujjo",
+            "vivaṭṭa",
+            "vivaṭṭampi",
+            "vivaṭṭanti",
+            "vivaṭṭati",
+            "vivaṭṭissati",
+            "āsitta",
+            "āsittaṁ"
+          ]
+        }
+      ]
     },
     {
       "id": "raga",
@@ -20503,6 +21331,76 @@
           "pli-tv-bu-vb-pj4:4.1.7"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "suvaṇṇakāro jātarūpaṁ kālena kālaṁ abhidhamati / udakena paripphoseti / ajjhupekkhati (samādhinimitta / paggahanimitta / upekkhānimitta)",
+          "refs": [
+            "an3.102:2.1",
+            "an3.102:2.5",
+            "an3.102:3.1"
+          ],
+          "forms": [
+            "abhidhamati",
+            "abhidhameyya",
+            "ajjhupekkhasi",
+            "ajjhupekkhasīti",
+            "ajjhupekkhati",
+            "ajjhupekkheyya",
+            "ajjhupekkheyyāma",
+            "ajjhupekkheyyāmāti",
+            "ajjhupekkhissatha",
+            "jātarūpa",
+            "jātarūpassa",
+            "jātarūpassapi",
+            "jātarūpañca",
+            "jātarūpaṁ",
+            "jātarūpena",
+            "jātarūpāni",
+            "kāla",
+            "kālamhi",
+            "kālampi",
+            "kālanti",
+            "kālassa",
+            "kālasseva",
+            "kālañca",
+            "kālaṁ",
+            "kāle",
+            "kālena",
+            "kāleneva",
+            "kālenāti",
+            "kālepi",
+            "kālesu",
+            "kālo",
+            "kāloti",
+            "kālā",
+            "kālāti",
+            "paripphoseti",
+            "paripphoseyya",
+            "suvaṇṇakāra",
+            "suvaṇṇakāro",
+            "udaka",
+            "udakamhi",
+            "udakamiva",
+            "udakampi",
+            "udakanti",
+            "udakasmiṁ",
+            "udakassa",
+            "udakato",
+            "udakañca",
+            "udakañhi",
+            "udakaṁ",
+            "udakaṁva",
+            "udake",
+            "udakena",
+            "udakepi",
+            "udakesu",
+            "udako",
+            "udakā",
+            "udakāni"
+          ]
+        }
+      ],
       "forms": [
         "samādhi",
         "samādhimhi",
@@ -23357,6 +24255,43 @@
             "pādāni",
             "pādāpi"
           ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "rañño bhadro assājānīyo vaṇṇasampanno (bhikkhu sīlavā)",
+          "refs": [
+            "an3.96:1.1",
+            "an3.96:2.2"
+          ],
+          "forms": [
+            "assājānīya",
+            "assājānīyassa",
+            "assājānīyaṁ",
+            "assājānīye",
+            "assājānīyo",
+            "assājānīyā",
+            "bhadra",
+            "bhadrassa",
+            "bhadraṁ",
+            "bhadraṁva",
+            "bhadre",
+            "bhadrehi",
+            "bhadrena",
+            "bhadrenapi",
+            "bhadro",
+            "bhadropi",
+            "bhadrā",
+            "bhadrāni",
+            "bhadrāti",
+            "rañño",
+            "raññopi",
+            "raññoti",
+            "raññova",
+            "vaṇṇasampanna",
+            "vaṇṇasampannaṁ",
+            "vaṇṇasampanno",
+            "vaṇṇasampannā"
+          ]
         }
       ],
       "forms": [
@@ -23565,6 +24500,50 @@
             "sākhāpalāsasampanna",
             "sākhāpalāsasampanno"
           ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "apaṇṇako maṇi uddhaṁ khitto yena yeneva patiṭṭhāti suppatiṭṭhitaṁyeva patiṭṭhāti (sīla-, citta-, diṭṭhisampadāhetu saggaṁ)",
+          "refs": [
+            "an3.118:8.6",
+            "an3.118:8.7"
+          ],
+          "forms": [
+            "apaṇṇaka",
+            "apaṇṇakaṁ",
+            "apaṇṇako",
+            "khitta",
+            "khittaṁ",
+            "khitte",
+            "khitto",
+            "khittoti",
+            "khittā",
+            "khittāni",
+            "khittāti",
+            "maṇi",
+            "maṇinā",
+            "maṇissa",
+            "maṇiṁ",
+            "maṇī",
+            "patiṭṭha",
+            "patiṭṭhissati",
+            "patiṭṭhissāma",
+            "patiṭṭhissāmāti",
+            "patiṭṭhāsi",
+            "patiṭṭhāti",
+            "patiṭṭhātu",
+            "patiṭṭhātīti",
+            "patiṭṭhātūti",
+            "suppatiṭṭhita",
+            "suppatiṭṭhitanti",
+            "suppatiṭṭhitaṁ",
+            "suppatiṭṭhitaṁyeva",
+            "suppatiṭṭhito",
+            "suppatiṭṭhitā",
+            "uddha",
+            "uddhato",
+            "uddhaṁ"
+          ]
         }
       ],
       "forms": [
@@ -23672,6 +24651,50 @@
             "rukkhāni",
             "sākhāpalāsavipanna",
             "sākhāpalāsavipanno"
+          ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "apaṇṇako maṇi uddhaṁ khitto yena yeneva patiṭṭhāti suppatiṭṭhitaṁyeva patiṭṭhāti (sīla-, citta-, diṭṭhivipattihetu apāyaṁ)",
+          "refs": [
+            "an3.118:4.6",
+            "an3.118:4.7"
+          ],
+          "forms": [
+            "apaṇṇaka",
+            "apaṇṇakaṁ",
+            "apaṇṇako",
+            "khitta",
+            "khittaṁ",
+            "khitte",
+            "khitto",
+            "khittoti",
+            "khittā",
+            "khittāni",
+            "khittāti",
+            "maṇi",
+            "maṇinā",
+            "maṇissa",
+            "maṇiṁ",
+            "maṇī",
+            "patiṭṭha",
+            "patiṭṭhissati",
+            "patiṭṭhissāma",
+            "patiṭṭhissāmāti",
+            "patiṭṭhāsi",
+            "patiṭṭhāti",
+            "patiṭṭhātu",
+            "patiṭṭhātīti",
+            "patiṭṭhātūti",
+            "suppatiṭṭhita",
+            "suppatiṭṭhitanti",
+            "suppatiṭṭhitaṁ",
+            "suppatiṭṭhitaṁyeva",
+            "suppatiṭṭhito",
+            "suppatiṭṭhitā",
+            "uddha",
+            "uddhato",
+            "uddhaṁ"
           ]
         }
       ],
@@ -25101,6 +26124,48 @@
             "dhammakāya",
             "dhammakāyo"
           ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "rājā cakkavattī dhammiko dhammarājā (tathāgato dhammiko dhammarājā)",
+          "refs": [
+            "an3.14:1.1",
+            "an3.14:3.1"
+          ],
+          "forms": [
+            "cakkavatti",
+            "cakkavattimhi",
+            "cakkavattino",
+            "cakkavattissa",
+            "cakkavattiṁ",
+            "cakkavattī",
+            "cakkavattīti",
+            "dhammarañño",
+            "dhammarāja",
+            "dhammarājassa",
+            "dhammarājena",
+            "dhammarājā",
+            "dhammarājānaṁ",
+            "dhammika",
+            "dhammikassa",
+            "dhammikañca",
+            "dhammikañhi",
+            "dhammikaṁ",
+            "dhammike",
+            "dhammikehi",
+            "dhammikena",
+            "dhammikesu",
+            "dhammiko",
+            "dhammikoti",
+            "dhammikā",
+            "dhammikānaṁ",
+            "dhammikāni",
+            "dhammikāya",
+            "rājā",
+            "rājāpi",
+            "rājāti",
+            "rājāva"
+          ]
         }
       ],
       "forms": [
@@ -25433,7 +26498,51 @@
         "patterns": [
           "an3.30:2.1"
         ]
-      }
+      },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "purisassa ucchaṅge nānākhajjakāni ākiṇṇāni",
+          "refs": [
+            "an3.30:2.6",
+            "an3.30:2.9"
+          ],
+          "forms": [
+            "nānākhajjaka",
+            "nānākhajjakāni",
+            "purisa",
+            "purisampi",
+            "purisassa",
+            "purisassapi",
+            "purisassāti",
+            "purisañca",
+            "purisaṁ",
+            "purise",
+            "purisehi",
+            "purisehīti",
+            "purisena",
+            "purisenāti",
+            "purisesu",
+            "puriso",
+            "purisoti",
+            "purisā",
+            "purisānañca",
+            "purisānaṁ",
+            "purisāti",
+            "ucchaṅga",
+            "ucchaṅgañca",
+            "ucchaṅgaṁ",
+            "ucchaṅge",
+            "ucchaṅgehi",
+            "ucchaṅgehipi",
+            "ucchaṅgepi",
+            "ākiṇṇa",
+            "ākiṇṇaṁ",
+            "ākiṇṇo",
+            "ākiṇṇāni"
+          ]
+        }
+      ]
     },
     {
       "id": "udakalekhupamo-puggalo",
@@ -25705,6 +26814,62 @@
           "mn7:3.1"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "jātarūpassa oḷārikā / majjhimasahagatā / sukhumasahagatā upakkilesā, paṁsudhovako dhovati sandhovati niddhovati",
+          "refs": [
+            "an3.101:1.1",
+            "an3.101:2.1",
+            "an3.101:2.2",
+            "an3.101:2.3"
+          ],
+          "forms": [
+            "dhova",
+            "dhovante",
+            "dhovanti",
+            "dhovatha",
+            "dhovati",
+            "dhovatu",
+            "dhovatūti",
+            "dhove",
+            "dhoveyya",
+            "dhoveyyanti",
+            "dhoveyyaṁ",
+            "dhoveyyāsi",
+            "dhoveyyāsīti",
+            "dhovissanti",
+            "dhovissāmi",
+            "dhovissāmīti",
+            "dhovāti",
+            "jātarūpa",
+            "jātarūpassa",
+            "jātarūpassapi",
+            "jātarūpañca",
+            "jātarūpaṁ",
+            "jātarūpena",
+            "jātarūpāni",
+            "majjhimasahagata",
+            "majjhimasahagatā",
+            "niddhovati",
+            "oḷārika",
+            "oḷārikampi",
+            "oḷārikassa",
+            "oḷārikassapi",
+            "oḷārikaṁ",
+            "oḷārike",
+            "oḷārikena",
+            "oḷāriko",
+            "oḷārikā",
+            "oḷārikānaṁ",
+            "paṁsudhovaka",
+            "paṁsudhovako",
+            "sandhovati",
+            "sukhumasahagata",
+            "sukhumasahagatā"
+          ]
+        }
+      ],
       "forms": [
         "upakkilesa",
         "upakkilesaṁ",
@@ -25999,6 +27164,47 @@
           "(+5)"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "yāni kānici tantāvutānaṁ vatthānaṁ, kesakambalo tesaṁ paṭikiṭṭho akkhāyati (makkhalivādo)",
+          "refs": [
+            "an3.137:1.1",
+            "an3.137:1.3"
+          ],
+          "forms": [
+            "akkhāya",
+            "akkhāyanti",
+            "akkhāyatha",
+            "akkhāyati",
+            "akkhāyatīti",
+            "akkhāyissanti",
+            "akkhāyissatha",
+            "kesakambala",
+            "kesakambalampi",
+            "kesakambalassa",
+            "kesakambalaṁ",
+            "kesakambalena",
+            "kesakambalo",
+            "paṭikiṭṭha",
+            "paṭikiṭṭho",
+            "tantāvuta",
+            "tantāvutānaṁ",
+            "vattha",
+            "vatthassa",
+            "vatthañca",
+            "vatthaṁ",
+            "vatthe",
+            "vatthebhi",
+            "vatthehi",
+            "vatthena",
+            "vatthā",
+            "vatthānaṁ",
+            "vatthāni",
+            "vatthānipi"
+          ]
+        }
+      ],
       "forms": [
         "vāda",
         "vādamhi",
@@ -26117,7 +27323,44 @@
         "patterns": [
           "an3.25:3.1"
         ]
-      }
+      },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "vajirassa natthi kiñci abhejjaṁ maṇi vā pāsāṇo vā",
+          "refs": [
+            "an3.25:3.3",
+            "an3.25:3.4"
+          ],
+          "forms": [
+            "abhejja",
+            "abhejjaṁ",
+            "abhejjo",
+            "abhejjā",
+            "maṇi",
+            "maṇinā",
+            "maṇissa",
+            "maṇiṁ",
+            "maṇī",
+            "namhi",
+            "nasi",
+            "natthi",
+            "natthīti",
+            "pāsāṇa",
+            "pāsāṇaṁ",
+            "pāsāṇe",
+            "pāsāṇehi",
+            "pāsāṇesu",
+            "pāsāṇo",
+            "vajira",
+            "vajirassa",
+            "vajiraṁ",
+            "vajirena",
+            "vajirā",
+            "vajirāya"
+          ]
+        }
+      ]
     },
     {
       "id": "valahakakayika",
@@ -26758,7 +28001,85 @@
         "patterns": [
           "an3.25:2.1"
         ]
-      }
+      },
+      "metaphors": [
+        {
+          "kind": "seyyathāpi",
+          "text": "cakkhumā puriso rattandhakāratimisāyaṁ vijjantarikāya rūpāni passeyya",
+          "refs": [
+            "an3.25:2.3",
+            "an3.25:2.4"
+          ],
+          "forms": [
+            "cakkhuma",
+            "cakkhumant",
+            "cakkhumantassa",
+            "cakkhumanto",
+            "cakkhumato",
+            "cakkhumatā",
+            "cakkhumatī",
+            "cakkhumā",
+            "cakkhumāti",
+            "passeyya",
+            "passeyyanti",
+            "passeyyaṁ",
+            "passeyyā",
+            "passeyyāti",
+            "purisa",
+            "purisampi",
+            "purisassa",
+            "purisassapi",
+            "purisassāti",
+            "purisañca",
+            "purisaṁ",
+            "purise",
+            "purisehi",
+            "purisehīti",
+            "purisena",
+            "purisenāti",
+            "purisesu",
+            "puriso",
+            "purisoti",
+            "purisā",
+            "purisānañca",
+            "purisānaṁ",
+            "purisāti",
+            "rattandhakāratimisā",
+            "rattandhakāratimisāya",
+            "rattandhakāratimisāyaṁ",
+            "rūpa",
+            "rūpameva",
+            "rūpamhā",
+            "rūpampi",
+            "rūpanti",
+            "rūpasmimpi",
+            "rūpasmiṁ",
+            "rūpasmā",
+            "rūpassa",
+            "rūpato",
+            "rūpañca",
+            "rūpaññeva",
+            "rūpaṁ",
+            "rūpaṁyeva",
+            "rūpe",
+            "rūpehi",
+            "rūpena",
+            "rūpesu",
+            "rūpesupi",
+            "rūpā",
+            "rūpāhi",
+            "rūpāna",
+            "rūpānanti",
+            "rūpānañca",
+            "rūpānaṁ",
+            "rūpānaṁyeva",
+            "rūpāni",
+            "rūpāti",
+            "vijjantarikā",
+            "vijjantarikāya"
+          ]
+        }
+      ]
     },
     {
       "id": "vimamsasamadhi",
@@ -27449,6 +28770,41 @@
             "dhuradhorayha",
             "dhuradhorayhaṁ"
           ]
+        },
+        {
+          "kind": "seyyathāpi",
+          "text": "rañño bhadro assājānīyo balasampanno (bhikkhu āraddhavīriyo)",
+          "refs": [
+            "an3.96:1.1",
+            "an3.96:3.2"
+          ],
+          "forms": [
+            "assājānīya",
+            "assājānīyassa",
+            "assājānīyaṁ",
+            "assājānīye",
+            "assājānīyo",
+            "assājānīyā",
+            "balasampanna",
+            "balasampanno",
+            "bhadra",
+            "bhadrassa",
+            "bhadraṁ",
+            "bhadraṁva",
+            "bhadre",
+            "bhadrehi",
+            "bhadrena",
+            "bhadrenapi",
+            "bhadro",
+            "bhadropi",
+            "bhadrā",
+            "bhadrāni",
+            "bhadrāti",
+            "rañño",
+            "raññopi",
+            "raññoti",
+            "raññova"
+          ]
         }
       ],
       "forms": [
@@ -27608,6 +28964,37 @@
           "an9.41:8.5"
         ]
       },
+      "metaphors": [
+        {
+          "kind": "no formula",
+          "text": "makkhikā (pāpakā akusalā vitakkā makkhikā)",
+          "refs": [
+            "an3.128:5.3"
+          ],
+          "forms": [
+            "makkhika",
+            "makkhikā",
+            "makkhikāhi",
+            "makkhikānaṁ",
+            "makkhikāti"
+          ]
+        },
+        {
+          "kind": "no formula",
+          "text": "makkhikā (makkhikānupatissanti, saṅkappā rāganissitā)",
+          "refs": [
+            "an3.128:6.3",
+            "an3.128:6.4"
+          ],
+          "forms": [
+            "makkhika",
+            "makkhikā",
+            "makkhikāhi",
+            "makkhikānaṁ",
+            "makkhikāti"
+          ]
+        }
+      ],
       "forms": [
         "vitakka",
         "vitakkassa",
