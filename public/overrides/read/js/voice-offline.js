@@ -119,10 +119,21 @@ export async function download(vid, onProgress = () => {}, signal) {
     if (esJs) { s.put(esJs, 'espeak-js'); s.put(o.espeak.tag, 'espeak-tag'); }
     extra.forEach((w, i) => s.put(esFiles[i], w[0]));
   });
+  await syncCommas(o);
   try { await navigator.storage?.persist?.(); } catch (e) {}  // ask the browser not to evict it
   setIds([...new Set([...ids(), vid])]);
   localStorage.setItem(STALE, (localStorage.getItem(STALE) || '').split(',').filter(x => x && x !== vid).join(','));
   stopWorker();
+}
+
+// Pauses by meaning (pali-tts commas/commas4n.json, ~0.5 MB gzipped): the service's own table, kept apart from the
+// rules so a new table reaches devices without a new app; a voice reads without it until it arrives. true: it changed.
+async function syncCommas(o) {
+  if (!o.commas || (await get('commas-tag')) === o.commas.tag) return false;
+  const table = await fetchAny('commas-pi.json').then(r => r.json()).catch(() => null);
+  if (!table) return false;
+  await idb('readwrite', s => { s.put(table, 'commas'); s.put(o.commas.tag, 'commas-tag'); });
+  return true;
 }
 
 export async function remove(vid) {
@@ -153,6 +164,7 @@ export async function refresh() {
     });
     stopWorker();
   }
+  if (await syncCommas(o)) stopWorker();
   // a newer espeak build: its code and the packs on the device come again (~1 MB, ru 9 MB)
   const esTag = await get('espeak-tag');
   if (esTag && esTag !== o.espeak?.tag) {
@@ -185,7 +197,7 @@ async function handle(m) {
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.wasmBinary = m.init.wasm;
       eng = await import(m.init.engine);
-      const pali = eng.makePali(m.init.data);
+      const pali = eng.makePali(m.init.data, m.init.commas || {});
       let tr = null;
       if (m.init.espeak) {  // en/ru: espeak-ng's code and its data files, unpacked from the service's packs
         const files = {};
@@ -233,7 +245,7 @@ function startWorker(vid) {
     w.postMessage({ ...msg, id });
   });
   const ready = (async () => {
-    const [m, model, r, wasm, ort, engine] = await Promise.all(['meta:' + vid, 'model:' + vid, 'rules', 'wasm', 'ort', 'engine'].map(get));
+    const [m, model, r, wasm, ort, engine, commas] = await Promise.all(['meta:' + vid, 'model:' + vid, 'rules', 'wasm', 'ort', 'engine', 'commas'].map(get));
     if (!m || !model) throw new Error('voice ' + vid + ' is not downloaded');
     const lang = m.lang || 'pi';
     let espeak = null;
@@ -242,7 +254,7 @@ function startWorker(vid) {
       if (!js || !ew || packs.some(p => !p)) throw new Error('espeak for ' + vid + ' is not downloaded');
       espeak = { js: url(js, 'text/javascript'), wasm: await ew.arrayBuffer(), packs: await Promise.all(packs.map(p => p.arrayBuffer())) };
     }
-    await call({ init: { data: r.data, respell: r.respell, json: m.json, model: new Uint8Array(await model.arrayBuffer()), lang, espeak, gain: m.gain || 1,
+    await call({ init: { data: r.data, commas, respell: r.respell, json: m.json, model: new Uint8Array(await model.arrayBuffer()), lang, espeak, gain: m.gain || 1,
                          wasm: await wasm.arrayBuffer(), ort: url(ort, 'text/javascript'), engine: url(engine, 'text/javascript') } });
   })();
   const me = { vid, w, speak: (text, rate) => ready.then(() => call({ text, rate })),
