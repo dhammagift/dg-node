@@ -457,7 +457,16 @@
         backdrop = document.createElement('div');
         backdrop.id = 'dg-sheet-backdrop';
         // Подложка общая для всех трёх шторок — закрываем ту, что открыта.
-        backdrop.addEventListener('click', function () { closeSheet(); closeQuick(); closeMega(); closeSettingsSheet(false); });
+        backdrop.addEventListener('click', function (e) {
+            closeSheet(); closeQuick(); closeMega(); closeSettingsSheet(false);
+            // The backdrop is transparent: a click on the Search button seen through it must still
+            // search (owner 2026-12-14: pick a book set, press search, got the old set's results).
+            backdrop.style.pointerEvents = 'none';
+            var under = document.elementFromPoint(e.clientX, e.clientY);
+            backdrop.style.pointerEvents = '';
+            var go = under && under.closest && under.closest('#searchbtn');
+            if (go) go.click();
+        });
         document.body.appendChild(backdrop);
         return backdrop;
     }
