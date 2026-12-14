@@ -600,7 +600,7 @@ function publishArchive(buildId) {
 
 /* Rows that never leave the server: the reader shows them online (/ai), the offline copies and
    packs do not carry them at all, neither in texts nor in fts (owner via Pablo, 2026-10-29). */
-const OFFLINE_EXCLUDED_TRANSLATORS = ['ai', 'bw'];
+const OFFLINE_EXCLUDED_TRANSLATORS = ['ai', 'bw', 'sujato+edited+o']; // sujato+edited+o: test site only (owner 2026-12-14)
 // Languages with a pack of their own; every other translation language goes into tr-small
 // (sr included: owner, 2026-10-29).
 const PACK_OWN_LANGS = ['en', 'de', 'ru', 'th'];

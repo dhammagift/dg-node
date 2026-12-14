@@ -64,6 +64,7 @@ function db() {
         // GROUP BY over a chunk of ids can spill to a temp file; keeping it in memory avoids
         // depending on a writable TMPDIR (same reason the build scripts set it).
         try { mcpDb.exec('PRAGMA temp_store = MEMORY'); } catch { /* read-only is fine without it */ }
+        require('./search-core').hideTranslators(mcpDb);
     }
     return mcpDb;
 }

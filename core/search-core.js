@@ -29,8 +29,19 @@ let searchDb = null;
 let skeletonDB = {};
 let DG_OFFLINE = '';
 
+// Translators a host keeps out of sight: DG_HIDE_TRANSLATORS in its .env, comma-separated (prod: sujato+edited+o,
+// shown on test only; owner 2026-12-14). The rows stay in dg.db; a TEMP view named texts shadows main.texts on
+// this connection (temp is searched first) and keeps rowid, so the fts joins work unchanged.
+function hideTranslators(db) {
+    const keys = ((typeof process !== 'undefined' && process.env && process.env.DG_HIDE_TRANSLATORS) || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (!keys.length) return;
+    const list = keys.map(k => "'" + k.replace(/'/g, "''") + "'").join(',');
+    db.exec(`CREATE TEMP VIEW IF NOT EXISTS texts AS SELECT rowid AS rowid, * FROM main.texts WHERE translator IS NULL OR translator NOT IN (${list})`);
+}
+
 function init(deps) {
     searchDb = deps.searchDb;
+    hideTranslators(searchDb);
     DG_OFFLINE = deps.DG_OFFLINE;
     setRegexLimits(deps.limits);
     registerRegexpTest();
@@ -1785,6 +1796,7 @@ function addEditions(data, suttaId, wanted) {
 }
 
 module.exports = {
+    hideTranslators,
     principlesLineHtml,
     EDITION_KEYS,
     textEditions,
