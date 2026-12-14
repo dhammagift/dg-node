@@ -1,5 +1,9 @@
 const isRu = window.location.pathname.match(/\/(ru|r|ml)(\/|$)/) ; //|| localStorage.getItem('siteLanguage') === 'ru';
 
+// values from the account (the phrase, device names, session ids from Firestore) go into the page as text, never as HTML
+// (Gemini review 2026-12-13: a device name with markup ran script on every device of the account)
+const escH = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 // Выносим тексты в отдельный объект для глобального доступа
 const translations = isRu ? {
     title: "Облачная синхронизация", desc: "История, избранное, подписки и настройки.",
@@ -452,7 +456,7 @@ window.renderLoginPageUI = function(user, phraseId) {
             el('sync-user-info').innerHTML = `
                 <div class="d-flex align-items-center">
                     <span id="sync-phrase-value-status" onclick="window.copySyncPhrase()" title="${copyHint}" class="sync-phrase-value">${starsPhrase}</span>
-                    <span id="sync-phrase-real-status" onclick="window.copySyncPhrase()" title="${copyHint}" class="text-primary d-none sync-phrase-real">${realPhrase}</span>
+                    <span id="sync-phrase-real-status" onclick="window.copySyncPhrase()" title="${copyHint}" class="text-primary d-none sync-phrase-real">${escH(realPhrase)}</span>
                     <button class="btn btn-sm p-0 ms-2 opacity-75 sync-status-eye" type="button" onclick="uiToggleEyeStatus()" id="sync-status-eye-btn">
                         <i class="fa-solid text-muted fa-eye"></i>
                     </button>
@@ -485,12 +489,14 @@ window.renderLoginPageUI = function(user, phraseId) {
                         div.innerHTML = `
                             <div class="session-text-container">
                                 <div class="session-device-name">
-                                    ${data.deviceName} ${isCurrent ? `<span class="badge bg-success ms-2 opacity-75 session-badge">${currentBadgeText}</span>` : ''}
+                                    ${escH(data.deviceName)} ${isCurrent ? `<span class="badge bg-success ms-2 opacity-75 session-badge">${currentBadgeText}</span>` : ''}
                                 </div>
                                 <div class="text-muted mt-1 session-date">${dateStr}</div>
                             </div>
-                            ${!isCurrent ? `<button class="btn btn-sm btn-outline-danger py-0 px-2 opacity-75 session-terminate-btn" onclick="terminateRemoteSession('${sid}')" title="${terminateHint}"><i class="fa-solid fa-power-off"></i></button>` : ''}
+                            ${!isCurrent ? `<button class="btn btn-sm btn-outline-danger py-0 px-2 opacity-75 session-terminate-btn" data-sid="${escH(sid)}" title="${terminateHint}"><i class="fa-solid fa-power-off"></i></button>` : ''}
                         `;
+                        const stopBtn = div.querySelector('.session-terminate-btn');
+                        if (stopBtn) stopBtn.addEventListener('click', () => terminateRemoteSession(sid));
                         listEl.appendChild(div);
                     });
                 });

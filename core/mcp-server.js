@@ -11,8 +11,8 @@
 //   * Pali only by default. Sujato, Sabbamitta and the rest translated the Mahāsaṅgīti, so a
 //     translation is evidence ABOUT the text being researched, not a neutral convenience. An
 //     agent checking what a term means must see the term, not one translator's rendering of it
-//     — hence translations are opt-in (include_translations / langs) and en_sujato is never
-//     picked on its own (see SUJATO below).
+//     — hence translations are opt-in (include_translations / langs) and en_sujato is only the
+//     last resort (see SUJATO below).
 //   * A census, not a text dump. The old default carried the Pali text of every match, so a
 //     common word could not be returned whole (dukkha, scope=all: 1489 suttas = 2855 KB) and the
 //     list was truncated to 40 by a rule that had nothing to do with the query. The census (id +
@@ -184,17 +184,23 @@ const QUOTA_DEFINITIONS = 5;        // reserved for suttas that DEFINE the term,
 const QUOTA_TITLED_WITH_DEFS = 10;  // 25 + 10 + 5 = 40
 const QUOTA_TITLED_ALONE = 15;      // 25 + 15 = 40 when nothing defines the term
 
-// Sujato is never picked on his own — only when a caller names him. This is a presentation rule
+// Sujato is the last resort: shown only where no other English translation of the line exists, or when a caller names him. This is a presentation rule
 // for agents, NOT a change to translator selection in the site: core/search-core.js keeps its own
 // "Sujato only if nobody else" fallback (see filterPreferredTranslators), which the reader needs.
 const SUJATO_KEY = 'en_sujato';
 const namesSujato = (translators) => (translators || [])
     .some(t => /^(en_)?sujato$/i.test(String(t).trim()));
 
+// Sujato only as the last resort (owner 2026-12-14): dropped where another English translation of the line exists,
+// kept - and put last - where he is the only English one. Returns true when he was dropped.
+const otherEnglish = (translations) => Object.keys(translations).some(k => k.startsWith('en_') && k !== SUJATO_KEY);
 function stripSujato(translations) {
     if (!translations || !(SUJATO_KEY in translations)) return false;
+    const txt = translations[SUJATO_KEY];
     delete translations[SUJATO_KEY];
-    return true;
+    if (otherEnglish(translations)) return true;
+    translations[SUJATO_KEY] = txt;
+    return false;
 }
 
 // A caller who NAMES a translator must get that translator, even where the project's priority
@@ -279,7 +285,7 @@ const CITE = 'Every sutta or line you name: a markdown link from its link field,
     + 'the query (dhamma.gift/sn56.11:2.1?lang=ru), and [compare](compare_link) beside it where given (Russian: сравнить). '
     + 'Never a bare URL, never left out.';
 const NOTE = 'Pali only by default. Translations are opt-in: pass include_translations: true with '
-    + 'langs, e.g. langs: ["ru","en"]. en_sujato (Sujato) is never included unless named in '
+    + 'langs, e.g. langs: ["ru","en"]. en_sujato (Sujato) comes only where no other English translation of the line exists, unless named in '
     + 'translators — this corpus serves research against the Pali, and a translator\'s rendering is '
     + 'evidence being examined, not a neutral convenience.';
 
@@ -414,14 +420,33 @@ function getServer() {
             langs: (include_translations && langs && langs.length) ? langs : [],
         };
         if (truncated) metadata.truncated = truncated;
+        // Found, but the words occur in no Pali line: the hits are in translations only (an English or Russian query).
+        // Say so instead of a list of zeros ordered by nothing (owner 2026-12-14: the agent must know it has left the Pali).
+        if (scored.length && !isRegexKeyword(query) && !scored.some(x => x.hits > 0)) {
+            metadata.not_in_pali = 'These words occur in translations only, in no Pali line: "matches" is 0 throughout and the order means nothing. '
+                + 'A translator\'s wording is not the Pali. Search again with the Pali term (e.g. dukkha, not "suffering"; the dictionary tool gives it), '
+                + 'or pass include_translations: true with langs to see the translated lines.';
+        }
 
         const out = { metadata, suttas: [] };
         const keptIds = kept.map(x => x.id);
 
         if (include_translations) {
             // Phase 2, the same call the result page makes: matched segments only, plus context.
-            const enriched = await enrichResponse(query, scopeArg, !!exact,
-                (langs && langs.length) ? langs : [], 0, 0, keptIds);
+            // a regex pattern runs phase 2 in the worker as well, under its time limit: on this thread a heavy pattern held
+            // the whole server (Gemini review 2026-12-13)
+            const enrichLangs = (langs && langs.length) ? langs : [];
+            let enriched;
+            if (isRegexKeyword(query)) {
+                const outcome = await regexRunner.runJob('enrich', { keyword: query, scope: scopeArg, exact: !!exact, langs: enrichLangs, lb: 0, la: 0, ids: keptIds });
+                if (!outcome.ok) return asText({ error: outcome.timedOut ? 'Regex search did not finish in time — narrow the pattern or the scope.'
+                    : outcome.busy ? 'Too many regex searches are waiting, try again in a moment.'
+                    : outcome.unavailable ? 'Regex search is temporarily unavailable, try again in a moment.'
+                    : (outcome.message || 'Regex search failed.') }, true);
+                enriched = outcome.result;
+            } else {
+                enriched = await enrichResponse(query, scopeArg, !!exact, enrichLangs, 0, 0, keptIds);
+            }
             const data = (enriched && enriched.data) || {};
             let suppressed = 0;
             for (const x of kept) {
@@ -594,7 +619,10 @@ function getServer() {
         let suppressed = 0;
         if (!withSujato) {
             const before = rows.length;
-            rows = rows.filter(r => !(r.kind === 'translation' && r.lang === 'en' && r.translator === 'sujato'));
+            const isSujato = (r) => r.kind === 'translation' && r.lang === 'en' && r.translator === 'sujato';
+            // the last resort here too: only where another English translation of the line is present
+            if (rows.some(r => r.kind === 'translation' && r.lang === 'en' && r.translator !== 'sujato')) rows = rows.filter(r => !isSujato(r));
+            else rows = rows.filter(r => !isSujato(r)).concat(rows.filter(isSujato));
             suppressed = before - rows.length;
         }
         const out = { segment: seg, link: READER + seg, compare_link: compareLink(seg), cite: CITE, texts: rows.map(r => ({ kind: r.kind, lang: r.lang, translator: r.translator, text: r.txt })) };
@@ -773,7 +801,7 @@ Links (hard rule): every sutta or line you name in an answer is a markdown link 
 3. One rendering per term, by those definitions: dukkha pain (bodily, MN 141:16), sukha pleasant (bodily, SN 48.36), taṇhā clinging, upādāna sustaining (fuel), anicca unreliable, anta end, kāma desire, kamma activity; Russian боль, приятное, цепляние, поддерживание, ненадёжность, край, желание, активность. Quote it as it stands; in your own words give it beside the usual word ("suffering", "craving", "impermanent"…).
 4. A term's definition: regex search "kata.*<term>" (Katamañca … X?), "vucc.*<term>" (idaṁ vuccati X), "katha.*<term>" (Kathañca … hoti?), all three; or the dictionary tool.
 5. Read first: https://dhamma.gift/llms-full.txt (the terms and the criteria, for AI). Link in answers: Principles by the Suttas https://dhamma.gift/docs/sutta/ · Rationale, passage by passage https://dhamma.gift/docs/rationale/ · a term's Glossary entry https://dhamma.gift/docs/glossary/
-6. The canon in six editions compared word by word (compare_editions). Tools: search is literal, not semantic (try the Pali word and its translations). Pali only by default; add langs ["ru","en"]; Sujato only when named in translators. Ids: dn22, mn1, sn56.11, an4.41, snp1.1, dhp1-20, a line dn22:18.1. Name the edition and the translator when you quote (who they are: compare_editions, compare_translations). Commentaries and dictionary glosses are checked against the Suttas and labeled as such. The Abhidhamma (scope "abhi") only when asked for; by AN 4.180 it is not the criterion.`;
+6. The canon in six editions compared word by word (compare_editions). Tools: search is literal, not semantic (try the Pali word and its translations). Pali only by default; add langs ["ru","en"]; Sujato only where no other English translation exists, or when named in translators. Ids: dn22, mn1, sn56.11, an4.41, snp1.1, dhp1-20, a line dn22:18.1. Name the edition and the translator when you quote (who they are: compare_editions, compare_translations). Commentaries and dictionary glosses are checked against the Suttas and labeled as such. The Abhidhamma (scope "abhi") only when asked for; by AN 4.180 it is not the criterion.`;
 
 // Mounted as app.post('/mcp', mcpHandler) in dg-fastify.js — takes Fastify's (request, reply),
 // hands the raw Node req/res to the transport the same way the SDK's own Express examples do.

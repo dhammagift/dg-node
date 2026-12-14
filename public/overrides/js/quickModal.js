@@ -818,7 +818,9 @@ function qsNextUposatha(times) {
   }).catch(() => null);
 }
 // an href from storage: escaped, and never a javascript: link
-function qsHref(v) { return /^\s*javascript:/i.test(String(v)) ? '#' : qsEsc(v); }
+// browsers drop control characters, tabs and newlines from a URL scheme, so "java\tscript:" ran as javascript: (Gemini review
+// 2026-12-13): check the scheme with them removed, and refuse data: and vbscript: as well
+function qsHref(v) { return /^(javascript|data|vbscript):/i.test(String(v).replace(/[\u0000-\u0020\u007f]+/g, '')) ? '#' : qsEsc(v); }
 function qsEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function qsName(sub) {
   if (sub.type === 'search') return sub.query || '';

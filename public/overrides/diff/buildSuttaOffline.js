@@ -1,3 +1,6 @@
+// the citation comes from the address (?one=, ?two=) or the input box: shown as text, never as HTML (Gemini review 2026-12-13:
+// ?one=<img src=x onerror=...> ran script); a stray % no longer throws URIError
+const safeSlug = s => { let t = String(s); try { t = decodeURIComponent(t); } catch (e) {} return t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); };
 
 export function buildSutta(slug, suttaArea, language) {
   let root = false;
@@ -74,6 +77,6 @@ export function buildSutta(slug, suttaArea, language) {
       suttaArea.innerHTML = html + "<hr>" + translatorByline + scLink;
     })
     .catch(error => {
-      suttaArea.innerHTML = `<p>Sorry, "${decodeURIComponent(slug)}" is not a valid sutta citation <i>or</i> it is not available in the selected language.<br><br>Note: <br>Suttas that are part of a series require that you enter the exact series. For example, <code>an1.1</code> will not work, but <code>an1.1-10</code> will.<br>Chapter and sutta number should be separated by a period.<br>Only dn, mn, sn, and an are valid books.</p>`;
+      suttaArea.innerHTML = `<p>Sorry, "${safeSlug(slug)}" is not a valid sutta citation <i>or</i> it is not available in the selected language.<br><br>Note: <br>Suttas that are part of a series require that you enter the exact series. For example, <code>an1.1</code> will not work, but <code>an1.1-10</code> will.<br>Chapter and sutta number should be separated by a period.<br>Only dn, mn, sn, and an are valid books.</p>`;
     });
 }
