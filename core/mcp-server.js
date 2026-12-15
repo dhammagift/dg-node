@@ -389,7 +389,7 @@ function getServer() {
         dictionary: 'Dictionary by the Suttas', get_instructions: 'How to answer by the Suttas', objections: 'Objections and answers' };
     const register = server.registerTool.bind(server);
     server.registerTool = (name, cfg, cb) => register(name, { title: TITLES[name],
-        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, ...cfg }, cb);
+        annotations: { title: TITLES[name], readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, ...cfg }, cb);
 
     server.registerTool('search', {
         description: 'Search the Pali Canon on dhamma.gift by keyword/substring or REGEX (min 3 letters, no semantic search). Patterns like "kata.*dukkha", "vucc.*dukkha", "katha.*dukkha" find the canon\'s own definitions and expositions of a term. Returns a CENSUS of every matching sutta — id, title, match count, metaphor count, reader link — Pali only, ordered so that suttas that DEFINE the term come first, then ones NAMED after it, then by how often it occurs. Set include_segments for the matched Pali lines, include_translations (+ langs) for translations. 40 suttas by default (25 by occurrence count, plus 15 for suttas named after the term and ones defining it); metadata.totalFiles reports the true count, and limit takes a number or "all".',
@@ -538,7 +538,7 @@ function getServer() {
     });
 
     server.registerTool('compare_editions', {
-        description: 'Compare the Pali Canon\'s editions line by line: the Mahāsaṅgīti beside Siam Rath (Thailand), Buddha Jayanti (Sri Lanka), Chaṭṭha Saṅgāyana (Myanmar), the printed Mahāsaṅgīti of 2005 and the PTS editions (the whole canon; gaps: PTS has no Netti or Peṭakopadesa, of the Jātaka the verses only, of the later books only what PTS printed; Siam Rath has no Pātimokkha (the Mahāmakuṭa Pātimokkha stands in its place, pli-tv-bu-pm); the Mahāsaṅgīti of 2005 lacks a few passages of the later books. Details: https://dhamma.gift/docs/compare). Give a sutta ("sn56.11"), a line ("dn22:18.1") or a range ("sn56.11:5.1-5.4"). The answer starts with a summary per edition (name, license, lines present, missing, differing), then the lines where some edition reads differently, each with the differing words. Case, punctuation and ṁ/ṃ are not counted as differences.',
+        description: 'Compare the Pali Canon\'s six editions line by line: Siam Rath (Thailand), Buddha Jayanti (Sri Lanka), Chaṭṭha Saṅgāyana (Myanmar), the Mahāsaṅgīti (printed 2005, and the digital text the site reads) and the PTS editions (the whole canon; gaps: PTS has no Netti or Peṭakopadesa, of the Jātaka the verses only, of the later books only what PTS printed; Siam Rath has no Pātimokkha (the Mahāmakuṭa Pātimokkha stands in its place, pli-tv-bu-pm); the Mahāsaṅgīti of 2005 lacks a few passages of the later books. Details: https://dhamma.gift/docs/compare). Give a sutta ("sn56.11"), a line ("dn22:18.1") or a range ("sn56.11:5.1-5.4"). The answer starts with a summary per edition (name, license, lines present, missing, differing), then the lines where some edition reads differently, each with the differing words. Case, punctuation and ṁ/ṃ are not counted as differences.',
         inputSchema: {
             id: zKey().describe('A sutta (sn56.11), a line (dn22:18.1) or a range of lines (sn56.11:5.1-5.4).'),
             editions: z.array(z.enum(Object.keys(EDITIONS))).max(10).optional().describe('Editions to compare with the Mahāsaṅgīti. Default: all of th, bjt, my, mso, pts.'),
