@@ -382,7 +382,7 @@ function composeCensus(all, query, limit) {
 let structureCache = null;
 
 function getServer() {
-    const server = new McpServer({ name: 'dg-node', version: '1.4.0' }, { instructions: INSTRUCTIONS });
+    const server = new McpServer({ name: 'dhamma-gift', title: 'Dhamma.Gift', version: '1.4.0' }, { instructions: INSTRUCTIONS });
 
     server.registerTool('search', {
         description: 'Search the Pali Canon on dhamma.gift by keyword/substring or REGEX (min 3 letters, no semantic search). Patterns like "kata.*dukkha", "vucc.*dukkha", "katha.*dukkha" find the canon\'s own definitions and expositions of a term. Returns a CENSUS of every matching sutta — id, title, match count, metaphor count, reader link — Pali only, ordered so that suttas that DEFINE the term come first, then ones NAMED after it, then by how often it occurs. Set include_segments for the matched Pali lines, include_translations (+ langs) for translations. 40 suttas by default (25 by occurrence count, plus 15 for suttas named after the term and ones defining it); metadata.totalFiles reports the true count, and limit takes a number or "all".',
