@@ -487,7 +487,7 @@ function getServer() {
     });
 
     server.registerTool('get_text', {
-        description: 'Fetch a sutta by id (e.g. "dn22", "mn1", "sn56.11") — the Pali text (Mahāsaṅgīti) of every segment. Pali only by default; pass langs for translations, translators to name a translator (e.g. ["en_sujato"]), editions for the whole text of other Pali editions line by line (the whole canon, see compare_editions). Same data as dhamma.gift/api/text.',
+        description: 'Fetch a sutta by id (e.g. "dn22", "mn1", "sn56.11") — the Pali text (Mahāsaṅgīti) of every segment. Pali only by default; pass langs for translations, translators to name a translator (e.g. ["en_sujato"]), editions for the whole text of other Pali editions line by line (the whole canon). Same data as dhamma.gift/api/text.',
         inputSchema: {
             editions: z.array(z.enum([...Object.keys(EDITIONS), 'all'])).max(10).optional().describe('Other Pali editions to add, each segment beside the Mahāsaṅgīti: th (Siam Rath, Thailand), bjt (Buddha Jayanti, Sri Lanka), my (Chaṭṭha Saṅgāyana, Myanmar), mso (Mahāsaṅgīti as printed, 2005), pts (Pali Text Society), or ["all"]. The whole canon (gaps: https://dhamma.gift/docs/compare).'),
             suttaId: zKey().describe('Sutta id, e.g. dn22, mn1, sn56.11.'),
@@ -611,7 +611,7 @@ function getServer() {
     });
 
     server.registerTool('compare_translations', {
-        description: 'One segment of the canon in the Pali root and every available translation side by side. Use a segment id from search/get_text, e.g. "mn129:21.3". Translations are aligned with the Pali segment by segment. Russian: the project\'s own, from the Pali (translator "o", shown as Dhamma.Gift), A. Ya. Syrkin, SV (theravada.ru), Narinyani/Evmenenko, V. Toporov. English: Ṭhānissaro Bhikkhu (1,400+ suttas) and others. Name the translator when you quote. Sujato (en_sujato) is excluded unless named in translators.',
+        description: 'One segment of the canon in the Pali root and every available translation side by side. Give a segment id, e.g. "mn129:21.3". Translations are aligned with the Pali segment by segment. Russian: the project\'s own, from the Pali (translator "o", shown as Dhamma.Gift), A. Ya. Syrkin, SV (theravada.ru), Narinyani/Evmenenko, V. Toporov. English: Ṭhānissaro Bhikkhu (1,400+ suttas) and others. Sujato (en_sujato) is excluded unless named in translators.',
         inputSchema: {
             segmentId: zKey().describe('Segment id as returned by search, e.g. mn129:21.3 or dn22:1.1.'),
             langs: zList(30).optional().describe('Limit to these languages, e.g. ["ru","en"]. Default: all.'),
