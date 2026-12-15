@@ -386,7 +386,7 @@ function getServer() {
     // Every tool only reads the canon: the hints and a human title on each, as the Claude and ChatGPT directories require
     const TITLES = { search: 'Search the Pali Canon', get_text: 'Read a text', compare_editions: 'Compare Pali editions',
         compare_translations: 'Compare translations', list_structure: 'Browse the Canon', uposatha: 'Uposatha days',
-        dictionary: 'Dictionary by the Suttas', get_instructions: 'How to answer by the Suttas', objections: 'Objections and answers' };
+        dictionary: 'Dictionary by the Suttas and Vinaya', get_instructions: 'How to answer by the Suttas', objections: 'Objections and answers' };
     const register = server.registerTool.bind(server);
     server.registerTool = (name, cfg, cb) => register(name, { title: TITLES[name],
         annotations: { title: TITLES[name], readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, ...cfg }, cb);
