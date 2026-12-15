@@ -383,6 +383,13 @@ let structureCache = null;
 
 function getServer() {
     const server = new McpServer({ name: 'dhamma-gift', title: 'Dhamma.Gift', version: '1.4.0' }, { instructions: INSTRUCTIONS });
+    // Every tool only reads the canon: the hints and a human title on each, as the Claude and ChatGPT directories require
+    const TITLES = { search: 'Search the Pali Canon', get_text: 'Read a text', compare_editions: 'Compare Pali editions',
+        compare_translations: 'Compare translations', list_structure: 'Browse the Canon', uposatha: 'Uposatha days',
+        dictionary: 'Dictionary by the Suttas', get_instructions: 'How to answer by the Suttas', objections: 'Objections and answers' };
+    const register = server.registerTool.bind(server);
+    server.registerTool = (name, cfg, cb) => register(name, { title: TITLES[name],
+        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, ...cfg }, cb);
 
     server.registerTool('search', {
         description: 'Search the Pali Canon on dhamma.gift by keyword/substring or REGEX (min 3 letters, no semantic search). Patterns like "kata.*dukkha", "vucc.*dukkha", "katha.*dukkha" find the canon\'s own definitions and expositions of a term. Returns a CENSUS of every matching sutta — id, title, match count, metaphor count, reader link — Pali only, ordered so that suttas that DEFINE the term come first, then ones NAMED after it, then by how often it occurs. Set include_segments for the matched Pali lines, include_translations (+ langs) for translations. 40 suttas by default (25 by occurrence count, plus 15 for suttas named after the term and ones defining it); metadata.totalFiles reports the true count, and limit takes a number or "all".',
