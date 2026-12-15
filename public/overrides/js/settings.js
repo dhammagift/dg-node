@@ -124,6 +124,9 @@ window.dg_restackLoaders = function() {
                 clearTimeout(slowLoadTimer);
                 window.isDictScriptLoaded = true;
                 localStorage.setItem('dg_dict_cached', 'true');
+                // The toast shown for a slow load goes here, not in each caller: the background preload on the
+                // results/reader switch never hid it, and it stayed over a working dictionary (owner 2026-12-15).
+                if (slowLoadTriggered) window.dg_toggleNativeLoader(false);
                 // Возвращаем статус: была ли медленная загрузка
                 resolve(slowLoadTriggered);
             };
