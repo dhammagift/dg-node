@@ -175,6 +175,7 @@ function getContextMenuLabels() {
         quote: (cm && cm.quote) || (isRu ? 'Строку' : 'Line'),
         paragraph: (cm && cm.paragraph) || (isRu ? 'Абзац' : 'Paragraph'),
         link: (cm && cm.link) || (isRu ? 'Ссылка' : 'Link'),
+        share: (cm && cm.share) || (isRu ? 'Поделиться' : 'Share'),
         audio: (cm && cm.audio) || (isRu ? 'Слушать' : 'Voice'),
         bookmark: (cm && cm.bookmark) || (isRu ? 'Избранное' : 'Bookmark'),
         memo: (cm && cm.memo) || (isRu ? 'Запомнить' : 'Memorize'),
@@ -196,6 +197,7 @@ onReady(() => {
         <li id="sm-quote"><img src="/assets/svg/copy.svg" class="menu-icon" alt=""> ${labels.quote}</li>
         <li id="sm-paragraph"><img src="/assets/svg/copy.svg" class="menu-icon" alt=""> ${labels.paragraph}</li>
         <li id="sm-link"><img src="/assets/svg/copy.svg" class="menu-icon" alt=""> ${labels.link}</li>
+        <li id="sm-share"${typeof navigator.share === 'function' ? '' : ' hidden'}><img src="/assets/svg/share-nodes.svg" class="menu-icon" alt=""> ${labels.share}</li>
         <li id="sm-audio"><img src="/assets/svg/play.svg" class="menu-icon" alt=""> ${labels.audio}</li>
         <li id="sm-bookmark"><img src="/assets/svg/star-black.svg" class="menu-icon" alt=""> ${labels.bookmark}</li>
         <li id="sm-memo"><img src="/assets/svg/memo-black.svg" class="menu-icon" alt=""> ${labels.memo}</li>
@@ -239,6 +241,7 @@ onReady(() => {
                 'sm-quote': { icon: 'copy.svg', text: freshLabels.quote },
                 'sm-paragraph': { icon: 'copy.svg', text: freshLabels.paragraph },
                 'sm-link': { icon: 'copy.svg', text: freshLabels.link },
+                'sm-share': { icon: 'share-nodes.svg', text: freshLabels.share },
                 'sm-audio': { icon: 'play.svg', text: freshLabels.audio },
                 'sm-bookmark': { icon: 'star-black.svg', text: freshLabels.bookmark },
                 'sm-compare': { icon: 'code-compare-solid-full.svg', text: freshLabels.compare }
@@ -420,44 +423,46 @@ onReady(() => {
         }
     });
 
-    // --- ССЫЛКА ---
+    // --- ССЫЛКА / ПОДЕЛИТЬСЯ ---
+    // The line's own address: «Link» copies it, «Share» (only where the browser has Web Share) opens the system sheet
+    // (owner 2026-12-18: two separate items, not one that behaves differently by device).
+    const segmentLink = () => {
+        const baseUrl = new URL(currentContext.url);
+        if (baseUrl.searchParams.has('q')) {
+            baseUrl.searchParams.set('q', baseUrl.searchParams.get('q').toLowerCase());
+        }
+        let finalUrl = window.dgSegmentUrl(baseUrl.href, currentContext.hash);
+        if (window.isLocalHost) {
+            finalUrl = finalUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/gi, 'https://dhamma.gift');
+        }
+        return finalUrl;
+    };
+    const copySegmentLink = (url) => {
+        navigator.clipboard.writeText(url).then(() => {
+            if (typeof showBubbleNotification === 'function') {
+                showBubbleNotification(getContextMenuLabels().linkCopied);
+            }
+        });
+    };
+
     document.getElementById('sm-link').addEventListener('click', (e) => {
         e.stopPropagation();
         menu.classList.add('segment-menu-hidden');
         if (!currentContext) return;
+        try { copySegmentLink(segmentLink()); } catch (err) { console.error('URL parse error', err); }
+    });
 
-        try {
-            const baseUrl = new URL(currentContext.url);
-            if (baseUrl.searchParams.has('q')) {
-                baseUrl.searchParams.set('q', baseUrl.searchParams.get('q').toLowerCase());
-            }
-            let finalUrl = window.dgSegmentUrl(baseUrl.href, currentContext.hash);
-
-            if (window.isLocalHost) {
-                finalUrl = finalUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/gi, 'https://dhamma.gift');
-            }
-
-            const copyLink = () => {
-                navigator.clipboard.writeText(finalUrl).then(() => {
-                    if (typeof showBubbleNotification === 'function') {
-                        showBubbleNotification(getContextMenuLabels().linkCopied);
-                    }
-                });
-            };
-            // Touch devices with Web Share: the native sheet (title = the text's name). A cancel (AbortError)
-            // is not an error; any other failure falls back to copying, as before.
-            const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-            if (touch && typeof navigator.share === 'function') {
-                navigator.share({ title: document.title, url: finalUrl }).catch((err) => {
-                    if (err && err.name === 'AbortError') return;
-                    copyLink();
-                });
-                return;
-            }
-            copyLink();
-        } catch (err) {
-            console.error('URL parse error', err);
-        }
+    document.getElementById('sm-share').addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.classList.add('segment-menu-hidden');
+        if (!currentContext) return;
+        let url;
+        try { url = segmentLink(); } catch (err) { console.error('URL parse error', err); return; }
+        // a cancel (AbortError) is not an error; any other failure copies the link instead
+        navigator.share({ title: document.title, url }).catch((err) => {
+            if (err && err.name === 'AbortError') return;
+            copySegmentLink(url);
+        });
     });
 
     // --- АУДИО ---

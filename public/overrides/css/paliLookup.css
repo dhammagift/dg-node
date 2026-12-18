@@ -490,3 +490,14 @@ html.dict-iframe-html.dark::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 150, 150, 0.7);
 }
 
+
+/* «Входит в определения» / «опред.» box from the glossary (details.dg-meta, inline orange styles in the dictionary
+   data): the old site's dark green instead (owner 2026-12-18, #025242). !important beats the inline style. */
+.popup details.dg-meta {
+  background: #025242 !important;
+  border-left-color: #09967a !important;
+  color: #e6f4f0 !important;
+}
+.popup details.dg-meta i[style] {
+  color: #9fe3d2 !important;
+}
