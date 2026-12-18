@@ -345,6 +345,16 @@ onReady(() => {
     // scope as "Строку"/"Line", never reaching into unrelated/invisible content.
     // Reuses getSegmentTextParts() (copyToClipboard.js) per segment instead of duplicating the
     // Pali+translation extraction — same helper the single-line "Строку"/"Line" above calls.
+    // Legacy copy for browsers without navigator.clipboard (or when writeText is rejected): hidden textarea + execCommand.
+    const copyViaTextarea = (text) => {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        try { document.execCommand('copy'); } catch (err) { console.error('copy failed', err); }
+        document.body.removeChild(textarea);
+    };
+
     document.getElementById('sm-paragraph').addEventListener('click', (e) => {
         e.stopPropagation();
         menu.classList.add('segment-menu-hidden');
@@ -379,7 +389,7 @@ onReady(() => {
 
         let textToCopy = allParts.join('\n\n')
             .replace(/✦/g, '')
-            .replace(/  /g, '')
+            .replace(/ {2,}/g, ' ')   // collapse, not delete: removing a double space glued the neighbouring words
             .replace(/^ +/gm, '')
             .trim();
 
@@ -408,16 +418,14 @@ onReady(() => {
                 showBubbleNotification(getContextMenuLabels().paragraphCopied);
             }
         };
-        if (navigator.clipboard) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(textToCopy).then(notify).catch(() => {
-                const textarea = document.createElement('textarea');
-                textarea.value = textToCopy;
-                document.body.appendChild(textarea);
-                textarea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textarea);
+                copyViaTextarea(textToCopy);
                 notify();
             });
+        } else {
+            copyViaTextarea(textToCopy);
+            notify();
         }
     });
 
@@ -435,11 +443,20 @@ onReady(() => {
         return finalUrl;
     };
     const copySegmentLink = (url) => {
-        navigator.clipboard.writeText(url).then(() => {
+        const notifyCopied = () => {
             if (typeof showBubbleNotification === 'function') {
                 showBubbleNotification(getContextMenuLabels().linkCopied);
             }
-        });
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(notifyCopied).catch(() => {
+                copyViaTextarea(url);
+                notifyCopied();
+            });
+        } else {
+            copyViaTextarea(url);
+            notifyCopied();
+        }
     };
 
     // One item «Share» (owner 2026-12-18): the system share sheet where the browser has one, else the link is copied.
@@ -579,9 +596,11 @@ onReady(() => {
         const baseUrl = window.isRuPath ? '/ru/memo/' : '/memo/';
 
         if (textToPass) {
-            if (textToPass.length <= URL_MAX_LENGTH) {
+            // measured encoded: Cyrillic grows ~6x under encodeURIComponent, the raw length understated the URL
+            const encodedText = encodeURIComponent(textToPass);
+            if (encodedText.length <= URL_MAX_LENGTH) {
                 localStorage.removeItem('currentMemoText');
-                window.open(`${baseUrl}?text=${encodeURIComponent(textToPass)}`, '_blank');
+                window.open(`${baseUrl}?text=${encodedText}`, '_blank');
             } else {
                 localStorage.setItem('currentMemoText', textToPass);
                 window.open(baseUrl, '_blank');
@@ -776,7 +795,7 @@ onReady(() => {
         if (labelKey === lastLabelKey && pillLabel.textContent) return;
         lastLabelKey = labelKey;
 
-        var langClass = window.isRuPath ? '.rus-lang' : '.eng-lang';
+        var langClass = window.isRuPath ? '.ru-lang' : '.en-lang';
         var labelText = headings[activeIndex].innerText;
         // without the variant readings: on the first render the label is read before setupVariantVisibility hides
         // them, and the pill read "Dhammacakkappavattanasutta Dhammacakkappavattanasutta → tathāgatena vutta…" (sn56.11)
@@ -790,12 +809,12 @@ onReady(() => {
         if (headings[activeIndex].tagName.startsWith('H')) {
             labelText = labelText.replace(/\s+/g, ' ').trim();
             if (headings[activeIndex].classList.contains('inserted-heading')) {
-                var tSpan = headings[activeIndex].querySelector(langClass) || headings[activeIndex].querySelector('.eng-lang');
+                var tSpan = headings[activeIndex].querySelector(langClass) || headings[activeIndex].querySelector('.en-lang');
                 if (tSpan) labelText = tSpan.textContent.trim();
             }
             pillLabel.textContent = capitalize(labelText);
         } else if (headings[activeIndex].classList.contains('endsutta') || headings[activeIndex].classList.contains('uddana-intro')) {
-            var tSpan2 = headings[activeIndex].querySelector(langClass) || headings[activeIndex].querySelector('.eng-lang') || headings[activeIndex].querySelector('.pli-lang');
+            var tSpan2 = headings[activeIndex].querySelector(langClass) || headings[activeIndex].querySelector('.en-lang') || headings[activeIndex].querySelector('.pli-lang');
             // the text without its variant readings: textContent took the <font class="variant"> too, and the pill read
             // "Paṭhamaṁ.paṭhamaṁ ye → yepi sya-all" (an1.140-149)
             var own = tSpan2 ? tSpan2.cloneNode(true) : null;
@@ -811,7 +830,12 @@ onReady(() => {
 
         if (tocPanel && tocPanel.classList.contains('active')) {
             var tocItems = tocPanel.querySelectorAll('.toc-item');
-            var newActive = tocItems[activeIndex];
+            // Items are matched by the heading index they were built from (data-toc-idx): buildFullTOC skips some nodes
+            // (repeated speakers, empty ones), so tocItems[activeIndex] drifted. A skipped node stays on the item before it.
+            var newActive = tocItems[0];
+            Array.prototype.forEach.call(tocItems, function (it) {
+                if (it.dataset.tocIdx !== undefined && Number(it.dataset.tocIdx) <= activeIndex) newActive = it;
+            });
             var currentActive = tocPanel.querySelector('.toc-item.active');
             if (newActive && currentActive !== newActive) {
                 if (currentActive) currentActive.classList.remove('active');
@@ -837,7 +861,7 @@ onReady(() => {
         var currentLevel = 2;
         var firstContentBlock = suttaContainer.querySelector('p, blockquote, .rule');
 
-        headings.forEach(function (el) {
+        headings.forEach(function (el, headingIdx) {
             var text = (otherEditions(el).length ? tocText(el) : (el.innerText || el.textContent)).replace(/[()\[\]"“”«»'‘’]/g, '').replace(/\s+/g, ' ').trim();   // off-screen: see getTOCNodes
             if (!text) return;
 
@@ -845,13 +869,14 @@ onReady(() => {
 
             var tocClassType = 'h' + currentLevel;
             var extraClass = '';
-            var targetLang = window.isRuPath ? 'rus-lang' : 'eng-lang';
+            var targetLang = window.isRuPath ? 'ru-lang' : 'en-lang';
 
             if (el.classList.contains('inserted-heading')) {
-                var span = el.querySelector('.' + targetLang) || el.querySelector('.eng-lang');
+                var span = el.querySelector('.' + targetLang) || el.querySelector('.en-lang');
                 var displayText = span ? span.textContent.replace(/[()\[\]"“”«»'‘’]/g, '').replace(/\s+/g, ' ').trim() : text;
                 var item0 = document.createElement('div');
                 item0.className = 'toc-item toc-' + tocClassType;
+                item0.dataset.tocIdx = headingIdx;
                 item0.textContent = capitalize(displayText);
                 item0.onclick = function (e) {
                     e.stopPropagation();
@@ -893,8 +918,8 @@ onReady(() => {
                 };
                 customLangData = {
                     pli: 'Gāthā' + (getFirstWord('pli-lang') ? ' ' + getFirstWord('pli-lang') + '...' : ''),
-                    rus: 'Гатха' + (getFirstWord('rus-lang') ? ' ' + getFirstWord('rus-lang') + '...' : ''),
-                    eng: 'Gatha' + (getFirstWord('eng-lang') ? ' ' + getFirstWord('eng-lang') + '...' : '')
+                    rus: 'Гатха' + (getFirstWord('ru-lang') ? ' ' + getFirstWord('ru-lang') + '...' : ''),
+                    eng: 'Gatha' + (getFirstWord('en-lang') ? ' ' + getFirstWord('en-lang') + '...' : '')
                 };
             } else if (el.classList.contains('rule') || el.classList.contains('subrule')) {
                 extraClass = ' toc-rule';
@@ -913,7 +938,7 @@ onReady(() => {
                     return c.textContent.replace(/[—–:;,.]+$/, '').replace(/\s+/g, ' ').trim(); };
                 var ownPli = ownWords('.pli-lang');
                 var tass = !ownPli || /^tassudd/i.test(ownPli);
-                customLangData = { pli: ownPli || 'Tassuddānaṁ', rus: ownWords('.rus-lang, .ru-lang') || (tass ? 'Содержание' : ''), eng: ownWords('.eng-lang, .en-lang') || (tass ? 'Summary' : '') };
+                customLangData = { pli: ownPli || 'Tassuddānaṁ', rus: ownWords('.ru-lang') || (tass ? 'Содержание' : ''), eng: ownWords('.en-lang') || (tass ? 'Summary' : '') };
             } else if (el.classList.contains('endsutta')) {
                 tocClassType = 'h1';
                 extraClass = ' toc-endsutta';
@@ -921,6 +946,7 @@ onReady(() => {
 
             var item = document.createElement('div');
             item.className = 'toc-item toc-' + tocClassType + extraClass;
+            item.dataset.tocIdx = headingIdx;
 
             var scrollAndHighlight = function (targetElement) {
                 tocPanel.classList.remove('active');
@@ -943,7 +969,7 @@ onReady(() => {
                     item.appendChild(span3);
                 });
             } else {
-                var langSpans = el.querySelectorAll('.pli-lang, .rus-lang, .eng-lang');
+                var langSpans = el.querySelectorAll('.pli-lang, .ru-lang, .en-lang');
                 if (langSpans.length > 0) {
                     langSpans.forEach(function (originalSpan) {
                         var clone = originalSpan.cloneNode(true);
@@ -1021,6 +1047,19 @@ onReady(() => {
     document.addEventListener('keydown', function (e) {
         var panel = document.getElementById('smart-toc-panel');
         if (e.key === 'Escape' && panel && panel.classList.contains('active')) panel.classList.remove('active');
+    });
+
+    // Interface language switched inside the SPA: the built list is in the old language - drop it (rebuilt on the next open,
+    // at once if it is open now) and redraw the pill. window.isRuPath is already updated by the listener at the top of the file.
+    document.addEventListener('dhamma:languagechange', function () {
+        var panel = document.getElementById('smart-toc-panel');
+        lastLabelKey = '';
+        if (panel) {
+            var wasOpen = panel.classList.contains('active');
+            panel.innerHTML = '';
+            if (wasOpen) { buildFullTOC(); return; }   // buildFullTOC ends with syncTOC
+        }
+        syncTOC();
     });
 
     window.addEventListener('suttaLoaded', function () { activeSlug = ''; cachedTOCNodes = null; lastLabelKey = ''; syncTOC(); });
