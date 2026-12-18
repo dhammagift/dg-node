@@ -300,8 +300,11 @@ async function ensureIastWord(word) {
     }
 }
 
+let lookupSeq = 0;
+
 async function handleWordLookup(word, event) {
     if (!dictionaryVisible) return;
+    const seq = ++lookupSeq;
 
     // The choice as it is now, not as it was when this script loaded: Settings (a sheet in its own frame) and other tabs write
     // selectedDict without reaching this window, and "Built-in DPD" chosen there kept opening the online dictionary - offline,
@@ -317,8 +320,10 @@ async function handleWordLookup(word, event) {
     if (!cleanedWord) return;
 
     cleanedWord = await ensureIastWord(cleanedWord);
+    if (seq !== lookupSeq) return;
 
     await loadDictCSS();
+    if (seq !== lookupSeq) return;
     const currentTheme = getEffectiveTheme();
     
     if (savedDict.includes("full")) {
@@ -334,6 +339,7 @@ async function handleWordLookup(word, event) {
     if (dictUrl === "standalone" || dictUrl === "standaloneru" || savedDict === "standalone" || savedDict === "standaloneru") {
         const lang = savedDict === "standaloneru" ? "ru" : "en";
         await lazyLoadStandaloneScripts(lang);
+        if (seq !== lookupSeq) return;
     }
 
     if (dictUrl === "standalone" || dictUrl === "standaloneru") {
@@ -701,6 +707,15 @@ function showDictError(text) {
 }
 
 
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function createClickableLink(wordToLink) {
     // "diṭṭhi (DG)" is the glossary's entry: the dictionary is asked for the word itself (it searched "diṭṭhi dg")
     const wordSearchUrl = createDictSearchUrl(String(wordToLink).replace(/\s*\(DG\)$/, ''));
@@ -712,7 +727,7 @@ function createClickableLink(wordToLink) {
         clickAction = `event.preventDefault(); event.stopPropagation(); parent.openDictionaryWindow(this.href); return false;`;
     }
 
-    return `<a href="${wordSearchUrl}" onclick="${clickAction}" style="text-decoration: none; color: inherit;">${wordToLink}</a>`;
+    return `<a href="${wordSearchUrl}" onclick="${clickAction}" style="text-decoration: none; color: inherit;">${escapeHtml(wordToLink)}</a>`;
 } 
 
 
@@ -720,7 +735,7 @@ function createClickableLink(wordToLink) {
 // popup; the online one only when the word is not in it (owner 2026-11-05). The headword keeps opening the online one.
 function createInnerLink(wordToLink) {
     const url = createDictSearchUrl(wordToLink);
-    return `<a href="${url}" onclick="event.preventDefault(); event.stopPropagation(); parent.dgDictInner(${JSON.stringify(wordToLink).replace(/"/g, '&quot;')}, this.href); return false;" style="text-decoration: none; color: inherit;">${wordToLink}</a>`;
+    return `<a href="${url}" onclick="event.preventDefault(); event.stopPropagation(); parent.dgDictInner(${escapeHtml(JSON.stringify(wordToLink))}, this.href); return false;" style="text-decoration: none; color: inherit;">${escapeHtml(wordToLink)}</a>`;
 }
 window.dgDictInner = function (word, href) {
     let found = '';
@@ -757,10 +772,10 @@ function lookupWordInStandaloneDict(word) {
             .join('');
     }
 
-    if (word in dpd_i2h) {
+    if (Object.prototype.hasOwnProperty.call(dpd_i2h, word)) {
         out += `<strong>${createClickableLink(word)}</strong><br><ul>`;
         for (const headword of dpd_i2h[word]) {
-            if (headword in dpd_ebts) {
+            if (Object.prototype.hasOwnProperty.call(dpd_ebts, headword)) {
                 const clickableHeadword = createClickableLink(headword);
                 const linkedDefinition = linkifyPaliWords(dpd_ebts[headword]);
                 out += `<li><span class="pli-lang" lang="pi">${clickableHeadword}. ${linkedDefinition}</span></li>`;
@@ -768,7 +783,7 @@ function lookupWordInStandaloneDict(word) {
         }
         out += "</ul>";
     }
-    else if (word in dpd_ebts) { // checked once: without it every miss walked all ~93k keys for nothing
+    else if (Object.prototype.hasOwnProperty.call(dpd_ebts, word)) { // checked once: without it every miss walked all ~93k keys for nothing
         for (const key in dpd_i2h) {
             if (dpd_i2h[key].includes(word)) {
                 if (!out.includes(`<strong>`)) { 
@@ -782,7 +797,7 @@ function lookupWordInStandaloneDict(word) {
         }
     }
 
-    if (word in dpd_deconstructor) {
+    if (Object.prototype.hasOwnProperty.call(dpd_deconstructor, word)) {
         if (!out.includes(`<strong>`)) { 
             out += `<strong>${createClickableLink(word)}</strong><br>`;
         }
@@ -986,8 +1001,8 @@ function createPopup() {
         popup.style.left = rect.left + 'px';
         popup.style.right = '';
 
-        startX = e.clientX || e.touches[0].clientX;
-        startY = e.clientY || e.touches[0].clientY;
+        startX = e.touches ? e.touches[0].clientX : e.clientX;
+        startY = e.touches ? e.touches[0].clientY : e.clientY;
         initialLeft = rect.left;
         initialTop = rect.top;
         e.preventDefault();
@@ -995,8 +1010,8 @@ function createPopup() {
 
     function moveDrag(e) {
         if (isDragging) {
-            const deltaX = (e.clientX || e.touches[0].clientX) - startX;
-            const deltaY = (e.clientY || e.touches[0].clientY) - startY;
+            const deltaX = (e.touches ? e.touches[0].clientX : e.clientX) - startX;
+            const deltaY = (e.touches ? e.touches[0].clientY : e.clientY) - startY;
             popup.style.left = `${initialLeft + deltaX / pz()}px`;
             popup.style.top = `${initialTop + deltaY / pz()}px`;
         }
@@ -1021,8 +1036,8 @@ function createPopup() {
 
         startWidth = parseInt(document.defaultView.getComputedStyle(popup).width, 10);
         startHeight = parseInt(document.defaultView.getComputedStyle(popup).height, 10);
-        startResizeX = e.clientX || e.touches[0].clientX;
-        startResizeY = e.clientY || e.touches[0].clientY;
+        startResizeX = e.touches ? e.touches[0].clientX : e.clientX;
+        startResizeY = e.touches ? e.touches[0].clientY : e.clientY;
 
         e.preventDefault();
         e.stopPropagation();
@@ -1031,8 +1046,8 @@ function createPopup() {
     function doResize(e) {
         if (!isResizing) return;
 
-        const currentX = e.clientX || e.touches[0].clientX;
-        const currentY = e.clientY || e.touches[0].clientY;
+        const currentX = e.touches ? e.touches[0].clientX : e.clientX;
+        const currentY = e.touches ? e.touches[0].clientY : e.clientY;
 
         let newWidth = startWidth;
         let newHeight = startHeight;
@@ -1107,6 +1122,7 @@ function getPopup() {
 
     popupElements.closeBtn.addEventListener('click', (event) => {
         event.stopPropagation();
+        lookupSeq++;
         popupElements.popup.style.display = 'none';
         popupElements.overlay.style.display = 'none';
         popupElements.iframe.removeAttribute('srcdoc');
@@ -1115,6 +1131,7 @@ function getPopup() {
 
     popupElements.overlay.addEventListener('click', (event) => {
         event.stopPropagation();
+        lookupSeq++;
         popupElements.popup.style.display = 'none';
         popupElements.overlay.style.display = 'none';
         popupElements.iframe.removeAttribute('srcdoc');
@@ -1173,6 +1190,8 @@ document.addEventListener("keydown", (event) => {
         const currentDict = localStorage.getItem('selectedDict');
         let newDict, notificationText;
         localStorage.setItem('dictionaryVisible', 'true');
+        dictionaryVisible = true;
+        applyDictToggleIcon();
 
         if (isMobileLike) {
             newDict = currentDict === modes.full ? modes.standalone : modes.full;
