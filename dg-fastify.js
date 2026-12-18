@@ -4279,7 +4279,7 @@ function withTextHead(html, h) {
     // a browser's page only: a crawler would send the searches for nothing (it gets the list above)
     // after the links: the early search reads the key term's own query from meta dg-term-query
     out = out.replace('</head>', () => links + '</head>');
-    if (h.critical === 'results' && !h.bot) out = out.replace('</head>', () => '<script>(' + searchEarly + ')()</script>\n</head>');
+    if (h.critical === 'results' && !h.bot) out = out.replace('</head>', () => resultsPreloads(out) + '<script>(' + searchEarly + ')()</script>\n</head>');
     out = withCritical(out, h.critical);
     return h.critical === 'home' ? withHomeTiles(out, h.lang) : out;
 }
@@ -4316,6 +4316,37 @@ function searchEarly() {
             return { url: eurl, res: fetch(eurl) };
         }).catch(function () { return null; });
     } catch (e) {}
+}
+// A results page's table assets (browser only, see withTextHead): ensureSearchAssets() in search/index.html asks for the
+// DataTables script and CSS, search-render.js, natural.js and strip-html.js only after DOMContentLoaded, and its own head
+// preload is gated on ?q= (never true for /kacchapa). The same URLs are preloaded here, stamped exactly as the page's
+// loadScript('/assets/...') / css.href calls are (buildVersionedHtml: first root with the file wins, bare URL if none; then
+// the slim DataTables cut), so the later request is served from the preload. The Lato 400 / 600 latin files are taken from the
+// @font-face rules of the critical CSS (the faces the first rows are set in; they were requested only once the table was drawn).
+// Tags already in <head> are not added again.
+const RESULTS_PRELOADS = [['script', '/assets/js/datatables/datatables.min.js'], ['script', '/assets/js/search-render.js'],
+    ['script', '/assets/js/natural.js'], ['script', '/assets/js/strip-html.js'], ['style', '/assets/js/datatables/datatables.min.css']];
+function resultsPreloads(html) {
+    const have = new Set([...html.slice(0, html.indexOf('</head>')).matchAll(/<link\b[^>]*>/g)]
+        .filter(m => /\brel="preload"/.test(m[0])).map(m => (/\bhref="([^"]*)"/.exec(m[0]) || [])[1]));
+    const tags = [];
+    const add = (href, attrs) => { if (!have.has(href)) { have.add(href); tags.push(`<link rel="preload" ${attrs} href="${htmlAttr(href)}">\n`); } };
+    for (const [as, url] of RESULTS_PRELOADS) {
+        const prefix = '/assets', rel = url.slice(prefix.length + 1);
+        const v = HTML_ASSET_URL_ROOTS[prefix].map(root => getAssetVersion(path.join(root, rel))).find(Boolean);
+        add(slimDataTables(v ? `${url}?v=${v}` : url), `as="${as}"`);
+    }
+    const crit = CRITICAL.results;
+    if (crit) {
+        const faces = crit.css.match(/@font-face\s*\{[^}]*\}/g) || [];
+        for (const weight of [400, 600]) {
+            const face = faces.find(f => /font-family:\s*["']?Lato["']?\s*[;}]/.test(f) && /font-style:\s*normal/.test(f) &&
+                new RegExp(`font-weight:\\s*${weight}\\s*[;}]`).test(f) && /unicode-range:[^;}]*U\+0000-00FF/i.test(f));
+            const url = face && /url\(\s*["']?(\/[^"')]+)/.exec(face);
+            if (url) add(url[1], 'as="font" type="font/woff2" crossorigin');
+        }
+    }
+    return tags.join('');
 }
 // Critical CSS per screen (scripts/critical-css.js, configs/critical/<state>.css: the server-rendered reader, and
 // home / search results / contents): inlined, and the stylesheets it was cut from then load without blocking. Only
