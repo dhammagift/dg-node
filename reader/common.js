@@ -196,7 +196,7 @@ onReady(() => {
       <ul>
         <li id="sm-quote"><img src="/assets/svg/copy.svg" class="menu-icon" alt=""> ${labels.quote}</li>
         <li id="sm-paragraph"><img src="/assets/svg/copy.svg" class="menu-icon" alt=""> ${labels.paragraph}</li>
-        <li id="sm-link"><img src="/assets/svg/share-nodes.svg" class="menu-icon" alt=""> ${labels.share}</li>
+        <li id="sm-link"><img src="/assets/svg/share.svg" class="menu-icon" alt=""> ${labels.share}</li>
         <li id="sm-audio"><img src="/assets/svg/play.svg" class="menu-icon" alt=""> ${labels.audio}</li>
         <li id="sm-bookmark"><img src="/assets/svg/star-black.svg" class="menu-icon" alt=""> ${labels.bookmark}</li>
         <li id="sm-memo"><img src="/assets/svg/memo-black.svg" class="menu-icon" alt=""> ${labels.memo}</li>
@@ -239,7 +239,7 @@ onReady(() => {
             const menuItems = {
                 'sm-quote': { icon: 'copy.svg', text: freshLabels.quote },
                 'sm-paragraph': { icon: 'copy.svg', text: freshLabels.paragraph },
-                'sm-link': { icon: 'share-nodes.svg', text: freshLabels.share },
+                'sm-link': { icon: 'share.svg', text: freshLabels.share },
                 'sm-audio': { icon: 'play.svg', text: freshLabels.audio },
                 'sm-bookmark': { icon: 'star-black.svg', text: freshLabels.bookmark },
                 'sm-compare': { icon: 'code-compare-solid-full.svg', text: freshLabels.compare }
