@@ -60,7 +60,10 @@ function applyLocalization() {
     if (btnGoogle) btnGoogle.innerHTML = `<i class="fa-brands fa-google me-2"></i> ${translations.google}`;
     
     const btnPhrase = el('btn-phrase-login');
-    if (btnPhrase) btnPhrase.textContent = translations.loginPhrase;
+    if (btnPhrase) {
+        btnPhrase.textContent = translations.loginPhrase;
+        btnPhrase.disabled = false;
+    }
 
     if (el('sync-time-label')) el('sync-time-label').textContent = translations.syncLabel;
     if (el('lbl-sync')) el('lbl-sync').textContent = translations.lblSync;
@@ -183,9 +186,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
+function readLocalArray(key) {
+    try {
+        const v = JSON.parse(localStorage.getItem(key));
+        return Array.isArray(v) ? v : [];
+    } catch (e) {
+        return [];
+    }
+}
+
 function hasLocalData() {
-    const hist = JSON.parse(localStorage.getItem('localSearchHistory')) || [];
-    const favs = JSON.parse(localStorage.getItem('dg_favorites')) || [];
+    const hist = readLocalArray('localSearchHistory');
+    const favs = readLocalArray('dg_favorites');
     return hist.length > 0 || favs.length > 0;
 }
 
@@ -265,10 +277,18 @@ async function uiDeleteAccount() {
     if (confirm(confirmMsg)) {
         const btnDelete = document.getElementById('lbl-delete');
         if (btnDelete) btnDelete.textContent = translations.delete + "...";
-        if (typeof showBubbleNotification === 'function') {
-            showBubbleNotification(isRu ? "🗑️ Данные в облаке удалены" : "🗑️ Cloud data deleted");
+        try {
+            if (typeof syncDeleteData === 'function') await syncDeleteData();
+            if (typeof showBubbleNotification === 'function') {
+                showBubbleNotification(isRu ? "🗑️ Данные в облаке удалены" : "🗑️ Cloud data deleted");
+            }
+        } catch (e) {
+            if (typeof showBubbleNotification === 'function') {
+                showBubbleNotification(isRu ? "Ошибка" : "Error", 4000, 'error');
+            }
+        } finally {
+            if (btnDelete) btnDelete.textContent = translations.delete;
         }
-        if (typeof syncDeleteData === 'function') await syncDeleteData();
     }
 }
 
@@ -298,7 +318,7 @@ async function uiLoginPhrase(skipCheck = false) {
             const hashedId = "anon_" + hashHex.substring(0, 24);
 
             input.value = ''; 
-            if (typeof syncEnablePhrase === 'function') syncEnablePhrase(rawPhrase, hashedId);
+            if (typeof syncEnablePhrase === 'function') await syncEnablePhrase(rawPhrase, hashedId);
         } catch(e) {
             if (btn) {
                 btn.disabled = false;
@@ -373,21 +393,30 @@ window.uiRestoreFilePicked = async function(input) {
     try { parsed = JSON.parse(await file.text()); } catch (e) {}
     const local = parsed && parsed.localStorage;
 
-    if (!local || typeof local !== 'object') {
+    if (!local || typeof local !== 'object' || Array.isArray(local)) {
         if (typeof showBubbleNotification === 'function') showBubbleNotification(translations.restoreBadFile, 4000, 'error');
         return;
     }
     if (!confirm(translations.restoreConfirm)) return;
 
-    for (const key in local) {
-        if (!backupSkipKey(key) && typeof local[key] === 'string') {
-            localStorage.setItem(key, local[key]);
+    try {
+        for (const key in local) {
+            if (!backupSkipKey(key) && typeof local[key] === 'string') {
+                localStorage.setItem(key, local[key]);
+            }
         }
+    } catch (e) {
+        if (typeof showBubbleNotification === 'function') {
+            showBubbleNotification(isRu ? "Ошибка" : "Error", 4000, 'error');
+        }
+        return;
     }
 
     // Signed in: push the restored settings up now, while the change is still
     // queued; a page reload would drop the queue. No-op when logged out.
-    if (typeof forceSyncNow === 'function') await forceSyncNow();
+    if (typeof forceSyncNow === 'function') {
+        try { await forceSyncNow(); } catch (e) {}
+    }
 
     if (typeof showBubbleNotification === 'function') showBubbleNotification(translations.restoreDone);
     setTimeout(() => location.reload(), 1000);
@@ -509,10 +538,15 @@ window.renderLoginPageUI = function(user, phraseId) {
             if (typeof forceSyncNow === 'function') {
                 forceSyncNow().then(() => {
                     localStorage.setItem('lastSyncTime', Date.now());
+                }).catch(() => {}).finally(() => {
                     el('sync-last-time').textContent = getFormattedTime();
                     el('sync-last-time').classList.remove('text-primary');
                     window.isInitialSyncing = false;
                 });
+            } else {
+                el('sync-last-time').textContent = getFormattedTime();
+                el('sync-last-time').classList.remove('text-primary');
+                window.isInitialSyncing = false;
             }
         } else {
             el('sync-last-time').textContent = getFormattedTime();
