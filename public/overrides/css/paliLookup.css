@@ -498,5 +498,8 @@ details.dg-meta { /* no .popup: the article is drawn inside the popup's own fram
   border-left-color: #149c7c !important;
 }
 i[style*="b8862e"] {
+  color: #0b6b55 !important; /* light theme: a deeper green, #149c7c read pale on the light popup (owner 2026-12-18) */
+}
+.dark i[style*="b8862e"] {
   color: #149c7c !important;
 }
