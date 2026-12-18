@@ -1032,6 +1032,7 @@ function createPopup() {
             isDragging = false;
             popup.querySelector('iframe').style.pointerEvents = 'auto';
             popup.classList.remove('dragging');
+            keepPopupOnScreen(popup); // dragged past the window edge: back inside, its header reachable
             savePopupState();
         }
     }
