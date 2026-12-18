@@ -4449,6 +4449,8 @@
         if (rsubState) { closeRsubp(); return true; }
         if (subp && subp.getAttribute('data-open') === 'true') { closeBellPopup(); return true; }
         if (shown('dg-lpmenu')) { document.getElementById('dg-lpmenu').hidden = true; return true; }
+        var dict = document.getElementById('dg-dict-popup');
+        if (dict && dict.style.display === 'block') { dict.querySelector('.close-btn').click(); return true; } // paliLookup.js
         if (shown('dg-ts')) { tsClose(); return true; }
         if (isQuickOpen()) { closeQuick(); return true; }
         if (isMegaOpen()) { closeMega(); return true; }
@@ -4477,7 +4479,7 @@
             var subp = document.getElementById('subp'), lp = document.getElementById('dg-lpmenu'), ts = document.getElementById('dg-ts');
             return !!(rsubState || (subp && subp.getAttribute('data-open') === 'true') || (lp && !lp.hidden) || (ts && !ts.hidden) ||
                 isQuickOpen() || isMegaOpen() || (currentSheetKey && !settingsSheetOpen) || document.querySelector('#dg-drawer.show') ||
-                document.querySelector('.quick-modal-container.open'));
+                document.querySelector('.quick-modal-container.open') || document.querySelector('#dg-dict-popup[style*="display: block"]'));
         }
         var ours = false, swallow = false, wasOpen = false, tmr;
         // Back arrived on a leftover overlay entry by a full page load (a link inside the overlay
@@ -4520,7 +4522,7 @@
             setTimeout(function () { navigating = false; }, 4000);
         }, true);
         new MutationObserver(function () { clearTimeout(tmr); tmr = setTimeout(sync, 0); })
-            .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-open'] });
+            .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-open', 'style'] }); // style: the dictionary popup shows by display
         // Capture: runs before the router's popstate (search/index.html), which must not re-route
         // for a pop that only closed an overlay.
         window.addEventListener('popstate', function (e) {

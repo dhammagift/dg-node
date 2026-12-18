@@ -332,7 +332,8 @@ async function handleWordLookup(word, event) {
         dictUrl = `https://dict.dhamma.gift/${window.isRu ? "ru/" : ""}?silent&theme=${currentTheme}&q=`;
     }
 
-    const { popup, overlay, iframe } = getPopup();
+    const { popup, overlay } = getPopup();
+    let iframe = popupElements.iframe;
 
     let translation = "";
 
@@ -376,8 +377,9 @@ async function handleWordLookup(word, event) {
     }
     else {
         const url = `${dictUrl}${encodeURIComponent(cleanedWord)}`;
-        iframe.removeAttribute('srcdoc');
+        iframe = freshDictFrame();
         iframe.src = url;
+        popup.style.visibility = '';
     }
     // The online dictionary (dict.dhamma.gift) opens at its own 110% (ddg-ui home.js, the app-like base), and Chromium
     // also carries this page's zoom (dgUiBase: 1.1 phone, 1.2 tablet) into the frame: the base twice, its text ~7% bigger
@@ -455,6 +457,7 @@ async function handleWordLookup(word, event) {
 
         let finalHeight = Math.min(Math.max(contentHeight + 20, minHeight), maxHeight);
 
+        iframe = freshDictFrame();
         iframe.srcdoc = `
             <!DOCTYPE html>
             <html lang="en" class="dict-iframe-html ${themeClass}">
@@ -471,11 +474,17 @@ async function handleWordLookup(word, event) {
 
         applyPopupSizeForMode(popup);
         popup.style.height = `${finalHeight}px`;
+        // Laid out now, seen once the frame has its page: shown at once it was an empty box for a frame or
+        // two before the article (the flicker on open, owner 2026-12-18)
+        popup.style.visibility = 'hidden';
         popup.style.display = 'block';
         overlay.style.display = 'block';
         keepPopupOnScreen(popup);
+        const reveal = () => { if (seq === lookupSeq) popup.style.visibility = ''; };
+        setTimeout(reveal, 1500); // the article never loaded: still show the box rather than nothing
 
         iframe.onload = function() {
+            reveal();
             // The DG glossary's segment link (scripts/dpd-dg-glossary.py): opens the text in this page's reader, no reload - the
             // same path a link in the text takes, so the app opens it offline too; target=_top is only the fallback.
             try {
@@ -875,6 +884,7 @@ function createPopup() {
 
     const popup = document.createElement('div');
     popup.classList.add('popup');
+    popup.id = 'dg-dict-popup'; // home.js: a phone's Back closes it like the other windows
     popup.style.position = 'fixed';
     popup.style.maxWidth = '100%';
     popup.style.maxHeight = '1200px';
@@ -983,7 +993,7 @@ function createPopup() {
 
     function startDrag(e) {
         isDragging = true;
-        iframe.style.pointerEvents = 'none';
+        popup.querySelector('iframe').style.pointerEvents = 'none';
         popup.classList.add('dragging');
 
         // The popup can be positioned via left/top, right/top (default corner placement, see
@@ -1020,7 +1030,7 @@ function createPopup() {
     function stopDrag() {
         if (isDragging) {
             isDragging = false;
-            iframe.style.pointerEvents = 'auto';
+            popup.querySelector('iframe').style.pointerEvents = 'auto';
             popup.classList.remove('dragging');
             savePopupState();
         }
@@ -1031,7 +1041,7 @@ function createPopup() {
     function startResize(e, resizeType = 'corner') {
         isResizing = true;
         currentResizeType = resizeType; 
-        iframe.style.pointerEvents = 'none';
+        popup.querySelector('iframe').style.pointerEvents = 'none';
         popup.classList.add('resizing');
 
         startWidth = parseInt(document.defaultView.getComputedStyle(popup).width, 10);
@@ -1074,7 +1084,7 @@ function createPopup() {
     function stopResize() {
         if (isResizing) {
             isResizing = false;
-            iframe.style.pointerEvents = 'auto';
+            popup.querySelector('iframe').style.pointerEvents = 'auto';
             popup.classList.remove('resizing');
            savePopupState();
         }
@@ -1111,13 +1121,26 @@ function createPopup() {
 
 let popupElements = null;
 
+// A new frame for every page the popup shows. A navigation inside a frame that already showed a page adds a browser
+// history entry: Back then paged the frame back (a white box) instead of closing the popup (owner 2026-12-18).
+// A fresh frame's first page replaces its blank start and adds nothing.
+function freshDictFrame() {
+    const old = popupElements.iframe;
+    const f = old.cloneNode(false);
+    f.removeAttribute('srcdoc');
+    f.removeAttribute('src');
+    old.replaceWith(f);
+    popupElements.iframe = f;
+    return f;
+}
+
 function getPopup() {
     if (popupElements) return popupElements;
 
     popupElements = createPopup();
 
-    popupElements.iframe.addEventListener('mouseover', () => {
-        window.focus();
+    popupElements.popup.addEventListener('mouseover', (e) => { // on the popup: the frame element is replaced per word
+        if (e.target.tagName === 'IFRAME') window.focus();
     });
 
     popupElements.closeBtn.addEventListener('click', (event) => {
@@ -1125,8 +1148,7 @@ function getPopup() {
         lookupSeq++;
         popupElements.popup.style.display = 'none';
         popupElements.overlay.style.display = 'none';
-        popupElements.iframe.removeAttribute('srcdoc');
-        popupElements.iframe.src = '';
+        freshDictFrame();
     });
 
     popupElements.overlay.addEventListener('click', (event) => {
@@ -1134,8 +1156,7 @@ function getPopup() {
         lookupSeq++;
         popupElements.popup.style.display = 'none';
         popupElements.overlay.style.display = 'none';
-        popupElements.iframe.removeAttribute('srcdoc');
-        popupElements.iframe.src = '';
+        freshDictFrame();
     });
 
     return popupElements;
