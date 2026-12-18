@@ -4154,7 +4154,8 @@ body.dg-state-results #search-pane b.match, body.dg-state-results #search-pane b
 body.dg-state-results #search-pane a.mirror-link { font-size: 12.5px; padding: 1px 3px; border-radius: 4px; color: var(--dg-tblue); }
 body.dg-state-results #search-pane a.mirror-link:hover { background: var(--dg-accent-bg); text-decoration: underline; }
 /* раскрытая цитата (reference .cseg) */
-body.dg-state-results #search-pane ul.dtr-details { max-width: calc(76ch + 20px); } /* + the 20px ✦ gutter, see the overflow rule below */
+/* display:block: DataTables' own rule (table.dataTable > tbody > tr.child ul.dtr-details, higher specificity) keeps the list inline-block, so a short quote shrank to its content and its 48%/48% grid took only half the row; a block list fills the cell and one text (no translation) takes the whole width */
+body.dg-state-results #search-pane ul.dtr-details { display: block; max-width: calc(76ch + 20px); } /* + the 20px ✦ gutter, see the overflow rule below */
 body.dg-state-results #search-pane ul.dtr-details > li { border: 0; padding: 0; }
 body.dg-state-results #search-pane .quote-segment .pli-lang { font-size: 14.5px; line-height: 1.6; color: var(--dg-text); }
 body.dg-state-results #search-pane .quote-segment .right-column .quote { font-size: 13.5px; line-height: 1.6; color: var(--dg-text-2) !important; font-weight: 400; }

@@ -437,11 +437,24 @@ onReady(() => {
                 finalUrl = finalUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/gi, 'https://dhamma.gift');
             }
 
-            navigator.clipboard.writeText(finalUrl).then(() => {
-                if (typeof showBubbleNotification === 'function') {
-                    showBubbleNotification(getContextMenuLabels().linkCopied);
-                }
-            });
+            const copyLink = () => {
+                navigator.clipboard.writeText(finalUrl).then(() => {
+                    if (typeof showBubbleNotification === 'function') {
+                        showBubbleNotification(getContextMenuLabels().linkCopied);
+                    }
+                });
+            };
+            // Touch devices with Web Share: the native sheet (title = the text's name). A cancel (AbortError)
+            // is not an error; any other failure falls back to copying, as before.
+            const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+            if (touch && typeof navigator.share === 'function') {
+                navigator.share({ title: document.title, url: finalUrl }).catch((err) => {
+                    if (err && err.name === 'AbortError') return;
+                    copyLink();
+                });
+                return;
+            }
+            copyLink();
         } catch (err) {
             console.error('URL parse error', err);
         }
