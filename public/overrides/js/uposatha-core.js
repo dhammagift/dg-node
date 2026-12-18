@@ -27,14 +27,18 @@
   var ldFmt = {}, offFmt = {};
   function localDay(date, tz) { return (ldFmt[tz] || (ldFmt[tz] = new Intl.DateTimeFormat('en-CA', { timeZone: tz }))).format(date); } // yyyy-mm-dd, sortable
   function offsetMs(utcMs, tz) {
-    var v = {};
+    var ms = Math.floor(utcMs / 1000) * 1000, v = {};
     (offFmt[tz] || (offFmt[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })))
-      .formatToParts(new Date(utcMs)).forEach(function (p) { v[p.type] = +p.value; });
-    return Date.UTC(v.year, v.month - 1, v.day, v.hour, v.minute, v.second) - utcMs;
+      .formatToParts(new Date(ms)).forEach(function (p) { v[p.type] = +p.value; });
+    return Date.UTC(v.year, v.month - 1, v.day, v.hour, v.minute, v.second) - ms;
   }
   function zonedToUtc(y, m, d, h, tz) { // the UTC moment of hour `h` on the calendar date y-m-d in `tz`
     var wall = Date.UTC(y, m - 1, d, h, 0, 0), utc = wall;
-    for (var i = 0; i < 2; i++) utc = wall - offsetMs(utc, tz);
+    for (var i = 0; i < 3; i++) {
+      var next = wall - offsetMs(utc, tz);
+      if (next === utc) break;
+      utc = next;
+    }
     return new Date(utc);
   }
   function sunEvent(kind, y, m, d, tz, obs) { // the Sun's rise / set on the date at the observer's place, or null
@@ -44,7 +48,10 @@
   }
   function tithiAt(date) { return Math.floor(A.MoonPhase(date) / 12) + 1; }
   function dayNo(tithi) { return tithi <= 15 ? tithi : tithi - 15; }
-  function ymdAdd(ymd, n) { return new Date(Date.parse(ymd) + n * DAY).toISOString().slice(0, 10); }
+  function ymdAdd(ymd, n) {
+    var p = ymd.split('-').map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+  }
 
   // ---- the key days are the phase moments -------------------------------------------------------
   //
@@ -81,7 +88,13 @@
         r.skipped = r.skipped.filter(function (x) { return UPOSATHA.indexOf(x) === -1; }); // the key days are pinned: no note about a skipped 8th, 14th or 15th
       }
       if (quarter === 0 || quarter === 2) { // the day before a 15th is a 14th
-        var before = r ? rows[rows.indexOf(r) - 1] : rows[rows.length - 1];
+        var before = null;
+        if (r) {
+          var idx = rows.indexOf(r);
+          if (idx > 0) before = rows[idx - 1];
+        } else {
+          before = rows[rows.length - 1];
+        }
         if (before && !before.uposatha) { before.names = [quarter === 0 ? 29 : 14]; before.uposatha = true; }
       }
       q = A.NextMoonQuarter(q);
@@ -131,7 +144,7 @@
   function markPhases(rows, byYmd, tz, from, to) { // the modern scheme: the date on which each of the four principal phases falls
     rows.forEach(function (r) { r.uposatha = false; r.names = []; r.keptWith = []; r.skipped = []; r.repeats = false; });
     var q = A.SearchMoonQuarter(new Date(Date.parse(from) - 2 * DAY));
-    for (;;) {
+    for (var guard = 0; guard < 600; guard++) {
       var at = q.time.date, ymd = localDay(at, tz);
       if (ymd > to) break;
       var r = byYmd[ymd];
