@@ -682,7 +682,9 @@ window.addEventListener('storage', (e) => {
 // load that happened by itself; the SPA and the app open the text in place, and the reader stayed
 // hidden under the still-open modal (tablet test). Capture phase: the app's native-bridge.js handles
 // these links in its own document capture listener and stops propagation, so a bubble listener never ran.
-document.addEventListener('click', (e) => {
+// On window, not document: that listener calls stopImmediatePropagation on target="_blank" links (every
+// 4 Ariyasaccāni link) and was registered first, so a document listener here still never ran (owner 2026-12-18).
+window.addEventListener('click', (e) => {
     if (!window.quickModalIsOpen || !window.quickModal || !e.target.closest) return;
     const a = e.target.closest('a[href]');
     if (!a || !window.quickModal.contains(a)) return;
