@@ -250,18 +250,16 @@ function resetGlobalSessionTimer() {
             const switcher = document.getElementById('lang-switcher');
             if (switcher) {
                 const currentPath = window.location.pathname;
-                const currentSearch = window.location.search; // Сохраняем все GET-параметры (?text=...)
-                let ruPath, enPath;
-
-                if (window.memoLang === 'ru') {
-                    // Убираем /ru/, /r/ или /ml/ для английской версии
-                    enPath = currentPath.replace(/^\/(ru|r|ml)\//, '/');
-                    ruPath = currentPath;
-                } else {
-                    // Добавляем /ru/ для русской версии
-                    ruPath = '/ru' + (currentPath === '/' ? '' : currentPath);
-                    enPath = currentPath;
-                }
+                // Keep all GET params (?text=...) except lang: a stale ?lang= would override the path and break the switch
+                const switchParams = new URLSearchParams(window.location.search);
+                switchParams.delete('lang');
+                const currentSearch = switchParams.toString() ? '?' + switchParams.toString() : '';
+                // Build both links from the path itself, not from memoLang (which ?lang= may override)
+                const hasLangPrefix = /^\/(ru|r|ml)\//.test(currentPath);
+                // Strip /ru/, /r/ or /ml/ for the English version
+                const enPath = currentPath.replace(/^\/(ru|r|ml)\//, '/');
+                // Add /ru/ for the Russian version unless the path already has a prefix
+                const ruPath = hasLangPrefix ? currentPath : '/ru' + (currentPath === '/' ? '' : currentPath);
 
                 if (window.memoLang === 'ru') {
                     switcher.innerHTML = `
@@ -286,7 +284,8 @@ function resetGlobalSessionTimer() {
 
             if (!textInput) return;
 
-            function getMemoData() {
+            // persist=true writes long text to localStorage; only the save click needs that (input handlers must not leak keys)
+            function getMemoData(persist = false) {
                 const currentText = textInput.value.trim();
                 let memoSlug, memoTitle;
 
@@ -342,7 +341,7 @@ function resetGlobalSessionTimer() {
                         // Создаем уникальный ID на основе текста, чтобы не плодить дубликаты
                         const hash = Math.abs(currentText.split('').reduce((a,b) => (((a << 5) - a) + b.charCodeAt(0))|0, 0));
                         const storageId = "dg_memodata_" + hash;
-                        localStorage.setItem(storageId, currentText);
+                        if (persist) localStorage.setItem(storageId, currentText);
                         params.set('saved_id', storageId); // В URL пойдет только короткий ID
                     } else {
                         params.set('text', currentText);
@@ -405,6 +404,7 @@ if (favBtn) {
         if (e.key === 'dg_favorites') updateMemoIcon();
     });
 
+    window.updateMemoIcon = updateMemoIcon; // used by the load handler and clear button, outside this closure
     setTimeout(updateMemoIcon, 100);
     textInput.addEventListener('input', updateMemoIcon);
     const settingsPanel = document.getElementById('ttsSettings');
@@ -415,7 +415,7 @@ if (favBtn) {
 
     favBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        const positionData = getMemoData();
+        const positionData = getMemoData(true);
         
         if (!positionData) {
             alert(window.memoLang === 'ru' ? 'Сначала введите текст!' : 'Please enter text first!');
@@ -990,10 +990,13 @@ function преобразоватьТекст() {
                 return `<span class="pli-lang" style="font-size: 1.4rem;">${num}</span>`; 
             }
 
-            const перваяБуква = word.match(/^\p{L}/u); 
+            // Leading punctuation like ( « ' is kept, the word's first letter still gets its span
+            const ведущиеЗнаки = word.match(/^[\p{M}\p{S}\p{P}]*/u)[0];
+            const wordRest = word.slice(ведущиеЗнаки.length);
+            const перваяБуква = wordRest.match(/^\p{L}/u); 
             if (перваяБуква) {
-                const cleanWord = word.replace(/['"“‘.,!?;:—\-]/g, "");
-                return `<span class="mem-trigger pli-lang" lang="pi" data-word="${cleanWord}" onclick="showBubble(this, event)" onmouseenter="handleBubbleHover(this, event)" onmouseleave="handleBubbleLeave(this, event)">${перваяБуква[0]}</span>`;
+                const cleanWord = wordRest.replace(/['"“‘.,!?;:—\-]/g, "");
+                return ведущиеЗнаки + `<span class="mem-trigger pli-lang" lang="pi" data-word="${cleanWord}" onclick="showBubble(this, event)" onmouseenter="handleBubbleHover(this, event)" onmouseleave="handleBubbleLeave(this, event)">${перваяБуква[0]}</span>`;
             } else {
                 const диакритическиеСимволы = word.match(/^[\p{M}\p{N}\p{S}\p{P}]/u);
                 return диакритическиеСимволы ? диакритическиеСимволы[0] : '';
@@ -1044,6 +1047,11 @@ function очистить() {
             url.searchParams.delete('saved_id');
             window.history.replaceState({}, document.title, url.toString());
         }
+
+        // Stop playback and refresh title / favorites star for the now-empty text
+        stopMemoTTS(true);
+        updatePageTitle();
+        if (typeof window.updateMemoIcon === 'function') window.updateMemoIcon();
     }
 }
 
@@ -1216,6 +1224,8 @@ window.addEventListener('load', function() {
 
     if (typeof toggleLoopInputVisibility === 'function') toggleLoopInputVisibility();
 
+    // Fields are filled from the URL/localStorage only now, so refresh the favorites star (the 100ms timer may have run earlier)
+    if (typeof window.updateMemoIcon === 'function') window.updateMemoIcon();
 });
 
         function toggleLoopInputVisibility() {
@@ -1681,7 +1691,9 @@ document.addEventListener('tts-range-finished', () => {
         return;
     }
 
-    const endDelaySec = parseFloat(document.getElementById("ttsEndDelay").value) || 10;
+    // Default to 10s only when the field is empty/invalid; an explicit 0 means no pause
+    const endDelayRaw = parseFloat(document.getElementById("ttsEndDelay").value);
+    const endDelaySec = Number.isNaN(endDelayRaw) ? 10 : endDelayRaw;
     const FIXED_PAUSE = endDelaySec * 1000; 
     const lCycle = window.memoLang === 'ru' ? 'Конец.' : 'End.';
 
@@ -1714,8 +1726,11 @@ document.addEventListener('tts-range-finished', () => {
 
 
         document.addEventListener('click', (e) => {
-            window.memoNextAllowedTime = 0; 
-            window.memoLockId++; 
+            // Only player controls cancel a pending delayed play/speak; unrelated page clicks must not stall playback
+            if (e.target.closest('.play-main-button, .close-tts-btn, #tts-virtual-container, #voice-player-container')) {
+                window.memoNextAllowedTime = 0; 
+                window.memoLockId++; 
+            }
             
             const playMainBtn = e.target.closest('.play-main-button');
             const closeMainBtn = e.target.closest('.close-tts-btn');
@@ -2035,7 +2050,9 @@ async function downloadMemoAudio() {
                 segmentSsml += `<break time="${delay}s"/>`;
             }
 
-            if (currentSsmlInner.length + segmentSsml.length > 4500) {
+            // Google TTS limit is in UTF-8 bytes, not characters (Devanagari/Cyrillic/Thai are 2-3 bytes per char)
+            const utf8Bytes = (str) => new TextEncoder().encode(str).length;
+            if (utf8Bytes(currentSsmlInner) + utf8Bytes(segmentSsml) > 4500) {
                 if (currentSsmlInner.length > 0) {
                     await fetchAudioChunk(currentSsmlInner);
                     currentSsmlInner = "";
