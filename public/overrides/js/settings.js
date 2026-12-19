@@ -544,7 +544,9 @@ window.activateSegmentForTTS = function(element, force) {
 
     let targetElement = element;
     if (!targetElement.matches('[class*="-lang"]')) {
-        const childLang = targetElement.querySelector('[class*="-lang"]');
+        // the first line shown: with the Pali hidden the first one is the hidden Pali, the mark went unseen (owner 2026-12-19)
+        const langs = targetElement.querySelectorAll('[class*="-lang"]');
+        const childLang = Array.prototype.find.call(langs, n => getComputedStyle(n).display !== 'none') || langs[0];
         if (childLang) {
             targetElement = childLang;
         } else {

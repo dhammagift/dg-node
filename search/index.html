@@ -176,8 +176,16 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
         // a verse couplet is drawn as one line under its first id (thig12.1: 6.1 holds 6.1 and 6.2): the reader's fallback
         var el = document.getElementById(seg) || document.querySelector('[id^="' + seg.replace(/"/g, '') + ':"]')
           || (typeof ScrollManager !== 'undefined' && ScrollManager.findFallbackElement ? ScrollManager.findFallbackElement(seg) : null);
-        return el && (el.querySelector('b.match.finder') || el);   // the found word, not a segment taller than the screen
+        return el && window.dgFoundPart(el);
       };
+    };
+    // the found word, not a segment taller than the screen; with the Pali hidden the word (in the Pali) has no box and the
+    // page went to the top: the segment's first shown line then (owner 2026-12-19)
+    window.dgFoundPart = function (el) {
+      var shown = function (n) { return n && n.getClientRects().length; };
+      var w = el.querySelector('b.match.finder');
+      if (shown(w)) return w;
+      return Array.prototype.find.call(el.querySelectorAll('[class*="-lang"]'), shown) || el;
     };
     // centred, or a little under the top when the line is taller than most of the screen
     window.dgLinePlace = function (el) { var h = el.getBoundingClientRect().height; return Math.max(innerHeight * 0.12, (innerHeight - h) / 2); };
@@ -204,7 +212,7 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
         // mark: a link to a line - the line is marked the moment it exists (the server's text), not once the reader has built
         // its own text ~1.5 s later (owner 2026-11-29); the element activateSegmentForTTS marks after the build, the row's
         // first line; the line itself only: while the page is still arriving the finder falls back to the line before it
-        var row = markSeg && (document.getElementById(markSeg) || document.querySelector('[id^="' + markSeg.replace(/"/g, '') + ':"]')), line = row && (row.matches('[class*="-lang"]') ? row : row.querySelector('[class*="-lang"]'));
+        var row = markSeg && (document.getElementById(markSeg) || document.querySelector('[id^="' + markSeg.replace(/"/g, '') + ':"]')), line = row && (row.matches('[class*="-lang"]') ? row : (Array.prototype.find.call(row.querySelectorAll('[class*="-lang"]'), function (n) { return getComputedStyle(n).display !== 'none'; }) || row.querySelector('[class*="-lang"]')));
         if (line && !line.classList.contains('active-word')) line.classList.add('active-word');
         var d = el.getBoundingClientRect().top - place(el);
         if (Math.abs(d) < 1) return false;

@@ -3146,7 +3146,7 @@ async function initReader() {
                 else if (hold) (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => hold.ready());
                 // the found word, not the whole segment: with several editions a segment is taller than a phone's screen,
                 // and centring it left the word ~450 px above the top (QA 2026-11-07, /dn2:57.2?s=kacchap, 6 editions)
-                else if (window.dgScrollToElement) window.dgScrollToElement(target.querySelector('b.match.finder') || target, 'center', instant);
+                else if (window.dgScrollToElement) window.dgScrollToElement(window.dgFoundPart ? window.dgFoundPart(target) : (target.querySelector('b.match.finder') || target), 'center', instant);
                 else target.scrollIntoView({ block: 'center', behavior: instant ? 'instant' : 'smooth' });
                 // Same fallback pattern as smoothScroll.js's highlightById/highlightAllById —
                 // this initial-load scroll used to jump to the segment without ever marking it
