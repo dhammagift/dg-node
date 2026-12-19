@@ -286,7 +286,7 @@
             return `<p class="st"><span class="gi">⟳</span>${ru ? 'Ищем в словаре' : 'Searching the dictionary'}<span class="sub">${ru ? 'обычно до 10 секунд' : 'usually up to 10 seconds'}</span></p>
     <div class="aiwords">${wordSkeleton()}</div>`;
         }
-        return `<p class="st"><span class="gi">⟳</span>${ru ? 'Ищем по смыслу' : 'Searching by meaning'}<span class="sub">${ru ? 'обычно несколько секунд — словарь и поиск дольше пишущей машинки' : 'usually a few seconds — the dictionary and the search take longer than the typewriter'}</span></p>
+        return `<p class="st"><span class="gi">⟳</span>${ru ? 'Ищем по смыслу' : 'Searching by meaning'}<span class="sub">${ru ? 'обычно несколько секунд' : 'usually a few seconds'}</span></p>
     <div class="aiskel">
       <div class="skl" style="width:min(520px, 90%)"></div>
       <div class="aiwords">${wordSkeleton()}</div>
