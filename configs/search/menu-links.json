@@ -954,13 +954,6 @@
               "href": "/assets/materials/bupm_trn_by_nanatusita.pdf"
             },
             {
-              "label": "Минаев, 1869",
-              "title": "И. П. Минаев. Пратимокша-сутра. Буддийский служебник. СПб, 1869",
-              "desc": "Перевод с пали основателя русской индологии (PDF)",
-              "href": "/assets/materials/bupm_trn_by_minayev_1869.pdf",
-              "blank": true
-            },
-            {
               "label": "Patimokkha Bi пер. Ch Kabilsingh",
               "desc": "Бхиккхуни-патимоккха (PDF)",
               "href": "/assets/materials/bipm_trn_by_chatsumarn_kabilsingh.pdf",
@@ -1104,6 +1097,13 @@
             {
               "label": "ДН пер. А. Я. Сыркина «2025»",
               "href": "/documents/dn-syrkin-2020_edited_2025.pdf"
+            },
+            {
+              "label": "Патимоккха пер. И. П. Минаева, 1869",
+              "title": "И. П. Минаев. Пратимокша-сутра. Буддийский служебник. СПб, 1869",
+              "desc": "Перевод с пали основателя русской индологии (PDF)",
+              "href": "/assets/materials/bupm_trn_by_minayev_1869.pdf",
+              "blank": true
             }
           ]
         },
