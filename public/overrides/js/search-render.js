@@ -481,11 +481,26 @@ window.DgSearchRender = (function () {
                                                         decoration: 'underline'
                                                     });
                                                 } else if (part.startsWith('BOLD_START|')) {
-                                                    var match = part.split('|');
-                                                    formattedCell.push({
-                                                        text: match[1],
-                                                        bold: true,
-                                                        color: '#000000'
+                                                    var boldInner = part.slice('BOLD_START|'.length, part.length - '|BOLD_END'.length);
+                                                    var innerParts = boldInner.split(/(LINK_START\|.*?\|.*?\|LINK_END)/g);
+                                                    innerParts.forEach(function (innerPart) {
+                                                        if (!innerPart) return;
+                                                        if (innerPart.startsWith('LINK_START|')) {
+                                                            var nestedMatch = innerPart.split('|');
+                                                            formattedCell.push({
+                                                                text: nestedMatch[2],
+                                                                link: nestedMatch[1],
+                                                                bold: true,
+                                                                color: '#0d6efd',
+                                                                decoration: 'underline'
+                                                            });
+                                                        } else {
+                                                            formattedCell.push({
+                                                                text: innerPart,
+                                                                bold: true,
+                                                                color: '#000000'
+                                                            });
+                                                        }
                                                     });
                                                 } else {
                                                     var isDim = hasBold ? true : (lineIdx > 0);
