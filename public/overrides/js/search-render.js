@@ -527,7 +527,8 @@ window.DgSearchRender = (function () {
                                 $.fn.dataTable.ext.buttons.pdfHtml5.action.call(buttonContext, e, dt, node, pdfConfig, cb);
                             };
 
-                            if (typeof pdfMake === 'undefined') {
+                            // also when pdfmake loaded but vfs_fonts.js failed earlier (no pdfMake.vfs): load the fonts again
+                            if (typeof pdfMake === 'undefined' || !pdfMake.vfs) {
                                 var originalText = node.text();
                                 node.text(t('buttons.loading', 'Loading...'));
 
@@ -542,12 +543,14 @@ window.DgSearchRender = (function () {
                                     document.head.appendChild(script);
                                 };
 
-                                loadScript('/assets/js/pdfmake.min.js', function () {
+                                var loadFonts = function () {
                                     loadScript('/assets/js/vfs_fonts.js', function () {
                                         node.text(originalText);
                                         triggerPdfExport();
                                     });
-                                });
+                                };
+                                if (typeof pdfMake === 'undefined') loadScript('/assets/js/pdfmake.min.js', loadFonts);
+                                else loadFonts();
                             } else {
                                 triggerPdfExport();
                             }
@@ -813,6 +816,34 @@ window.DgSearchRender = (function () {
         return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
+    function escapeHtml(text) {
+        return String(text).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    // True if a user regex has a quantified group that itself holds an unbounded quantifier - (x+)+, (x*)*,
+    // (a+b)*, ((a+)b)+ - the classic catastrophic-backtracking shape. Escapes and [classes] are blanked first.
+    // (Overlapping alternations like (a|a)* are not detected.)
+    function hasNestedQuantifier(source) {
+        var s = source.replace(/\\./g, '_').replace(/\[[^\]]*\]/g, '_');
+        var stack = [];
+        var unbounded = /^(?:[+*]|\{\d+,\d*\})/;
+        for (var i = 0; i < s.length; i++) {
+            var c = s.charAt(i);
+            if (c === '(') stack.push(false);
+            else if (c === ')') {
+                var inner = stack.pop();
+                var quantified = unbounded.test(s.slice(i + 1));
+                if (inner && quantified) return true;
+                if ((inner || quantified) && stack.length) stack[stack.length - 1] = true;
+            } else if (stack.length && unbounded.test(s.slice(i))) {
+                stack[stack.length - 1] = true;
+            }
+        }
+        return false;
+    }
+
     // A keyword with regex metacharacters is the power-user path — matched against the raw text,
     // exactly as the server matches it.
     // one compiled matcher per keyword, not one per segment (a wide search renders tens of thousands)
@@ -824,12 +855,15 @@ window.DgSearchRender = (function () {
     function buildHighlightMatcher(highlightWord) {
         // "a && b" / "a & b" (several words at any distance, dg-node#26): each word highlighted on its own
         var parts = String(highlightWord).split(/\s&&?\s/).map(function (p) { return p.trim(); }).filter(Boolean);
-        var isRegex = parts.some(function (p) { return HIGHLIGHT_METACHARS.test(p); });
+        // A pattern with nested quantifiers could hang the tab: highlight such a query as plain literal text instead.
+        var isRegex = parts.some(function (p) { return HIGHLIGHT_METACHARS.test(p); }) &&
+            !parts.some(function (p) { return HIGHLIGHT_METACHARS.test(p) && hasNestedQuantifier(p); });
         // Search ignores punctuation between the keyword's letters (core/search-core.js
         // punctTolerantPattern): "evaṁ bhikkhave" highlights "evaṁ, bhikkhave" too.
         var source = parts.map(function (p) {
-            return HIGHLIGHT_METACHARS.test(p) ? p
-                : Array.from(foldForHighlight(p)).map(escapeForRegExp).join('[,;:!"\'“”‘’«»]*');
+            if (isRegex && HIGHLIGHT_METACHARS.test(p)) return p;
+            // regex mode matches the raw text, so plain parts must stay unfolded there (kāya, not kaya)
+            return Array.from(isRegex ? p : foldForHighlight(p)).map(escapeForRegExp).join('[,;:!"\'“”‘’«»]*');
         }).join('|');
         try {
             return { isRegex: isRegex, re: new RegExp(source, 'gi') };
@@ -895,7 +929,8 @@ window.DgSearchRender = (function () {
         var params = new URLSearchParams(window.location.search);
         // a clean search address (/kacchapa, as the page writes it) has no ?q=: the word is the path, else every such
         // search shared one key and its marks showed on all of them (Gemini review 2026-12-11)
-        var path = decodeURIComponent(window.location.pathname.replace(/^\/+/, ''));
+        var path = window.location.pathname.replace(/^\/+/, '');
+        try { path = decodeURIComponent(path); } catch (e) { /* malformed %-escape (/50%): keep the raw path */ }
         var q = params.get('q') || (path.indexOf('/') === -1 ? path : '') || '';
         var scope = params.get('scope') || 'default';
         return READ_MARKS_PREFIX + q.toLowerCase() + '|' + scope;
@@ -1189,7 +1224,7 @@ window.DgSearchRender = (function () {
                         // output uses (not text-muted) — coloring it only after the real data
                         // lands was a visible re-color flicker on every row for no reason.
                         if (row.__enriched === false && activeState.highlightWord) {
-                            return '<span class="pli-lang inputscript-ISOPali"><b class="match finder">' + activeState.highlightWord + '</b></span>';
+                            return '<span class="pli-lang inputscript-ISOPali"><b class="match finder">' + escapeHtml(activeState.highlightWord) + '</b></span>';
                         }
                         return '';
                     }
