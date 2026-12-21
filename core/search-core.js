@@ -1101,14 +1101,29 @@ function forEachWordForm(text, m, onWord) {
     }
 }
 
+// A query is a Pali search when it matches root or variant text anywhere in the result set:
+// then translation words stay out of the word reports. Translation-only searches keep them.
+function searchResultsHavePaliMatch(searchResults, keyword) {
+    const m = keywordMatchers(keyword);
+    for (const suttaId in searchResults) {
+        for (const seg of searchResults[suttaId].segments) {
+            for (const text of [seg.root_text, seg.variant]) {
+                if (text && m.prepare(text).match(m.matchRegex)) return true;
+            }
+        }
+    }
+    return false;
+}
+
 // Word report built directly from phase-1's raw grep matches — no file reads at all. Mirrors
 // legacy new/words.sh's grepForWords (its own dedicated grep, fully independent of the
 // quotes/citations report), just reusing the text buildMatchSkeleton already parsed instead of
 // grepping a second time. Keeps one preferred-translator match per (sutta, lang) so repeat
 // translations of the same text don't inflate word counts — same intent as
 // filterPreferredTranslators, but decided by translation key only (no file reads needed).
-function buildWordReportFast(searchResults, keyword) {
+function buildWordReportFast(searchResults, keyword, paliSearch) {
     const m = keywordMatchers(keyword);
+    const isPali = paliSearch !== undefined ? paliSearch : searchResultsHavePaliMatch(searchResults, keyword);
     const words = {};
 
     const inText = new Set();
@@ -1127,18 +1142,19 @@ function buildWordReportFast(searchResults, keyword) {
         for (const seg of suttaRes.segments) {
             addWordsFromText(wordFormsText(seg.root_text), suttaId, seg.segment);
             addWordsFromText(wordFormsText(seg.variant, true), suttaId, seg.segment, true);
-
-            const byLang = {};
-            for (const transKey of Object.keys(seg.translations)) {
-                const lang = transKey.split('_')[0];
-                (byLang[lang] = byLang[lang] || []).push(transKey);
-            }
-            for (const [lang, keys] of Object.entries(byLang)) {
-                const priorities = TRANSLATOR_PRIORITY[lang];
-                let chosen = priorities && priorities.find(p => keys.includes(p));
-                if (!chosen && lang === 'en') chosen = keys.find(k => k !== 'en_sujato' && k !== 'en_bodhi') || keys.find(k => k === 'en_sujato');
-                if (!chosen) chosen = keys[0];
-                addWordsFromText(seg.translations[chosen], suttaId, seg.segment);
+            if (!isPali) {
+                const byLang = {};
+                for (const transKey of Object.keys(seg.translations)) {
+                    const lang = transKey.split('_')[0];
+                    (byLang[lang] = byLang[lang] || []).push(transKey);
+                }
+                for (const [lang, keys] of Object.entries(byLang)) {
+                    const priorities = TRANSLATOR_PRIORITY[lang];
+                    let chosen = priorities && priorities.find(p => keys.includes(p));
+                    if (!chosen && lang === 'en') chosen = keys.find(k => k !== 'en_sujato' && k !== 'en_bodhi') || keys.find(k => k === 'en_sujato');
+                    if (!chosen) chosen = keys[0];
+                    addWordsFromText(seg.translations[chosen], suttaId, seg.segment);
+                }
             }
         }
     }
@@ -1244,7 +1260,8 @@ async function buildFastResponse(keyword, searchScope, exactMatch, targetLangs, 
     const variantSegments = wantsNoVariants(searchScope) ? [] : await findVariantSegments(keyword, exactMatch, searchScope);
     addTranslatedTitles(searchResults, targetLangs.includes('all') ? null : new Set(targetLangs.map(l => l.split('_')[0])));
 
-    const wordReport = buildWordReportFast(searchResults, keyword);
+    const paliSearch = searchResultsHavePaliMatch(searchResults, keyword);
+    const wordReport = buildWordReportFast(searchResults, keyword, paliSearch);
     const sortedData = sortSuttaResults(searchResults);
 
     return {
@@ -1287,7 +1304,8 @@ const GREP_CMDLINE_BUDGET = 24000;
 // three indexed queries — the translator roster of the matched suttas, their title segments, and
 // the text of the result window (matches plus their lb/la context plus titles). A segment id
 // already names its own sutta ("sn35.240:1.6"), so that window is one `segment_id IN (...)`.
-async function enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb = 0, la = 0) {
+async function enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb = 0, la = 0, paliSearch) {
+    const isPali = paliSearch !== undefined ? paliSearch : searchResultsHavePaliMatch(searchResults, keyword);
     const noVariants = wantsNoVariants(searchScope);
     // A regex keyword is matched against the raw text exactly as grep -E did. A plain keyword is
     // matched against folded text, so that a query typed without diacritics ("kacchapanam") still
@@ -1407,10 +1425,12 @@ async function enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, s
                 matchCount += found.length;
                 if (isVariant) { globalHasVariants = true; variantCount += found.length; }
             }
-            forEachWordForm(kind === 'root' || isVariant ? wordFormsText(text, isVariant) : text, m, word => {
-                uniqueWords.add(word);
-                if (!isVariant) textWords.add(word);
-            });
+            if (!isPali || kind === 'root' || isVariant) {
+                forEachWordForm(kind === 'root' || isVariant ? wordFormsText(text, isVariant) : text, m, word => {
+                    uniqueWords.add(word);
+                    if (!isVariant) textWords.add(word);
+                });
+            }
         };
 
         for (const seg of suttaRes.segments) {
@@ -1465,8 +1485,9 @@ async function buildSearchResponse(keyword, searchScope, exactMatch, targetLangs
     // the same word report as ?fast=1, from the matched rows before enrichment adds the preferred translator's
     // non-matching text: buildWordReport read the Pali only (empty for a translation word) and counted a form inside
     // longer ones ("kacchapa" in "kacchapassa")
-    const wordReport = buildWordReportFast(searchResults, keyword);
-    const { globalTotalMatches } = await enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb, la);
+    const paliSearch = searchResultsHavePaliMatch(searchResults, keyword);
+    const wordReport = buildWordReportFast(searchResults, keyword, paliSearch);
+    const { globalTotalMatches } = await enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb, la, paliSearch);
     const sortedData = sortSuttaResults(searchResults);
     const variantSegments = wantsNoVariants(searchScope) ? [] : await findVariantSegments(keyword, exactMatch, searchScope);
 
@@ -1683,8 +1704,9 @@ async function enrichResponse(keyword, searchScope, exactMatch, targetLangs, lb,
     const suttaIds = Object.keys(searchResults);
     if (empty || suttaIds.length === 0) return { data: {}, variantSegments: [] };
 
-    const wordReport = buildWordReportFast(searchResults, keyword); // before enrichment: the same as ?fast=1 and the full /search
-    await enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb, la);
+    const paliSearch = searchResultsHavePaliMatch(searchResults, keyword);
+    const wordReport = buildWordReportFast(searchResults, keyword, paliSearch); // before enrichment: the same as ?fast=1 and the full /search
+    await enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, searchScope, lb, la, paliSearch);
     const sortedData = sortSuttaResults(searchResults);
     let totalMatches = 0;
     for (const id of suttaIds) totalMatches += sortedData[id].count;
