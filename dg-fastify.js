@@ -728,7 +728,11 @@ function staticCacheHeaders(reply, filePath) {
     } else if (['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg'].includes(ext)) {
         reply.header('Cache-Control', CACHE_IMAGE);
     } else if (['.js', '.css'].includes(ext)) {
-        reply.header('Cache-Control', CACHE_LEGACY_CODE);
+        // The Dictionary (/dict/) stamps ?v= by hand and loads dpd.css, jquery-ui.min.css bare: a day's cache kept old
+        // styles under a fresh page after each of its deploys (owner: «постоянно приходится чистить кеш, пропадают стили
+        // в словаре»). Revalidated, as dict.dhamma.gift serves them; unchanged files answer 304.
+        const dict = /^\/(ru\/)?dict\//.test((reply.request && reply.request.url) || '');
+        reply.header('Cache-Control', dict ? CACHE_REVALIDATE : CACHE_LEGACY_CODE);
     } else if (ext === '.db') {
         reply.header('Cache-Control', CACHE_DB);
     } else if (ext === '.json') {
