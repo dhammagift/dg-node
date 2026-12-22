@@ -1,8 +1,8 @@
 # Dhamma.Gift
 
-> Search and reader for the Pali Canon, Sutta and Vinaya, in the Pali root text (Mahāsaṅgīti edition) with Russian, English and other translations, side by side, segment by segment.
+> Search, reader, voice and study tools for the Pali Canon, Sutta and Vinaya, in the Pali root text (Mahāsaṅgīti edition) with Russian, English and other translations, side by side, segment by segment.
 
-Dhamma.Gift (DG) searches every word form across the canon and opens any text by its id (dn22, mn10, sn56.11). What it has that other sites don't: the six Pali editions of the canon compared in one click with the differences highlighted, a dictionary by the Suttas and Vinaya (the Canon's own definitions and similes), and translations aligned line by line with the Pali that SuttaCentral does not have that way (Thanissaro Bhikkhu's English, 1,416 suttas, not on SuttaCentral at all; A. Ya. Syrkin's Russian, there only as an unsegmented text). Pages are server-rendered HTML; the interface is in English and Russian (`?lang=ru`).
+Dhamma.Gift (DG) searches every word form across the canon and opens any text by its id (dn22, mn10, sn56.11). What it has that other sites don't: the six Pali editions of the canon compared in one click with the differences highlighted, a dictionary by the Suttas and Vinaya (the Canon's own definitions and similes), and translations aligned line by line with the Pali that SuttaCentral does not have that way (Thanissaro Bhikkhu's English, 1,400+ suttas, not on SuttaCentral at all; A. Ya. Syrkin's Russian, there only as an unsegmented text). Pages are server-rendered HTML; the interface is in English and Russian (`?lang=ru`).
 
 ## Reading the Suttas by the Suttas
 
@@ -10,7 +10,7 @@ The Suttas define their own key terms ("Katamañca, bhikkhave, X? … idaṁ vuc
 
 - [Dhamma principles by the Suttas](https://dhamma.gift/docs/sutta/): the Buddha's criteria for checking a teaching and its translation (AN 4.180, MN 139, MN 103, AN 3.65, AN 2.24-25, SN 16.13…)
 - [Rationale](https://dhamma.gift/docs/rationale/): where the usual renderings of dukkha, sukha, taṇhā, upādāna, anta, kāma, kamma do not fit the Suttas' own definitions, passage by passage
-- [Glossary](https://dhamma.gift/docs/glossary/) ([Russian](https://dhamma.gift/ru/docs/glossary)): 402 terms with the project's renderings and, where the canon gives one, the Pali definition from the Suttas or the Vinaya, verbatim with links; also as CSV and Markdown
+- [Glossary](https://dhamma.gift/docs/glossary/) ([Russian](https://dhamma.gift/ru/docs/glossary/)): 800 terms with the project's renderings and, for 500 of them, the Pali definition from the Suttas or the Vinaya, verbatim with links; also as CSV and Markdown
 - [Hatthipada](https://dhamma.gift/hatthipada/?lang=en): the four noble truths, every word opened by the Suttas' own definitions, as deep as you go
 - [The terms and the criteria, compact, for AI](https://dhamma.gift/llms-full.txt): each term with its definition in the Suttas, the usual rendering, and the passages where it does not fit
 - [Dataset (CC BY 4.0)](https://huggingface.co/datasets/dhammagift/dg-dataset): the project's Russian translation segment by segment with the Pali, and a glossary of where the Suttas define each term; also on [GitHub](https://github.com/dhammagift/dg-dataset) and [Zenodo](https://doi.org/10.5281/zenodo.23491473), DOI 10.5281/zenodo.23491473
@@ -51,8 +51,12 @@ The Suttas define their own key terms ("Katamañca, bhikkhave, X? … idaṁ vuc
 
 ## Tools
 
-- [MCP server for AI assistants](https://dhamma.gift/docs/tech/mcp/): `https://api.dhamma.gift/mcp`; search the canon, read a text, compare translations, answer with quotes and links
-- [API](https://dhamma.gift/api-docs/): the search and the texts as JSON
+- [MCP server for AI assistants](https://dhamma.gift/docs/tech/mcp/): `https://api.dhamma.gift/mcp`; tools: search (words, phrases, regex), get_text (a text, or the lines around one), compare_editions (six editions word by word), compare_translations, list_structure, dictionary (the Suttas' own definitions, DPD, Sanskrit), uposatha, get_instructions, objections; answers with quotes and links to the lines
+- [API](https://dhamma.gift/api-docs/): search, texts and the table of contents as JSON, the Uposatha calendar (iCalendar), the voice (TTS) and the MCP endpoint
+- [Search guide](https://dhamma.gift/docs/search-guide/): words, phrases, regular expressions, scopes, the results table
+- [Voice API](https://dhamma.gift/docs/tech/voice-api/): the same neural voices for Pali, English and Russian from your own code, free, no key
+- [Offline library](https://dhamma.gift/docs/tech/offline-db/): the Canon on your device with a search index, reading and search with no internet
+- [Browser extension](https://dhamma.gift/docs/browser-extension/): the dictionary by the Suttas on any site
 - [Telegram bot](https://dhamma.gift/docs/telegram-bot/): search and read the Suttas in any chat, and the Uposatha days for your city
 - [Dictionary in the reader](https://dhamma.gift/docs/dictionary/): a tap on a Pali word opens its entry; key terms show the project's rendering and every sutta where the canon defines the word
 - [Uposatha by the Suttas](https://dhamma.gift/docs/uposatha/): the Uposatha days by the real Moon (8th, 14th, 15th) as the Suttas count them, for your place; also an app and in the Telegram bot
