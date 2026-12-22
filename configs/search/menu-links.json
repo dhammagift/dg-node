@@ -718,7 +718,7 @@
           "column": 2,
           "items": [
             {
-              "label": "Sutta based Uposattha days",
+              "label": "Sutta based Uposatha days",
               "desc": "Observance-day calendar based on the lunar cycle",
               "href": "/uposatha-calendar",
               "star": true
@@ -1591,8 +1591,8 @@
           "column": 2,
           "items": [
             {
-              "label": "Дни Упосаттхи по Суттам",
-              "desc": "Календарь дней упосаттхи по лунному циклу",
+              "label": "Дни Упосатхи по Суттам",
+              "desc": "Календарь дней упосатхи по лунному циклу",
               "href": "/uposatha-calendar",
               "star": true
             }
