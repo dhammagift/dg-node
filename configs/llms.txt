@@ -51,7 +51,7 @@ The Suttas define their own key terms ("Katamañca, bhikkhave, X? … idaṁ vuc
 
 ## Tools
 
-- [MCP server for AI assistants](https://dhamma.gift/docs/tech/mcp/): `https://api.dhamma.gift/mcp`; tools: search (words, phrases, regex), get_text (a text, or the lines around one), compare_editions (six editions word by word), compare_translations, list_structure, dictionary (the Suttas' own definitions, DPD, Sanskrit), uposatha, get_instructions, objections; answers with quotes and links to the lines
+- [MCP server for AI assistants](https://dhamma.gift/docs/tech/mcp/): `https://api.dhamma.gift/mcp`; tools: search (words, phrases, regex), get_text (a text, or the lines around one), compare_editions (six editions word by word), compare_translations, list_structure, dictionary (the Suttas' own definitions, DPD, Sanskrit), uposatha; answers with quotes and links to the lines
 - [API](https://dhamma.gift/api-docs/): search, texts and the table of contents as JSON, the Uposatha calendar (iCalendar), the voice (TTS) and the MCP endpoint
 - [Search guide](https://dhamma.gift/docs/search-guide/): words, phrases, regular expressions, scopes, the results table
 - [Voice API](https://dhamma.gift/docs/tech/voice-api/): the same neural voices for Pali, English and Russian from your own code, free, no key

@@ -1142,7 +1142,7 @@
           "mcp"
         ],
         "summary": "MCP server for AI agents (JSON-RPC, Streamable HTTP)",
-        "description": "Tools: search, get_text, compare_editions, compare_translations, list_structure, dictionary, uposatha, get_instructions, objections. 30 calls a minute per IP (429). Pāḷi only by default; translations via langs or translators. In Claude: Settings → Connectors → https://api.dhamma.gift/mcp. Send Accept: application/json, text/event-stream.",
+        "description": "Tools: search, get_text, compare_editions, compare_translations, list_structure, dictionary, uposatha. 30 calls a minute per IP (429). Pāḷi only by default; translations via langs or translators. In Claude: Settings → Connectors → https://api.dhamma.gift/mcp. Send Accept: application/json, text/event-stream.",
         "requestBody": {
           "required": true,
           "content": {

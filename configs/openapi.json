@@ -1142,7 +1142,7 @@
           "mcp"
         ],
         "summary": "MCP-сервер для ИИ-агентов (JSON-RPC, Streamable HTTP)",
-        "description": "Инструменты: search, get_text, compare_editions, compare_translations, list_structure, dictionary, uposatha, get_instructions, objections. 30 вызовов в минуту с одного IP (429). По умолчанию только пали; переводы — langs или translators. Подключение в Claude: Settings → Connectors → https://api.dhamma.gift/mcp. Нужен заголовок Accept: application/json, text/event-stream.",
+        "description": "Инструменты: search, get_text, compare_editions, compare_translations, list_structure, dictionary, uposatha. 30 вызовов в минуту с одного IP (429). По умолчанию только пали; переводы — langs или translators. Подключение в Claude: Settings → Connectors → https://api.dhamma.gift/mcp. Нужен заголовок Accept: application/json, text/event-stream.",
         "requestBody": {
           "required": true,
           "content": {

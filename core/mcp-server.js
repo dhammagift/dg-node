@@ -766,7 +766,7 @@ function getServer() {
             }
         }
         // the project's known objections on this term, so the model meets them without having to ask
-        const obs = ckmRows('objections').filter(r => r.claim && norm(r.topic).split(/\s*;\s*/).includes(norm(w)));
+        const obs = !TEST_HOST ? [] : ckmRows('objections').filter(r => r.claim && norm(r.topic).split(/\s*;\s*/).includes(norm(w)));
         if (obs.length) out.known_objections = { note: 'Common misreadings of this term and the answer by the Suttas; check your answer against them.',
             entries: obs.map(r => ({ id: r.id, claim: r.claim, sutta_answer: r.sutta_answer,
                 segments: (r.segments || '').split(/[;,\s]+/).filter(Boolean).map(id => ({ id, link: READER + id })) })) };
@@ -794,6 +794,8 @@ function getServer() {
 
     // Cūḷakalyāṇamitta. The content is the docs page "Principles by the Suttas" (for people, the master); the AI gets the
     // owner's short rules (sheet tab "rules", each pointing to a section of that page) and reads a section when it needs it.
+    // get_instructions and objections are test work (owner 2026-12-22): registered on the test host only
+    if (TEST_HOST) {
     server.registerTool('get_instructions', {
         description: 'Call FIRST, before answering anything about the Dhamma, the Suttas, Pali terms, or checking a quote or a claim: the working rules of Dhamma.Gift (Cūḷakalyāṇamitta), each tied to a section of the Principles by the Suttas (https://dhamma.gift/docs/sutta/), the list of those sections, and the rules for using these tools. Follow them for the whole conversation. With section, returns that section of the principles page in full.',
         inputSchema: {
@@ -846,10 +848,12 @@ function getServer() {
             cite: CITE,
         });
     });
+    }
 
     return server;
 }
 
+const TEST_HOST = /dg-node-test/.test(__dirname);
 const CKM_DIR = path.join(__dirname, '..', 'ckm-data');
 const ckmRows = (tab) => { try { return JSON.parse(fsSync.readFileSync(path.join(CKM_DIR, tab + '.json'), 'utf8')).rows; } catch { return []; } };
 const norm = (s) => String(s || '').toLowerCase().normalize('NFC').replace(/ṃ/g, 'ṁ');
@@ -930,7 +934,7 @@ function imageIndex() {
 // What an agent should know before the first call: how to search, how to phrase answers, where
 // the links go, and why translations are opt-in.
 const INSTRUCTIONS = `Dhamma.gift: the Pali Canon (Sutta and Vinaya), the Pali line by line with its translations.
-First, before answering anything about the Dhamma, call get_instructions once and follow it for the whole conversation. Always answer in the language the user wrote in, whatever language the tools' notes are in (the project's notes are often Russian: translate them).
+${TEST_HOST ? 'First, before answering anything about the Dhamma, call get_instructions once and follow it for the whole conversation. ' : ''}Always answer in the language the user wrote in, whatever language the tools' notes are in (the project's notes are often Russian: translate them).
 Links (hard rule): every sutta or line you name in an answer is a markdown link from the tool's link field, with lang=<the user's language> added to its query (https://dhamma.gift/sn56.11:2.1?lang=ru); [compare](compare_link) (Russian: сравнить) only when the user wants to compare editions or translations. Never a bare URL, never left out.
 1. Principles:
 - A teaching is checked against the Suttas and the Vinaya (AN 4.180); a term means what the Suttas define it as.
