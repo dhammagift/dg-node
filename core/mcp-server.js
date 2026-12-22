@@ -402,7 +402,7 @@ function getServer() {
             query: z.string().max(200).describe('Keyword, phrase, or REGEX pattern to search for (Pali or a translation word). Patterns work and are the way to find definitions: "kata.*dukkha" (Katamañca … dukkhaṁ?), "vucc.*dukkha" (idaṁ vuccati dukkhaṁ), "katha.*dukkha" (Kathañca … hoti?).'),
             scope: z.string().max(200).optional().describe('default|all|dhamma|vinaya|abhi|khudakka|or comma-separated nikaya codes (dn,mn,...). Default: default (4 nikayas + 6 KN books).'),
             exact: z.boolean().optional().describe('Whole-word match only. Default: false.'),
-            langs: zList(30).optional().describe('Translation languages to include, e.g. ["ru","en"] (turns include_translations on). Default: none (Pali only).'),
+            langs: zList(30).optional().describe('Translation languages to include with include_translations, e.g. ["ru","en"]. Default: none (Pali only).'),
             translators: zList(30).optional().describe('Explicit translator keys, e.g. ["en_sujato"] to include Sujato, or ["ru_sv"]. Needed only to override the default translator choice.'),
             include_segments: z.boolean().optional().describe('Also return the matched Pali segments (segment id, text, reader link). Default: false — the census alone.'),
             include_translations: z.boolean().optional().describe('Also return translations of the matched segments (implies include_segments). Default: false.'),
@@ -410,9 +410,8 @@ function getServer() {
         },
     }, async ({ query, scope, langs, translators, include_segments, include_translations, exact, limit }) => {
         // Naming a translator is asking for his translation: without include_translations it was silently dropped.
-        // The same for languages (the instructions say «add langs ["ru","en"]»), unless the call says false itself.
+        // Not for langs alone: with the default 40 suttas that is 200-900 KB in one answer (found 2026-12-22).
         if (translators && translators.length) include_translations = true;
-        else if (langs && langs.length && include_translations === undefined) include_translations = true;
         // The same key or prefix twice is the same query run twice (outside review 2026-11-07).
         if (translators) translators = [...new Set(translators.map(t => t.trim()))];
         const scopeArg = [...new Set(String(scope || 'default').split(',').map(x => x.trim()).filter(Boolean))].join(',') || 'default';
