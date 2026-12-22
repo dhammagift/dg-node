@@ -215,10 +215,10 @@ catch (e) { console.warn('configs/local/restricted-auth.json missing — /ai, /b
 if (!(typeof restrictedAuth?.user === 'string' && restrictedAuth.user && typeof restrictedAuth?.pass === 'string' && restrictedAuth.pass)) restrictedAuth = null;
 function hasRestrictedAuth(req) {
     if (!restrictedAuth) return false;
-    const [, b64] = (req.headers.authorization || '').split(' ');
-    const s = b64 ? Buffer.from(b64, 'base64').toString() : '';
-    const i = s.indexOf(':'); // the password may contain ':'
-    return i > 0 && s.slice(0, i) === restrictedAuth.user && s.slice(i + 1) === restrictedAuth.pass;
+    const [, b64] = /^Basic +(\S+)$/i.exec(req.headers.authorization || '') || [];
+    if (!b64) return false;
+    const hash = v => crypto.createHash('sha256').update(v).digest(); // equal lengths for timingSafeEqual
+    return crypto.timingSafeEqual(hash(Buffer.from(b64, 'base64')), hash(restrictedAuth.user + ':' + restrictedAuth.pass));
 }
 // decoded, like the router sees it: "/%61i/" must not slip past the check below as "not /ai"
 function decodedPath(url) {
@@ -233,7 +233,7 @@ function decodedPath(url) {
 app.addHook('onRequest', (req, res, done) => {
     const p = decodedPath(req.url);
     if (/\/\.(?!well-known(\/|$))/.test(p)) return res.code(404).send('Not found');
-    if (req.method === 'GET' && /^\/[^/]+\/.*\.php$/i.test(p.replace(/^\/(ru|th|en)(?=\/)/, ''))) return res.code(404).send('Not found'); // /ru/w.php, /th/r.php: a language prefix, not a folder (bots got 404 on /th/r.php?q=sn22, F1 log 23-24.11)
+    if (/^(GET|HEAD)$/.test(req.method) && /^\/[^/]+\/.*\.php$/i.test(p.replace(/^\/(ru|th|en)(?=\/)/, ''))) return res.code(404).send('Not found'); // /ru/w.php, /th/r.php: a language prefix, not a folder (bots got 404 on /th/r.php?q=sn22, F1 log 23-24.11)
     done();
 });
 // Removed by the owner (2026-10-21): the en.dhammadana.org mirror is gone from the site; 410 makes Google drop the old URLs.
@@ -330,6 +330,13 @@ const PORT = Number(process.env.PORT) || 3000;
 // regardless of what Content-Type the client sends — same as express.text({type:'*/*'}) did.
 // Removing the default parsers (json/urlencoded) is safe: no other route reads a body.
 app.removeAllContentTypeParsers();
+// A failure nobody caught: the reason goes to the log, not to the visitor (Fastify's own answer carries the message, with
+// paths of this server in it), and no edge keeps the error. Everything with its own status (400, 413, 503) stays as it was.
+app.setErrorHandler((err, req, res) => {
+    if (err.statusCode && err.statusCode !== 500) return res.header('cache-control', 'no-store').send(err);
+    console.error(`[error] ${req.method} ${req.url.slice(0, 200)}:`, err);
+    return res.code(500).header('cache-control', 'no-store').send({ error: 'Internal Server Error.' });
+});
 app.addContentTypeParser('*', { parseAs: 'string' }, (req, body, done) => done(null, body));
 
 // text/html helper standing in for Express's res.sendFile() (Fastify has no built-in equivalent
@@ -342,7 +349,12 @@ app.addContentTypeParser('*', { parseAs: 'string' }, (req, body, done) => done(n
 // deliberately serves with no-cache — no-cache means "revalidate every time", which is only
 // cheap if a 304 is possible.
 async function sendFile(req, reply, filePath, type) {
-    const buf = await fs.readFile(filePath);
+    let buf;
+    try { buf = await fs.readFile(filePath); }
+    catch (err) {
+        if (err.code !== 'ENOENT') throw err;
+        return reply.code(404).header('cache-control', 'no-store').type('text/plain; charset=utf-8').send('Not found');
+    }
     const etag = '"' + crypto.createHash('md5').update(buf).digest('hex') + '"';
     reply.header('etag', etag);
     if (req && req.headers['if-none-match'] === etag) return reply.code(304).send();
@@ -882,11 +894,11 @@ try {
 // shell (an HTML page with status 200). The same icon the pages link (favico-noglass.png), as an ICO.
 app.get('/favicon.ico', (req, res) => {
     res.header('cache-control', 'public, max-age=604800'); // a week: no ?v= hash on this fixed address
-    sendFile(req, res, path.join(__dirname, 'public', 'favicon.ico'), 'image/x-icon');
+    return sendFile(req, res, path.join(__dirname, 'public', 'favicon.ico'), 'image/x-icon');
 });
 app.get('/sw.js', (req, res) => {
     res.header('cache-control', 'no-cache'); // cache.md §4 — stale service worker must always revalidate
-    sendFile(req, res, path.join(__dirname, 'public', 'service-worker.js'), 'application/javascript');
+    return sendFile(req, res, path.join(__dirname, 'public', 'service-worker.js'), 'application/javascript');
 });
 
 // /manifest.json — dg-node's own PWA manifest (configs/manifest.json), replacing the legacy
@@ -896,7 +908,7 @@ app.get('/sw.js', (req, res) => {
 // not a URL fork like the legacy /ru/ prefix was, so a single manifest already covers every
 // language without hardcoding a list.
 app.get('/manifest.json', (req, res) => {
-    sendFile(req, res, path.join(__dirname, 'configs', 'manifest.json'), 'application/manifest+json');
+    return sendFile(req, res, path.join(__dirname, 'configs', 'manifest.json'), 'application/manifest+json');
 });
 
 // /app-site-manifest.json — the signed list of the site's files the apps may take without a new build (scripts/site-manifest.js
@@ -972,7 +984,7 @@ app.get('/open', (req, res) => {
     const u = typeof req.query.url === 'string' ? req.query.url : '';
     let ok = /^\/(?![\/\\])[^\x00-\x1f]*$/.test(u); // "/path", but not "//host" or "/\host"
     if (!ok) { try { ok = OPEN_ORIGINS.has(new URL(u).origin); } catch { /* not a URL */ } }
-    res.redirect(ok ? u : '/');
+    res.redirect(ok ? u.replace(/[^\x21-\x7e]/gu, encodeURIComponent) : '/'); // a header takes ASCII only
 });
 
 // Конвертация системы письма пали (настройка "selectedScript" в /settings/, приходит как
@@ -991,9 +1003,12 @@ app.get('/open', (req, res) => {
 const AKSH_VENV = path.join(__dirname, '.venv-aksharamukha');
 const AKSH_PYTHON = path.join(AKSH_VENV, 'bin', 'python');
 const AKSH_CONVERT = path.join(__dirname, 'scripts', 'aksharamukha-convert.py');
-let akshInstall = null;
+let akshInstall = null, akshInstalled = false;
 function akshReady() {
-    if (fsSync.existsSync(AKSH_PYTHON)) return true;
+    // bin/python is there long before pip is done (or after an interrupted install): the package's own record,
+    // which pip writes last, is the sign that it is all in
+    if (!akshInstall && !akshInstalled) akshInstalled = fsSync.globSync('lib/python3*/site-packages/aksharamukha-*.dist-info/RECORD', { cwd: AKSH_VENV }).length > 0;
+    if (akshInstalled) return true;
     if (!akshInstall) {
         console.log('Aksharamukha: installing Python environment in the background (.venv-aksharamukha)');
         akshInstall = new Promise(resolve => {
@@ -1038,8 +1053,11 @@ function runAkshBatch(src, dst, texts) {
 const akshQueue = new Map(); // `${src}>${dst}` -> [{ text, resolve }]
 let akshFlushScheduled = false;
 let akshChain = Promise.resolve();
+const AKSH_MAX_WAITING = 8; // batches; the longest text (DN 16 with its variants) takes 2-3 s
+let akshWaiting = 0;
 function akshConvert(src, dst, text) {
     if (!akshReady()) return Promise.resolve(text);
+    if (akshWaiting >= AKSH_MAX_WAITING) return Promise.reject(Object.assign(new Error('Too many script conversions are waiting, try again in a moment.'), { statusCode: 503 }));
     return new Promise(resolve => {
         const key = src + '>' + dst;
         if (!akshQueue.has(key)) akshQueue.set(key, []);
@@ -1052,8 +1070,10 @@ function akshConvert(src, dst, text) {
             akshQueue.clear();
             for (const [k, items] of batches) {
                 const [bSrc, bDst] = k.split('>');
+                akshWaiting++;
                 akshChain = akshChain.then(async () => {
                     const out = await runAkshBatch(bSrc, bDst, items.map(i => i.text));
+                    akshWaiting--;
                     items.forEach((item, idx) => item.resolve(out[idx]));
                 });
             }
@@ -1069,7 +1089,7 @@ function akshConvert(src, dst, text) {
 // Aksharamukha.Scripts (например "BurmeseMyanmar", НЕ придуманное "mymr"). Клиент (megareader.js/
 // search/index.html) исторически шлёт значение в нижнем регистре (.toLowerCase(), трогать этот
 // код не стал — общий для читателя и поиска) — поэтому на сервере матчим регистронезависимо.
-const AKSH_SCRIPT_LOOKUP = {};
+const AKSH_SCRIPT_LOOKUP = Object.create(null); // no "constructor", "tostring" from Object.prototype
 for (const key of Object.keys(AKSH_SCRIPTS)) AKSH_SCRIPT_LOOKUP[key.toLowerCase()] = key;
 function resolveScriptKey(code) {
     return code ? (AKSH_SCRIPT_LOOKUP[code.toLowerCase()] || null) : null;
@@ -1124,6 +1144,7 @@ async function convertScriptInSearchResult(result, scriptCode) {
 // IAST/ISO input never round-trips here.
 // a clicked word, so a short text; every call costs a Python batch in the one shared queue
 const translitRateLimited = makeRateLimiter(60, 60 * 1000);
+const textScriptRateLimited = makeRateLimiter(20, 60 * 1000); // /api/text in a script that needs Python
 app.get('/api/transliterate', async (req, res) => {
     const text = (req.query.text || '').toString();
     if (!text) return res.send({ text: '', converted: false });
@@ -1361,7 +1382,7 @@ function audioLineHtml(id, lang) {
     // a translation's file names its translator, as the byline does (owner: Pali needs no name; the end of the text
     // had lost its translator credit, this line brings it back with the audio)
     const who = a => String((SITE_TRANSLATORS[a.lang] || {})[a.translator] || a.translator || '').replace(/<[^>]+>/g, '');
-    const links = ['pli', lang].map(l => files.find(a => a.lang === l)).filter(Boolean)
+    const links = [...new Set(['pli', lang])].map(l => files.find(a => a.lang === l)).filter(Boolean)
         .map(a => `<a href="${a.url}" type="audio/mpeg"${a.lang === 'pli' || !who(a) ? '' : ` title="${htmlAttr((ru ? 'пер. ' : 'trans. ') + who(a))}"`}>${names[a.lang]}</a>`);
     // the translator's credit stays on the link (title): the one line under the links row has no room for it
     return searchCore.principlesLineHtml(ru, links.length ? `<span class="dg-audio-mp3">MP3: ${links.join(' · ')}</span>` : '');
@@ -1384,6 +1405,7 @@ app.register(fastifyStatic, {
 // порог здесь — отсекаем до первого grep, а не полагаемся только на maxBuffer как единственную
 // защиту.
 const MIN_KEYWORD_LENGTH = 3;
+const MAX_KEYWORD_LENGTH = 1000; // a pasted paragraph fits; 9000 characters with exact=true held a search worker for 18 s
 
 const isTermux  = fsSync.existsSync('/data/data/com.termux/files/usr');
 const isWindows = process.platform === 'win32';
@@ -1619,6 +1641,12 @@ async function buildTranslatorCatalogCache() {
 // count only, not execution order, so it can't introduce a script-ordering bug. Legacy files
 // (siteroot/assets, symlinked from the old PHP repo) are left alone on purpose: bundling them
 // would mean baking a snapshot of someone else's repo into ours (see CLAUDE.md symlink policy).
+// Written aside and renamed: the server already answers while these are rebuilt, and half a file would be served (and
+// kept by the edge) as the whole one.
+async function writeWhole(file, text) {
+    await fs.writeFile(file + '.tmp', text, 'utf8');
+    await fs.rename(file + '.tmp', file);
+}
 async function buildScriptBundle() {
     const pairs = [
         { out: 'settings-bundle.js', sources: [
@@ -1637,7 +1665,7 @@ async function buildScriptBundle() {
                 return `// ---- ${path.relative(__dirname, src)} ----\n${content}`;
             }));
             const outPath = path.join(__dirname, 'public', 'overrides', 'js', out);
-            await fs.writeFile(outPath, parts.join('\n;\n'), 'utf8');
+            await writeWhole(outPath, parts.join('\n;\n'));
         } catch (e) {
             console.warn(`Script bundle ${out}: could not build:`, e.message);
         }
@@ -1770,11 +1798,11 @@ async function buildSitemapCache() {
         for (const [name, entries] of Object.entries(parts)) {
             const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                 entries.map(([loc, lastmod]) => `  <url><loc>${esc(loc)}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n') + '\n</urlset>\n';
-            await fs.writeFile(path.join(SITEMAP_DIR, name + '.xml'), xml, 'utf8');
+            await writeWhole(path.join(SITEMAP_DIR, name + '.xml'), xml);
             index.push(`  <sitemap><loc>${base}/sitemaps/${name}.xml</loc><lastmod>${entries.reduce((a, e) => e[1] > a ? e[1] : a, '')}</lastmod></sitemap>`);
         }
-        await fs.writeFile(SITEMAP_PATH, '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-            index.join('\n') + '\n</sitemapindex>\n', 'utf8');
+        await writeWhole(SITEMAP_PATH, '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+            index.join('\n') + '\n</sitemapindex>\n');
         await fs.writeFile(SITEMAP_STATE_PATH, JSON.stringify(nextState), 'utf8');
         console.log('Sitemap built: ' + Object.entries(parts).map(([n, e]) => `${n} ${e.length}`).join(', ') +
             `; changed today: ${Object.values(nextState).filter(v => v[1] === today).length}`);
@@ -1918,9 +1946,11 @@ app.post('/assets/lbl-save.php', { bodyLimit: 2 * 1024 * 1024 }, async (req, res
     }
     // per author: the editor saves on demand, ~12KB each; 30/min stops a runaway loop or a leaked token
     if (lblRateLimited(auth.email)) return res.code(429).send('Too many saves, try again shortly');
-    const filename = path.basename(req.query.file || `backup_${Date.now()}.json`);
+    const filename = path.basename(String(req.query.file || `backup_${Date.now()}.json`));
     // only translation JSON: the folder is served under /lbl/, so an .html here would run on the site
-    if (!/^[\w.+-]+\.json$/.test(filename)) return res.code(400).send('Only .json files');
+    if (!/^\w[\w.+-]*\.json$/.test(filename)) return res.code(400).send('Only .json files');
+    // a cut-off or empty body must not overwrite a good translation file
+    try { JSON.parse(req.body); } catch { return res.code(400).send('Not valid JSON'); }
     const saveDir = path.join(OFFLINE_MIRRORS_ROOT, 'lbl');
     try {
         fsSync.mkdirSync(saveDir, { recursive: true });
@@ -1943,7 +1973,8 @@ app.post('/assets/lbl-save.php', { bodyLimit: 2 * 1024 * 1024 }, async (req, res
             .catch(() => {});
         res.code(200).send('OK');
     } catch (err) {
-        res.code(500).send('Error writing file: ' + err.message);
+        console.error('[lbl-save] write failed:', err.message);
+        res.code(500).send('Error writing file');
     }
 });
 
@@ -2000,10 +2031,8 @@ function makeRateLimiter(max, windowMs, maxIps = 10000) {
         const key = String(ip || 'unknown');
         let e = hits.get(key);
         if (!e || e.resetAt <= now) {
-            if (hits.size >= maxIps) {
-                for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
-                if (hits.size >= maxIps) return false; // full: stop limiting, the global cap still holds
-            }
+            hits.delete(key); // back in at the end, so the first entry is always the oldest window
+            if (hits.size >= maxIps) hits.delete(hits.keys().next().value);
             e = { count: 0, resetAt: now + windowMs };
             hits.set(key, e);
         }
@@ -2023,27 +2052,33 @@ function ttsCharsOverCap(chars) {
     if (ttsUsage.month !== month) ttsUsage = { month, chars: 0 };
     return ttsUsage.chars + chars > TTS_MONTHLY_CHARS;
 }
-// Charged only for what Google actually synthesized: a rejected or failed request costs nothing there.
+// Charged only for what Google actually synthesized: a rejected or failed request costs nothing there. The characters
+// are taken before the request and given back (a negative count) if it fails, so parallel requests cannot pass the cap.
 function ttsCharsCount(chars) {
     ttsUsage.chars += chars;
     fsSync.promises.mkdir(path.dirname(TTS_USAGE_FILE), { recursive: true })
         .then(() => fsSync.promises.writeFile(TTS_USAGE_FILE, JSON.stringify(ttsUsage))).catch(() => {});
 }
 async function googleTts(res, apiPath, init, chars = 0) {
+    let charged = false;
     try {
         const key = JSON.parse(await fsSync.promises.readFile(TTS_KEY_FILE, 'utf8')).key;
         if (!key) return res.code(503).send({ error: { message: 'TTS key is not configured' } });
+        if (chars && ttsCharsOverCap(chars)) return res.code(429).send({ error: { message: 'Monthly text-to-speech limit reached' } });
+        if (chars) { ttsCharsCount(chars); charged = true; }
         const url = 'https://texttospeech.googleapis.com/v1/' + apiPath + (apiPath.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key);
         const r = await fetch(url, {
             ...init,
             headers: { ...(init && init.headers), Referer: 'https://dhamma.gift/' },
             signal: AbortSignal.timeout(20000),
         });
-        if (r.ok && chars) ttsCharsCount(chars);
+        if (r.ok) charged = false; // spent: nothing to give back
         return res.code(r.status).header('content-type', 'application/json').header('cache-control', 'no-store').send(await r.text());
     } catch (err) {
         console.error('[tts-proxy]', err.message);
         return res.code(502).send({ error: { message: 'Text-to-Speech is unavailable' } });
+    } finally {
+        if (charged) ttsCharsCount(-chars);
     }
 }
 app.get('/api/tts/voices', (req, res) => {
@@ -2054,10 +2089,9 @@ app.post('/api/tts/synthesize', { bodyLimit: 64 * 1024 }, (req, res) => {
     if (ttsRateLimited(req.ip)) return res.code(429).send({ error: { message: 'Too many requests, try again shortly' } });
     const body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
     let text = body; // unreadable body: judge and charge its size
-    try { const input = JSON.parse(body).input || {}; text = String(input.text || input.ssml || '') || body; } catch { /* keep body */ }
+    try { const input = JSON.parse(body).input || {}; text = ['text', 'ssml', 'markup'].map(k => input[k] || '').join('') || body; } catch { /* keep body */ }
     // Google refuses input over 5000 bytes anyway; answering here keeps junk from reaching it at all.
     if (Buffer.byteLength(text) > 5000) return res.code(413).send({ error: { message: 'Text is longer than 5000 bytes' } });
-    if (ttsCharsOverCap(text.length)) return res.code(429).send({ error: { message: 'Monthly text-to-speech limit reached' } });
     return googleTts(res, 'text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, text.length);
 });
 
@@ -2329,15 +2363,16 @@ app.get('/apps', (req, res) => {
 // Subscription feed for Google / Apple calendars. Stateless: everything the feed needs is in the query string, nothing is stored.
 const uposathaCore = require('./public/overrides/js/uposatha-core.js');
 const uposathaFeedCache = new Map();
+const icsRateLimited = makeRateLimiter(30, 60 * 1000); // counts only the feeds that have to be computed
 app.get('/uposatha.ics', (req, reply) => {
     const q = req.query || {};
-    const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+    const num = (v, lo, hi) => { const n = v ? Number(v) : NaN; return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
     let tz = String(q.tz || 'UTC');
     try { new Intl.DateTimeFormat('en', { timeZone: tz }); } catch { return reply.code(400).type('text/plain').send('bad tz'); }
     const lat = num(q.lat, -90, 90), lon = num(q.lon, -180, 180);
     const opts = {
         lang: q.lang === 'ru' ? 'ru' : 'en', tz, sutta: q.scheme !== 'modern', loc: lat !== null && lon !== null ? { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 } : null,
-        rem: { lead: num(q.lead, 0, 72) === null ? 24 : num(q.lead, 0, 72), d8: q.d8 !== '0', d14: q.d14 !== '0', d15: q.d15 === '1' }, days: 400, feed: true,
+        rem: { lead: Math.round(num(q.lead, 0, 72) ?? 24), d8: q.d8 !== '0', d14: q.d14 !== '0', d15: q.d15 === '1' }, days: 400, feed: true,
     };
     // day=HHMM: a second reminder on the Uposatha day itself at that time of the clock; adv=0 with it: without the one ahead
     const dayAt = /^([01]\d|2[0-3])([0-5]\d)$/.exec(String(q.day || ''));
@@ -2345,8 +2380,10 @@ app.get('/uposatha.ics', (req, reply) => {
     const key = JSON.stringify(opts) + new Date().toISOString().slice(0, 13); // a computed feed is reused for an hour
     let body = uposathaFeedCache.get(key);
     if (!body) {
+        // ~0.2 s of this one thread for each new place or option
+        if (icsRateLimited(req.ip)) return reply.code(429).header('cache-control', 'no-store').type('text/plain').send('Too many requests, try again shortly');
         body = uposathaCore.buildIcs(opts);
-        if (uposathaFeedCache.size > 300) uposathaFeedCache.clear();
+        if (uposathaFeedCache.size >= 300) uposathaFeedCache.delete(uposathaFeedCache.keys().next().value);
         uposathaFeedCache.set(key, body);
     }
     return reply.type('text/calendar; charset=utf-8').header('cache-control', 'public, max-age=3600').send(body);
@@ -2652,6 +2689,10 @@ app.get('/api/text/:suttaId', async (req, res) => {
                 // пор как явный список переводчиков перестал вытеснять остальные языки, см.
                 // translatorsForSutta).
                 : translatorLangsFallback(req.query.translators) || ['ru', 'en'];
+    const scriptKey = resolveScriptKey(req.query.script);
+    if (scriptKey && !PaliScript.scripts.includes(scriptKey) && textScriptRateLimited(req.ip)) {
+        return res.code(429).header('cache-control', 'no-store').send({ error: 'Too many requests, try again shortly' });
+    }
     // ?translators=ru_o,ru_khantibalo — сколько переводчиков названо, столько и придёт, в обход
     // обычного "один переводчик на язык" (см. translatorsForSutta). issue #6: это единственный
     // способ получить несколько переводов одного языка — прежний автоподбор ?multiFor= убран
@@ -2719,7 +2760,7 @@ app.get('/api/text/:suttaId', async (req, res) => {
         // fetches paliData/paliDevanagariData as two separate fields). Variant is intentionally
         // left UNconverted for dualScript modes — prod attaches it under the Latin line, not
         // the converted one.
-        if (resolveScriptKey(req.query.script)) {
+        if (scriptKey) {
             const dualScript = !!(modeConfig && modeConfig.dualScript);
             await Promise.all(data.segments.map(async seg => {
                 if (dualScript) seg.root_text_iso = seg.root_text;
@@ -2734,6 +2775,7 @@ app.get('/api/text/:suttaId', async (req, res) => {
     } catch (error) {
         // A malformed regex keyword is the caller's mistake, not ours.
         if (error.badRequest) return res.code(400).send({ error: error.message });
+        if (error.statusCode === 503) return res.code(503).header('cache-control', 'no-store').send({ error: error.message });
         console.error(error);
         return res.code(500).send({ error: 'Internal Server Error.' });
     }
@@ -2783,7 +2825,17 @@ const aiCacheSet = (key, data) => { // bounded: the oldest entry goes first (Map
 const aiRateLimited = makeRateLimiter(10, 60 * 1000);
 // Daily ceiling on searches that reach the paid pipeline, whoever asks (in memory: a restart resets it).
 const AI_SEARCH_DAILY_MAX = 500;
-let aiDaily = { day: '', count: 0 };
+function makeDailyCap(max) {
+    let day = '', count = 0;
+    return () => {
+        const today = new Date().toISOString().slice(0, 10);
+        if (day !== today) { day = today; count = 0; }
+        return ++count > max;
+    };
+}
+const aiDailyOver = makeDailyCap(AI_SEARCH_DAILY_MAX);
+// its own count: the other host's readers, already counted there, must not use up this one's searches
+const semDailyOver = makeDailyCap(AI_SEARCH_DAILY_MAX);
 const AI_SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
 
 // search_hybrid hits -> DataTables-shaped rows, filtered to scope and sorted the site's own way.
@@ -2887,7 +2939,9 @@ app.get('/api/semantic-search', async (req, res) => {
     const q = String(req.query.q || '').trim().slice(0, 300);
     if (!q) return res.code(400).send({ ok: false, reason: 'missing_query' });
     if (!hasLocalIndex()) return res.code(503).send({ ok: false, reason: 'no_index' });
+    if (nonQueryReason(q)) return res.send({ ok: true, hits: [] });
     if (semRateLimited(req.ip)) return res.code(429).send({ ok: false, reason: 'rate_limited' });
+    if (semDailyOver()) return res.code(429).send({ ok: false, reason: 'daily_limit' });
     try {
         const limit = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 10));
         res.send({ ok: true, hits: await semanticSearch(q, { limit, recall: recallSuttas(q) }) });
@@ -2897,7 +2951,7 @@ app.get('/api/semantic-search', async (req, res) => {
 });
 
 app.get('/api/ai-search', async (req, res) => {
-    const q = (req.query.q || '').trim();
+    const q = String(req.query.q || '').trim().slice(0, 300); // as /api/semantic-search: the text goes to a paid model
     if (!q) return res.code(400).send({ ok: false, reason: 'missing_query' });
     const lang = req.query.lang === 'en' ? 'en' : 'ru'; // word gloss language; UI language, not content language
     const scope = req.query.scope || 'default'; // same source as plain /search — passed through from the exact search that fell back here
@@ -2926,11 +2980,8 @@ app.get('/api/ai-search', async (req, res) => {
         return res.send(responseBody);
     }
 
-    // Everything below can reach a paid model: per-address budget first, then the daily ceiling.
+    // Everything below asks other services: per-address budget here, the daily ceiling where the paid part begins.
     if (aiRateLimited(req.ip)) return res.code(429).send({ ok: false, reason: 'rate_limited', detail: 'too many AI searches from this address, try again shortly' });
-    const today = new Date().toISOString().slice(0, 10);
-    if (aiDaily.day !== today) aiDaily = { day: today, count: 0 };
-    if (++aiDaily.count > AI_SEARCH_DAILY_MAX) return res.code(429).send({ ok: false, reason: 'daily_limit', detail: 'the daily AI search limit is reached, exact search still works' });
 
     // Fast path for a single word (no spaces): figure out whether it's real Pali BEFORE ever
     // asking the LLM to guess anything — owner: "сначала нужно понять, что сказал человек, если
@@ -2996,6 +3047,8 @@ app.get('/api/ai-search', async (req, res) => {
             // the full pipeline rather than fail outright.
         }
     }
+
+    if (aiDailyOver()) return res.code(429).send({ ok: false, reason: 'daily_limit', detail: 'the daily AI search limit is reached, exact search still works' });
 
     // The fallback's answer is not cached: it is worse than the index's, and cached it stayed for 10 minutes after the
     // index was back ("parable of the saw" gave dn2 instead of MN 21 from 03:32 to 03:51 UTC, Sadda 22.12).
@@ -3153,12 +3206,8 @@ function regexRateLimited(ip, enrich = false) {
     const now = Date.now();
     const entry = regexRate.get(key);
     if (!entry || entry.resetAt <= now) {
-        if (regexRate.size >= maxIps) {
-            for (const [k, v] of regexRate) if (v.resetAt <= now) regexRate.delete(k);
-            // ponytail: a full map stops limiting instead of growing — the worker deadline is the
-            // real protection, this counter is only there to stop a loop of patterns.
-            if (regexRate.size >= maxIps) return false;
-        }
+        regexRate.delete(key); // back in at the end, so the first entry is always the oldest window
+        if (regexRate.size >= maxIps) regexRate.delete(regexRate.keys().next().value);
         regexRate.set(key, { count: 1, resetAt: now + windowMs });
         return false;
     }
@@ -3220,6 +3269,7 @@ async function searchHandler(req, res) {
     let keyword = req.params.keyword || req.query.q;
     if (!keyword) return res.code(400).send({ error: 'Parameter "q" is mandatory.' });
     keyword = stripSearchPunctuation(keyword);
+    if (keyword.length > MAX_KEYWORD_LENGTH) return res.code(400).send({ error: `The query is longer than ${MAX_KEYWORD_LENGTH} characters.` });
 
     const scope      = req.query.scope || 'default';
     const exact      = req.query.exact === 'true';
@@ -3274,6 +3324,7 @@ async function searchHandler(req, res) {
     } catch (error) {
         // A malformed regex keyword is the caller's mistake, not ours.
         if (error.badRequest) return res.code(400).send({ error: error.message });
+        if (error.statusCode === 503) return res.code(503).header('cache-control', 'no-store').send({ error: error.message });
         console.error(error);
         return res.code(500).send({ error: 'Internal Server Error.' });
     }
@@ -3289,6 +3340,7 @@ app.get('/search/enrich', async (req, res) => {
     if (!idsParam) return res.code(400).send({ error: 'Parameter "ids" is mandatory.' });
     keyword = stripSearchPunctuation(keyword);
     if (!keyword) return res.code(400).send({ error: 'Parameter "q" is mandatory.' });
+    if (keyword.length > MAX_KEYWORD_LENGTH) return res.code(400).send({ error: `The query is longer than ${MAX_KEYWORD_LENGTH} characters.` });
 
     const scope      = req.query.scope || 'default';
     const exact      = req.query.exact === 'true';
@@ -3296,6 +3348,8 @@ app.get('/search/enrich', async (req, res) => {
     const lb         = Math.min(Math.max(parseInt(req.query.lb) || 0, 0), 10); // context lines; unbounded = a memory DoS
     const la         = Math.min(Math.max(parseInt(req.query.la) || 0, 0), 10);
     const requestedIds = idsParam.split(',').map(s => s.trim()).filter(Boolean);
+    // the page asks 100 at a time (ENRICH_CHUNK_SIZE); 1500 at once took a worker for 7 s and answered 100 MB
+    if (requestedIds.length > 300) return res.code(400).send({ error: 'At most 300 ids per request.' });
 
     if (keyword.length < MIN_KEYWORD_LENGTH) {
         return res.send({ data: {}, variantSegments: [] });
@@ -3308,6 +3362,7 @@ app.get('/search/enrich', async (req, res) => {
     if (isRegex) {
         const problem = searchCore.regexProblem(keyword);
         if (problem) return res.code(400).send({ error: problem });
+        if (regexRunner.isBusy()) return res.code(429).send({ error: 'Too many regex searches are waiting, try again in a moment.' });
         if (regexRateLimited(req.ip, true)) return res.code(429).send({ error: 'Too many regex searches from this address — try again shortly.' });
     }
 
@@ -3322,6 +3377,7 @@ app.get('/search/enrich', async (req, res) => {
     } catch (error) {
         // A malformed regex keyword is the caller's mistake, not ours.
         if (error.badRequest) return res.code(400).send({ error: error.message });
+        if (error.statusCode === 503) return res.code(503).header('cache-control', 'no-store').send({ error: error.message });
         console.error(error);
         return res.code(500).send({ error: 'Internal Server Error.' });
     }
@@ -4139,7 +4195,7 @@ function textBodyHtml(segments, lang, urlId, pageUrl, dataId) {
     const out = '<div id="top-links-container" class="min-h-24" style="display:none"></div><script>window.dgObserveTopLinks&&dgObserveTopLinks();window.dgObserveStack&&dgObserveStack();requestAnimationFrame(function(){window.dgApplyHeaderPadding&&dgApplyHeaderPadding()})</script>' +
         (warning ? `<div class="warning-container warning-box"><p class='warning'>${warning} </p></div>` : '') +
         byline + '<style>#sutta[data-ssr="1"] .variant{display:none}</style>' + html + pill + '<div id="bottom-links-container" class="min-h-24"></div>' + audioLineHtml(dataId, lang);
-    if (textBodyCache.size > 300) textBodyCache.clear(); // ponytail: wholesale clear; bodies are big, keep the hot few
+    if (textBodyCache.size >= 300) textBodyCache.delete(textBodyCache.keys().next().value); // bodies are big: the oldest goes
     textBodyCache.set(key, out);
     return out;
 }
@@ -4425,12 +4481,15 @@ let BOOK_LABELS = null;
 const tocPaliCache = new Map();
 function tocHasPali(code) {
     if (!code) return true;
+    if (!/^[a-z0-9.-]{1,40}$/i.test(code)) return false;
     if (!tocPaliCache.has(code)) {
         const next = new RegExp('^' + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:$|[\\d.-])');
-        tocPaliCache.set(code, Object.entries(skeletonDB).some(([id, t]) => /^pli\//.test(t.dir_path || '')
-            && (next.test(id) || (t.dir_path || '').split('/').includes(code))));
+        const found = Object.entries(skeletonDB).some(([id, t]) => /^pli\//.test(t.dir_path || '')
+            && (next.test(id) || (t.dir_path || '').split('/').includes(code)));
+        if (!found) return false; // not kept: any made-up code in the address would stay in memory for good
+        tocPaliCache.set(code, true);
     }
-    return tocPaliCache.get(code);
+    return true;
 }
 function bookLabel(code, lang) {
     if (!BOOK_LABELS) {
@@ -4745,10 +4804,13 @@ async function sendTextHtml(req, res, dataId, urlId, ref) {
     // paint (owner 2026-10-31: a ?mode= link showed a bare "External links" button and the contents pill jumping)
     if (q.mode || q.langs || q.translators || q.script || q.s) return sendHeadHtml(req, res, { ...h, readerShell: true });
     // links in the text name the site the reader is on (test or prod); any other host (a direct localhost call) the canonical one
-    const pageUrl = new URL(req.url, /(^|\.)dhamma\.gift$/.test(req.hostname || '') ? 'https://' + req.hostname : SITE);
+    // The address itself, not the one asked: a ?utm_source= or a line anchor changes nothing in the text, and each was a
+    // new entry of textBodyCache, 1-2 MB of HTML drawn again.
+    const pageUrl = new URL('/' + encodeURIComponent(urlId), /^([a-z0-9-]+\.)*dhamma\.gift$/i.test(req.hostname || '') ? 'https://' + req.hostname : SITE);
     // the reader's column is the asked language even where the text has no such translation (Pali only),
     // while the head falls back to English (h.lang)
     const bodyLang = /^[a-z]{2,3}$/.test(q.lang || '') ? q.lang : h.lang;
+    if (q.lang) pageUrl.searchParams.set('lang', bodyLang);
     let body = textBodyCache.get(urlId + '|' + bodyLang + '|' + pageUrl.href);
     if (!body) {
         try {
@@ -4796,7 +4858,8 @@ app.get('/:slug', (req, res) => {
     const colonIdx = rawSlug.indexOf(':');
     const caseBase = colonIdx === -1 ? rawSlug : rawSlug.slice(0, colonIdx);
     const rawBase = caseBase.toLowerCase();
-    const anchorSuffix = colonIdx === -1 ? '' : rawSlug.slice(colonIdx);
+    // back into an address (redirects below): a letter outside ASCII is an invalid Location header, answered with 500
+    const anchorSuffix = colonIdx === -1 ? '' : rawSlug.slice(colonIdx).split(':').map(encodeURIComponent).join(':');
     // Owner (live bug): sharing "AN 10.72" from a phone's OS share sheet produced a link with a
     // literal space ("/an%2010.72") instead of "an10.72" — the raw slug never matched skeletonDB,
     // so this fell through all the way to a useless 0-result keyword search. classify() already
@@ -4941,8 +5004,7 @@ app.setNotFoundHandler(async (req, res) => {
         let word = dictPath.slice(dictPath.lastIndexOf('/') + 1);
         try { word = decodeURIComponent(word); } catch { word = ''; }
         const pre = word && !/[\\/.]/.test(word) ? path.join(dictDir, 'w', word + '.html') : '';
-        sendFile(req, res, pre && fsSync.existsSync(pre) ? pre : path.join(dictDir, 'index.html'));
-        return res; // async handler: the reply is sent by sendFile
+        return sendFile(req, res, pre && fsSync.existsSync(pre) ? pre : path.join(dictDir, 'index.html'));
     }
     sendVersionedHtml(req, res, path.join(__dirname, 'public', '404.html'), 404);
     return res;

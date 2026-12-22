@@ -45,10 +45,15 @@ function init(deps) {
     DG_OFFLINE = deps.DG_OFFLINE;
     setRegexLimits(deps.limits);
     registerRegexpTest();
+    // what was read from the previous database (the offline engine opens another one after a download)
+    lastKeywordRows = { keyword: null, rows: null };
+    lastExactRows = { keyword: null, rows: null };
+    vocabIndex = null;
+    titleIndex = null;
 }
 
 function setSkeleton(skeleton) {
-    skeletonDB = skeleton;
+    skeletonDB = Object.setPrototypeOf(skeleton, null); // looked up by ids from the address: "constructor" is not a sutta
     navKeys = null;
 }
 
@@ -190,6 +195,7 @@ const TRANSLATOR_PRIORITY = require('../configs/reader/translator-priority.json'
 // mnemonic), язык режим больше не хранит вообще — язык это отдельная ось (?lang=/?langs=), не
 // хардкод в этом файле.
 const MODE_TABLE = require('../configs/reader/mode-table.json');
+Object.setPrototypeOf(MODE_TABLE, null); // looked up by ?mode= from the address: "constructor" is not a mode
 
 // TOC/navigator: top-level book list (bilingual labels, one small file, see comment inside)
 // and the interlinear-vs-literary translator classification (see /api/toc/book/:code below).
@@ -839,6 +845,9 @@ async function buildMatchSkeleton(keyword, searchScope, exactMatch, targetLangs,
     // A bare web address (an iPhone "Share" of some site's page into Dhamma.Gift) is not a phrase of the canon:
     // nothing is found, instead of the regex error its "." and "?" used to give.
     if (/^\s*https?:\/\/\S+\s*$/i.test(String(keyword || ''))) return { searchResults: {}, empty: 'no-matches' };
+    // One of several words too short for the trigram index: say so, as for a one-word query, not "nothing found".
+    const multi = parseMultiTerm(keyword);
+    if (multi && multi.terms.some(t => t.length < 3 && !REGEX_METACHARS.test(t))) return { searchResults: {}, empty: 'too-short' };
     const isFullScan = !restrictToIds || restrictToIds.length === 0;
     const allowedPrefixes = isFullScan ? resolveAllowedPrefixes(searchScope) : ['all'];
     const restrict = isFullScan ? null : new Set(restrictToIds);
@@ -1245,7 +1254,7 @@ async function buildFastResponse(keyword, searchScope, exactMatch, targetLangs, 
 
     if (empty || suttaIds.length === 0) {
         return {
-            metadata: { query: keyword, scope: searchScope || 'default', resolvedPrefixes: resolveAllowedPrefixes(searchScope), langs: targetLangs, totalFiles: 0, totalMatches: 0, hasVariantMatch: false, partial: true },
+            metadata: { query: keyword, scope: searchScope || 'default', resolvedPrefixes: resolveAllowedPrefixes(searchScope), langs: targetLangs, totalFiles: 0, totalMatches: 0, hasVariantMatch: false, partial: true, ...(empty === 'too-short' && { tooShort: true }) },
             data: {},
             wordReport: [],
             variantSegments: []
@@ -1479,7 +1488,7 @@ async function buildSearchResponse(keyword, searchScope, exactMatch, targetLangs
     }
     const suttaIds = Object.keys(searchResults);
     if (empty === 'no-matches' || suttaIds.length === 0) {
-        return { metadata: { query: keyword, langs: targetLangs, totalFiles: 0, totalMatches: 0, hasVariantMatch: false }, data: {}, variantSegments: [] };
+        return { metadata: { query: keyword, langs: targetLangs, totalFiles: 0, totalMatches: 0, hasVariantMatch: false, ...(empty === 'too-short' && { tooShort: true }) }, data: {}, variantSegments: [] };
     }
 
     // the same word report as ?fast=1, from the matched rows before enrichment adds the preferred translator's

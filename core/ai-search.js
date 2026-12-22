@@ -128,6 +128,7 @@ async function callProvider(provider, userQuery) {
             temperature: 0,
             ...provider.body,
         }),
+        signal: AbortSignal.timeout(10000), // a hung provider: on to the next one
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
     const data = await res.json();
