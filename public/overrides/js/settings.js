@@ -2834,6 +2834,7 @@ const hasCloudSession = localStorage.getItem('dg_cloud_session') === 'true';
 // ...or the page has just come back from a sign-in redirect (signInWithPopupOrRedirect)
 const backFromRedirect = sessionStorage.getItem('dg_auth_redirect');
 sessionStorage.removeItem('dg_auth_redirect');
+if (backFromRedirect === 'overwrite') window.pendingOverwrite = true;
 if (hasPhrase || hasCloudSession || backFromRedirect) {
     window.initFirebase();
 }
@@ -2853,6 +2854,7 @@ window.setupCloudListeners = function(uid) {
 
     // КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Очищаем локальные данные ДО активации слушателей,
     // если пользователь выбрал режим Overwrite в модальном окне.
+    let overwrite = false;
     if (window.pendingOverwrite === true) {
         localStorage.removeItem('localSearchHistory');
         localStorage.removeItem('dg_favorites');
@@ -2860,6 +2862,8 @@ window.setupCloudListeners = function(uid) {
         
         // Сбрасываем флаг сразу после удаления
         window.pendingOverwrite = false;
+        localStorage.removeItem('dg_uploadLocal');
+        overwrite = true;
         
         if (typeof window.refreshQuickModalData === 'function') window.refreshQuickModalData();
     }
@@ -2869,6 +2873,15 @@ window.setupCloudListeners = function(uid) {
     if (unsubHist) unsubHist();
     if (unsubProgress) unsubProgress(); 
     if (unsubSubs) unsubSubs();
+
+    // No session id yet = a new sign-in on this device: what was read and saved here before it goes to the cloud too
+    // ("Merge", owner 2026-12-22). The mark stays until the upload is done, for a page closed half-way. The local
+    // lists are taken before the listeners below replace the read marks of a subscription with the cloud's.
+    // Only on the page that asked "Merge or Overwrite": another open tab must not upload what is being replaced here.
+    if (!localStorage.getItem('dg_session_id') && !overwrite && document.getElementById('mergeChoiceModal')) localStorage.setItem('dg_uploadLocal', '1');
+    const toUpload = localStorage.getItem('dg_uploadLocal') && ['localSearchHistory', 'dg_favorites', 'dg_subscriptions'].map(k => {
+        try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; }
+    });
 
     const userRef = db.collection("users").doc(uid);
 
@@ -3032,7 +3045,57 @@ window.setupCloudListeners = function(uid) {
             triggerSelfDestruct(); 
         }
     });
+    if (toUpload) uploadLocalToCloud(userRef, toUpload);
 };
+
+// ponytail: the newest 400 history entries (a history may hold 8400, the free Firestore plan takes 20000 writes a day
+// from everybody); raise it with a paid plan.
+const UPLOAD_HISTORY_MAX = 400;
+async function uploadLocalToCloud(userRef, [hist, favs, subs]) {
+    const stamp = firebase.firestore.FieldValue.serverTimestamp;
+    const writes = [];
+    try {
+        // from the server only: an entry missing from the offline cache is not missing from the cloud
+        const [cHist, cFavs, cSubs] = await Promise.all(['history', 'favorites', 'subscriptions'].map(async name =>
+            new Map((await userRef.collection(name).get({ source: 'server' })).docs.map(d => [d.id, d.data()]))));
+
+        const seen = new Set();
+        hist.slice(0, UPLOAD_HISTORY_MAX).forEach(([key, url, when]) => {
+            const time = new Date(when).getTime();
+            if (typeof key !== 'string' || !url || !time) return;
+            const id = sanitizeId(/\d/.test(key) ? key.split(/\s+/)[0].split(':')[0] : key); // as syncHistoryItemToCloud
+            const cloud = cHist.get(id);
+            const cloudTime = cloud ? (cloud.updatedAt && cloud.updatedAt.toMillis ? cloud.updatedAt.toMillis() : new Date(cloud.timestamp).getTime() || 0) : -1;
+            if (seen.has(id) || cloudTime >= time) return;
+            seen.add(id);
+            // the day it was read, not of the upload: the listeners sort by updatedAt
+            writes.push(b => b.set(userRef.collection('history').doc(id), { key, url, timestamp: when, updatedAt: firebase.firestore.Timestamp.fromMillis(time) }, { merge: true }));
+        });
+        favs.forEach(fav => {
+            if (!fav || !fav.slug) return;
+            const id = sanitizeId(fav.slug), cloud = cFavs.get(id);
+            if (cloud && !(fav.timestamp > cloud.timestamp)) return;
+            const data = { ...fav, updatedAt: stamp() };
+            const savedId = fav.search && new URLSearchParams(fav.search).get('saved_id'); // a long text travels with its favorite
+            if (savedId && localStorage.getItem(savedId)) data.fullText = localStorage.getItem(savedId);
+            writes.push(b => b.set(userRef.collection('favorites').doc(id), data, { merge: true }));
+        });
+        subs.forEach(sub => {
+            if (!sub || !sub.id || !sub.type) return;
+            const ref = userRef.collection('subscriptions').doc(sub.id), cloud = cSubs.get(sub.id);
+            const marks = cloud ? (sub.readIds || []).filter(t => !(cloud.readIds || []).includes(t)) : [];
+            if (!cloud || !cloud.type) writes.push(b => b.set(ref, { ...sub, updatedAt: stamp() }));
+            else if (marks.length) writes.push(b => b.update(ref, { readIds: firebase.firestore.FieldValue.arrayUnion(...marks), updatedAt: stamp() }));
+        });
+
+        for (let i = 0; i < writes.length; i += 400) { // Firestore takes at most 500 writes per batch
+            const batch = db.batch();
+            writes.slice(i, i + 400).forEach(w => w(batch));
+            await batch.commit();
+        }
+        localStorage.removeItem('dg_uploadLocal');
+    } catch (e) { console.error("Local data upload error:", e); } // the mark stays: tried again on the next page
+}
 
 // === БЛОКПОСТ: ПРОВЕРКА СЕССИИ ===
 window.verifySessionActive = async function() {
@@ -3423,7 +3486,7 @@ async function signInWithPopupOrRedirect(provider, label) {
         if (window.dgReport) window.dgReport('[dg-login] ' + label + ': popup blocked, redirecting instead');
         // The page unloads here, so the caller never gets to set dg_cloud_session: without a mark of its own the page
         // that comes back would not start Firebase (deferred init) and the sign-in would be lost.
-        sessionStorage.setItem('dg_auth_redirect', '1');
+        sessionStorage.setItem('dg_auth_redirect', window.pendingOverwrite === true ? 'overwrite' : '1'); // the choice made in the dialog too
         try { return await auth.signInWithRedirect(provider); }
         catch (e) { sessionStorage.removeItem('dg_auth_redirect'); throw e; }
     }
@@ -3494,6 +3557,7 @@ window.syncLogout = async function() {
     // 3. Выходим из аккаунта и чистим ключи
     if (typeof auth !== 'undefined' && auth && auth.currentUser) await auth.signOut();
     localStorage.removeItem('lastSyncTime');
+    localStorage.removeItem('dg_uploadLocal');
     localStorage.removeItem('dg_cloud_session'); // the auth listener above may have set it again meanwhile
     localStorage.removeItem('dg_cloudProgress');
     
@@ -3639,7 +3703,7 @@ window.syncDeleteData = async function() {
     // --- ЛОКАЛЬНАЯ ОЧИСТКА И ВЫХОД ---
     if (typeof auth !== 'undefined' && auth && auth.currentUser) await auth.signOut();
     
-    const keysToRemove = ['syncPhraseId', 'syncPhraseRaw', 'lastSyncTime', 'dg_cloud_session', 'dg_cloudProgress', 'dg_session_id'];
+    const keysToRemove = ['syncPhraseId', 'syncPhraseRaw', 'lastSyncTime', 'dg_cloud_session', 'dg_cloudProgress', 'dg_session_id', 'dg_uploadLocal'];
     keysToRemove.forEach(k => localStorage.removeItem(k));
     
     if (typeof renderLoginPageUI === 'function') renderLoginPageUI(null, null);
