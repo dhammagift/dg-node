@@ -216,7 +216,11 @@ def other_engines():
     except Exception as e:
         out['bing'] = {'error': str(e)[:120]}
     try:  # Copilot citations are only on the Bing Webmaster web page: the agents' browser reads it (bing-read.js)
-        t = subprocess.run(['node', '/root/dg-seo/bing-read.js', 'aiperformance'], capture_output=True, text=True, timeout=180).stdout
+        for _ in range(2):   # the shared browser fails now and then: one retry
+            r = subprocess.run(['node', '/root/dg-seo/bing-read.js', 'aiperformance'], capture_output=True, text=True, timeout=180)
+            t = r.stdout
+            if re.search(r'^Date\t', t, re.M): break
+            print('copilot read failed:', r.stderr[-300:], file=sys.stderr)
         ds = re.search(r'^Date\t(.+)$', t, re.M)[1].split('\t')
         cs = re.search(r'^Total Citations\t(.+)$', t, re.M)[1].split('\t')
         by = {datetime.strptime(a.strip(), '%B %d, %Y').date(): int(c) for a, c in zip(ds, cs)}
