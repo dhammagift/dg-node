@@ -102,14 +102,16 @@ async function main() {
             await cdp.send('CSS.enable');
             await cdp.send('CSS.startRuleUsageTracking');
             const resp = await page.goto(o.base + url, { waitUntil: 'load', timeout: 120000 }); // rule tracking slows a long text's load past the default 30 s
-            // the sources are the stylesheets the served <head> links (plain or preload-as-style, ?v= included):
+            // the sources are the stylesheets the served <head> links with rel="stylesheet" (?v= included; a cut page keeps
+            // them in <noscript>), the same rule as withCritical in dg-fastify.js. A preload alone is not one: the results
+            // page preloads datatables.min.css, and a cut naming it was refused by the server as stale:
             // what scripts add later (jquery-ui, datatables, the reader's CSS prefetched on home) loads then as now,
             // and a header listing them never matched the head the server compares it with (f3-ultra)
             // the served HTML fetched again: a page that changes its own address after load (a range, a redirect in
             // the reader) leaves no body on the navigation response
             const html = await resp.text().catch(() => page.context().request.get(o.base + url).then(r => r.text()));
             const headLinked = new Set([...html.slice(0, html.indexOf('</head>')).matchAll(/<link\b[^>]*>/g)]
-                .map(m => m[0]).filter(t => /rel="stylesheet"|rel="preload"[^>]*as="style"|as="style"[^>]*rel="preload"/.test(t))
+                .map(m => m[0]).filter(t => /rel="stylesheet"/.test(t))
                 .map(t => (/href="([^"]+)"/.exec(t) || [])[1]).filter(Boolean)
                 .map(h => { const u = new URL(h, o.base); return u.pathname + u.search; }));
             // the reader keeps or swaps its text, then the page settles
