@@ -1751,6 +1751,9 @@ function requestedLangs(lang) {
 // switch anyone's interface. Where lang alone chose the translations and they would change without it, langs= stays in
 // its place. The page's canonical and hreflang (server-made) are not touched.
 function dropLangFromAddress() {
+    // Not for crawlers: Google takes this replaceState for a redirect and indexed /an4.10 in place of the sitemap's
+    // /an4.10?lang=ru ("Page with redirect", canonical moved; SEO audit 2026-12-22). Same text either way.
+    if (/bot|crawl|spider|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) return;
     const q = new URLSearchParams(location.search);
     const lang = q.get('lang');
     if (!lang) return;
@@ -2343,9 +2346,12 @@ window.buildSutta = async function(rawSlug, opts) {
             suttaArea.querySelector('.dg-load-retry').addEventListener('click', () => window.initReader());
             window.addEventListener('online', () => { if (suttaArea.querySelector('.dg-load-error')) window.initReader(); }, { once: true });
         } else if (suttaArea) {
-            suttaArea.innerHTML = '<div class="dg-load-error" style="text-align:center;padding:3em 1em">'
+            const box = '<div class="dg-load-error" style="text-align:center;padding:3em 1em">'
                 + '<p>' + (window.isRu ? 'Не удалось загрузить текст. Проверьте связь.' : "Couldn't load the text. Check the connection.") + '</p>'
                 + '<button type="button" class="btn btn-outline-secondary">' + (window.isRu ? 'Повторить' : 'Try again') + '</button></div>';
+            // a cold load keeps the server's text under the box: wiping it left crawlers the same one-line page on
+            // every sutta, and Google folded those into the home page (SEO audit 2026-12-22)
+            if (suttaArea.dataset.ssr === '1') suttaArea.insertAdjacentHTML('afterbegin', box); else suttaArea.innerHTML = box;
             suttaArea.querySelector('.dg-load-error button').addEventListener('click', () => window.initReader());
         }
         dgReaderReveal(false);
