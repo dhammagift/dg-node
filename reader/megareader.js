@@ -2028,6 +2028,12 @@ window.dgFetchNav = function (slug) {
         .catch(() => ({ prev: null, next: null }));
 };
 
+// the head the server gave this page, before any text opened in place renames it
+const SERVER_HEAD = {
+    title: document.title,
+    desc: document.querySelector('meta[name="description"]')?.content,
+    og: document.querySelector('meta[property="og:title"]')?.content,
+};
 window.renderNavigation = async function(slug, suttaTitle, navPromise) {
     // Тот же набор параметров, что navigateSutta сохраняет при пуше в history — раньше здесь
     // была только s= (mode/lang терялись в статичном href, хотя JS-путь через onclick их уже
@@ -2047,13 +2053,14 @@ window.renderNavigation = async function(slug, suttaTitle, navPromise) {
         // in the interface's language (lang leaves the address), or the text's: a German page (?lang=de) has an English interface,
         // and its server title gave way to "Dhammacakkappavattanasutta sn56.11" in the rendered page Google indexes
         [readerUiLang(), READER_MODE.lang].includes(canonUrl.searchParams.get('lang') || 'en');
-    if (!serverNamed) {
-        document.title = newTitle;
-        let metaDesc = document.querySelector('meta[name="description"]');
-        if (metaDesc) metaDesc.content = newTitle;
-        let ogTitle = document.querySelector('meta[property="og:title"]');
-        if (ogTitle) ogTitle.content = newTitle;
-    }
+    // Back on the server's own page after another text (Alt+→ then Alt+←): its head is put back, the tab kept the other
+    // text's title (Sadda 22.12)
+    const metaDesc = document.querySelector('meta[name="description"]');
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    const head = serverNamed ? SERVER_HEAD : { title: newTitle, desc: newTitle, og: newTitle };
+    document.title = head.title;
+    if (metaDesc && head.desc != null) metaDesc.content = head.desc;
+    if (ogTitle && head.og != null) ogTitle.content = head.og;
 
     const next = document.getElementById("next");
     const next2 = document.getElementById("next2");
@@ -2529,7 +2536,7 @@ window.buildSutta = async function(rawSlug, opts) {
     const languageButtonEl = document.getElementById('language-button');
     if (languageButtonEl) {
         languageButtonEl.textContent = `Pāḷi ${secondLangLabel}`;
-        languageButtonEl.title = 'Переключить язык (Atl+Z или Alt+Space)';
+        languageButtonEl.title = readerUiLang() === 'ru' ? 'Переключить язык (Alt+Z или Alt+Space)' : 'Switch language (Alt+Z or Alt+Space)';
     }
     let html = '';
 

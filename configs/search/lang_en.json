@@ -118,6 +118,7 @@
     "wordsPhrase": "In a row",
     "wordsPara": "In a paragraph",
     "wordsText": "Whole text",
+    "wordsNotePhrase": "The words in a row, as typed.",
     "wordsNote": "All the words in one paragraph or in one text, at any distance from each other.",
     "view": "Results view",
     "viewTexts": "Texts",

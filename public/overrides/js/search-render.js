@@ -604,7 +604,11 @@ window.DgSearchRender = (function () {
             {
                 extend: 'colvis',
                 className: 'btn btn-link',
-                text: t('buttons.visibility', 'Visibility')
+                text: t('buttons.visibility', 'Visibility'),
+                // the read-marks column's header is only "✓": its menu item said nothing (Sadda 22.12)
+                columnText: function (dt, idx, title) {
+                    return title === '✓' ? '✓ ' + t('table.readColAria', 'Read') : title;
+                }
             }
         ];
     }

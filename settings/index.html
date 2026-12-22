@@ -516,7 +516,7 @@ kbd{font:inherit;font-size:12.5px;background:var(--line);border:1px solid var(--
     <div class="rows">
       <div class="row row-stack">
         <div><p class="row-title" id="t-scope">Где искать по умолчанию</p>
-        <p class="row-desc" id="t-scopeDesc">В самом поиске область можно менять для одного запроса — здесь только значение по умолчанию.</p></div>
+</div>
         <div class="scope" id="scopeBoxes"></div>
       </div>
       <div class="row">
@@ -551,9 +551,13 @@ kbd{font:inherit;font-size:12.5px;background:var(--line);border:1px solid var(--
       </div>
 
       <div class="row">
-        <div><p class="row-title" id="t-anydist">Несколько слов — в любом порядке</p>
-        <p class="row-desc"><span id="t-anydistDesc">Пока не реализовано на сервере</span> — <span class="stub" id="t-soon">см. список доработок</span></p></div>
-        <div class="row-control"><span class="switch"><input type="checkbox" id="anyDist" disabled><span class="track"></span><span class="thumb"></span></span></div>
+        <div><p class="row-title" id="t-anydist">Несколько слов</p>
+        <p class="row-desc" id="t-anydistDesc"></p></div>
+        <div class="row-control"><div class="seg" role="group" aria-labelledby="t-anydist" id="wordsSeg">
+          <button type="button" data-v="phrase" id="t-wordsPhrase">Подряд</button>
+          <button type="button" data-v="para" id="t-wordsPara">В абзаце</button>
+          <button type="button" data-v="text" id="t-wordsText">По всему тексту</button>
+        </div></div>
       </div>
     </div>
   </section>
@@ -1105,6 +1109,20 @@ $('#delaySeg').onclick = e=>{
   document.querySelectorAll('#delaySeg button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
 };
 
+/* Several words: the same choice as the search's quick settings (home.js, localStorage dhammaSearchWords; the
+   search form writes it into the query as && / &). Was a disabled "not implemented" switch (Sadda 22.12). */
+function paintWords(){
+  const v = localStorage.getItem('dhammaSearchWords') || 'phrase';
+  document.querySelectorAll('#wordsSeg button').forEach(b=> b.setAttribute('aria-pressed', String(b.dataset.v===v)));
+  const t = STR[isRu?'ru':'en'];
+  $('#t-anydistDesc').textContent = v === 'phrase' ? t.wordsPhraseDesc : t.wordsAnyDesc;
+}
+$('#wordsSeg').onclick = e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  localStorage.setItem('dhammaSearchWords', b.dataset.v);
+  paintWords();
+};
+
 /* Область поиска. SCOPE_BOOKS — 4 никаи + основные книги КН (id-префиксы, включены по
    умолчанию). EXTRA_BOOKS — выключенные по умолчанию, как в легаси-выпадашке (пункты
    "Виная", "плюс вся КН", "плюс Kd, Pvr" на скриншоте владельца): каждый пункт может состоять из НЕСКОЛЬКИХ
@@ -1508,12 +1526,11 @@ const STR = {
     scriptDevOnly:'Только в режиме «Devanagari»', scriptDevOnlyDesc:'Выбранная система письма выше — только для режима чтения «Devanagari» в ридере, не для всего сайта.',
     size:'Размер текста', punct:'Показывать пунктуацию в пали', punctDesc:'Выключите, чтобы убрать запятые/кавычки и заменить точки, ? и ! вертикальной чертой — ближе к виду рукописей.',
     gSearch:'Поиск', scope:'Где искать по умолчанию',
-    scopeDesc:'В самом поиске область можно менять для одного запроса — здесь только значение по умолчанию.',
     variants:'Искать с разночтениями', variantsDesc:'Варианты чтения других изданий: Siam Rath, Buddha Jayanti, Chaṭṭha Saṅgāyana, PTS. Выключите, чтобы искать только по тексту Mahāsaṅgīti — быстрее.',
     searchLangs:'Языки для поиска', searchLangsDesc:'Порядок — это порядок отображения переводов в результатах.',
     sameAsRead:'Так же, как для чтения',
     ctx:'Строк контекста', ctxDesc:'Сколько строк показывать вокруг совпадения.', ctxBefore:'до', ctxAfter:'после',
-    anydist:'Несколько слов — в любом порядке', anydistDesc:'Пока не реализовано на сервере', soon:'см. список доработок',
+    anydist:'Несколько слов', wordsPhrase:'Подряд', wordsPara:'В абзаце', wordsText:'По всему тексту', wordsPhraseDesc:'Слова идут подряд, как в запросе.', wordsAnyDesc:'Все слова в одном абзаце или в одном тексте, на любом расстоянии друг от друга.',
     gDict:'Словарь', dictOnDesc:'Сводный словарь, включает DPD и другие источники.', dictMode:'Режим',
     autoLookup:'Мульти-селект', autoLookupDesc:'Искать выделенный текст автоматически. То же самое, что кнопка мультивыбора в ридере.',
     delay:'Задержка',
@@ -1549,12 +1566,11 @@ const STR = {
     scriptDevOnly:'Only in "Devanagari" mode', scriptDevOnlyDesc:'The script picked above applies only to the reader’s “Devanagari” mode, not the whole site.',
     size:'Text size', punct:'Show Pali punctuation', punctDesc:'Turn off to drop commas/quotes and replace periods, ? and ! with a vertical bar — closer to the look of manuscripts.',
     gSearch:'Search', scope:'Default search scope',
-    scopeDesc:'The scope can still be changed per search — this is only the default.',
     variants:'Search with variant readings', variantsDesc:'Readings of the other editions: Siam Rath, Buddha Jayanti, Chaṭṭha Saṅgāyana, PTS. Turn off to search the Mahāsaṅgīti text only — faster.',
     searchLangs:'Search languages', searchLangsDesc:'Order controls how translations are displayed in results.',
     sameAsRead:'Same as reading',
     ctx:'Context lines', ctxDesc:'How many lines to show around a match.', ctxBefore:'before', ctxAfter:'after',
-    anydist:'Multiple words — any order', anydistDesc:'Not yet implemented server-side', soon:'see backlog',
+    anydist:'Several words', wordsPhrase:'In a row', wordsPara:'In a paragraph', wordsText:'In the whole text', wordsPhraseDesc:'The words in a row, as typed.', wordsAnyDesc:'All the words in one paragraph or in one text, at any distance from each other.',
     gDict:'Dictionary', dictOnDesc:'Combined dictionary, includes DPD and other sources.', dictMode:'Mode',
     autoLookup:'Multi-select', autoLookupDesc:'Auto-look-up selected text. Same as the multi-select button in the reader.',
     delay:'Delay',
@@ -1587,10 +1603,10 @@ function applyLang(){
    ['t-script','script'],['t-scriptDesc','scriptDesc'],
    ['t-scriptDevOnly','scriptDevOnly'],['t-scriptDevOnlyDesc','scriptDevOnlyDesc'],
    ['t-size','size'],['t-punct','punct'],['t-punctDesc','punctDesc'],
-   ['t-g-search','gSearch'],['t-scope','scope'],['t-scopeDesc','scopeDesc'],['t-variants','variants'],['t-variantsDesc','variantsDesc'],
+   ['t-g-search','gSearch'],['t-scope','scope'],['t-variants','variants'],['t-variantsDesc','variantsDesc'],
    ['t-searchLangs','searchLangs'],['t-searchLangsDesc','searchLangsDesc'],['t-sameAsRead','sameAsRead'],
    ['t-ctx','ctx'],['t-ctxDesc','ctxDesc'],['t-ctxBefore','ctxBefore'],['t-ctxAfter','ctxAfter'],
-   ['t-anydist','anydist'],['t-anydistDesc','anydistDesc'],['t-soon','soon'],
+   ['t-anydist','anydist'],['t-wordsPhrase','wordsPhrase'],['t-wordsPara','wordsPara'],['t-wordsText','wordsText'],
    ['t-g-dict','gDict'],['t-dictOnDesc','dictOnDesc'],['t-dictMode','dictMode'],
    ['t-autoLookup','autoLookup'],['t-autoLookupDesc','autoLookupDesc'],['t-delay','delay'],
    ['t-g-root','gRoot'],['edLbl','edLbl'],['t-edDesc','edDesc'],
@@ -1622,6 +1638,12 @@ function applyLang(){
   const collapseBtn = $('#previewCollapse');
   const collapseLabel = $('#preview').classList.contains('collapsed') ? t.previewExpand : t.previewCollapse;
   collapseBtn.title = collapseLabel; collapseBtn.setAttribute('aria-label', collapseLabel);
+  paintWords();
+  // hidden labels the markup has in Russian only (Sadda 22.12: Russian on the English page)
+  $('#sizeMinus').setAttribute('aria-label', isRu ? 'Уменьшить' : 'Smaller');
+  $('#sizePlus').setAttribute('aria-label', isRu ? 'Увеличить' : 'Larger');
+  $('#voiceKeyClear').setAttribute('aria-label', isRu ? 'Удалить ключ' : 'Remove key');
+  $('#previewFrame').title = isRu ? 'Образец текста' : 'Text sample';
 
   document.documentElement.lang = isRu?'ru':'en';
   renderScope();

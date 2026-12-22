@@ -3026,6 +3026,9 @@ app.get('/api/ai-search', async (req, res) => {
         }
     }
 
+    // The fallback's answer is not cached: it is worse than the index's, and cached it stayed for 10 minutes after the
+    // index was back ("parable of the saw" gave dn2 instead of MN 21 from 03:32 to 03:51 UTC, Sadda 22.12).
+    let semanticFailed = false;
     // Search by meaning over our own index first (core/semantic-search.js, owner 2026-11-17): no chat
     // model, the query itself in any language. The LLM + tripitaka-mcp pipeline below stays as the
     // fallback for when the index or the embedding service is unavailable.
@@ -3048,6 +3051,7 @@ app.get('/api/ai-search', async (req, res) => {
         }
     } catch (err) {
         console.error('[ai-search] semantic search failed, falling back to the LLM pipeline:', err.message);
+        semanticFailed = true;
     }
 
     let dispatch;
@@ -3076,7 +3080,7 @@ app.get('/api/ai-search', async (req, res) => {
     if (!dispatch.recognized) {
         const responseBody = { ok: true, query: q, suttas: [], wordSuggestions: [], debug };
         logAiSearch(q, responseBody);
-        aiCacheSet(cacheKey, responseBody);
+        if (!semanticFailed) aiCacheSet(cacheKey, responseBody);
         return res.send(responseBody);
     }
 
@@ -3115,7 +3119,7 @@ app.get('/api/ai-search', async (req, res) => {
         ok: true, query: q, suttas: hitsToSuttaRows(hits, scope), wordSuggestions: verifiedCandidates.map(word => ({ word })), debug,
     };
     logAiSearch(q, responseBody);
-    aiCacheSet(cacheKey, responseBody);
+    if (!semanticFailed) aiCacheSet(cacheKey, responseBody);
     res.send(responseBody);
 });
 

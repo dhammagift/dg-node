@@ -56,7 +56,7 @@ async function buildSutta(slug) {
     }
   }
   
-  let html = `<div class="button-area"><button title="Переключить язык (Atl+Z или Alt+Space)" id="language-button" class="hide-button">Pāḷi Рус</button></div>`;
+  let html = `<div class="button-area"><button title="Переключить язык (Alt+Z или Alt+Space)" id="language-button" class="hide-button">Pāḷi Рус</button></div>`;
   const slugReady = parseSlug(slug);
 
   // Запрашиваем переводчика напрямую через JS функцию из common.js

@@ -2934,9 +2934,15 @@
             window.dgShownQuery = null;
             syncInputChrome();
             notifySaved();
+            wordsNote.textContent = wordsNoteText(v);
         }));
-        host.appendChild(note(t('quick.wordsNote',
-            'Все слова в одном абзаце или в одном тексте, на любом расстоянии друг от друга.')));
+        // the note follows the choice: "in a row" is not "at any distance" (Sadda 22.12)
+        function wordsNoteText(v) {
+            return v === 'phrase' ? t('quick.wordsNotePhrase', 'Слова идут подряд, как в запросе.')
+                : t('quick.wordsNote', 'Все слова в одном абзаце или в одном тексте, на любом расстоянии друг от друга.');
+        }
+        var wordsNote = note(wordsNoteText(localStorage.getItem('dhammaSearchWords') || 'phrase'));
+        host.appendChild(wordsNote);
 
         // Словарь — глобальная настройка (главная/поиск/ридер), поэтому не внутри блока выше.
         // Порядок по просьбе владельца: где искать -> словарь -> контекст.
@@ -4422,6 +4428,8 @@
         line.appendChild(txt); line.appendChild(a);
     }
     window.addEventListener('suttaRenderedCentral', function () { closeRsubp(); dgRenderReaderSubs(); });
+    // the bell's title is painted from the i18n config, which may arrive after the first paint (an English page showed «Подписаться»)
+    document.addEventListener('dhamma:languagechange', function () { dgRenderReaderSubs(); });
     (function () {
         var btn = document.getElementById('rsubbtn');
         if (btn) btn.addEventListener('click', function (e) {
@@ -5166,6 +5174,10 @@
         Array.prototype.forEach.call(document.querySelectorAll('[data-title-ru]'), function (el) {
             if (!el.dataset.titleEn) el.dataset.titleEn = el.title;
             el.title = ru ? el.dataset.titleRu : el.dataset.titleEn;
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-aria-ru]'), function (el) {
+            if (!el.dataset.ariaEn) el.dataset.ariaEn = el.getAttribute('aria-label');
+            el.setAttribute('aria-label', ru ? el.dataset.ariaRu : el.dataset.ariaEn);
         });
         // and their text, the same way (the Export menu's "Copy")
         Array.prototype.forEach.call(document.querySelectorAll('[data-text-ru]'), function (el) {

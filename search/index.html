@@ -2835,7 +2835,7 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="settingsLabel">Настройки</h2>
-                <a type="button" role="button" onclick="toggleQuickModal()" aria-label="Open Cattāri Ariyasaccāni" title="Open Cattāri Ariyasaccāni (Alt+Y)" class="quickCAS common-size-icon4">
+                <a type="button" role="button" onclick="toggleQuickModal()" aria-label="Open Cattāri Ariyasaccāni" data-aria-ru="Открыть Cattāri Ariyasaccāni" title="Open Cattāri Ariyasaccāni (Alt+Y)" data-title-ru="Открыть Cattāri Ariyasaccāni (Alt+Y)" class="quickCAS common-size-icon4">
   <svg class="svg-inline--fa fa-compass" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="compass" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg=""><path fill="currentColor" d="M288 256C288 273.7 273.7 288 256 288C238.3 288 224 273.7 224 256C224 238.3 238.3 224 256 224C273.7 224 288 238.3 288 256zM0 256C0 114.6 114.6 0 256 0C397.4 0 512 114.6 512 256C512 397.4 397.4 512 256 512C114.6 512 0 397.4 0 256zM325.1 306.7L380.6 162.4C388.1 142.1 369 123.9 349.6 131.4L205.3 186.9C196.8 190.1 190.1 196.8 186.9 205.3L131.4 349.6C123.9 369 142.1 388.1 162.4 380.6L306.7 325.1C315.2 321.9 321.9 315.2 325.1 306.7V306.7z"></path></svg>
 </a>
                 
@@ -2845,7 +2845,7 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
 <span class="mx-1 text-muted">Alt+1</span>
             
      </div>        
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-aria-ru="Закрыть"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-2 d-none">
@@ -3017,13 +3017,13 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="SearchResultHelpLabel">Помощь</h2>
-                   <a type="button" role="button" onclick="toggleQuickModal()" aria-label="Открыть Cattāri Ariyasaccāni" title="Открыть Cattāri Ariyasaccāni (Alt+Y)" class="quickCAS common-size-icon4">
+                   <a type="button" role="button" onclick="toggleQuickModal()" aria-label="Open Cattāri Ariyasaccāni" data-aria-ru="Открыть Cattāri Ariyasaccāni" title="Open Cattāri Ariyasaccāni (Alt+Y)" data-title-ru="Открыть Cattāri Ariyasaccāni (Alt+Y)" class="quickCAS common-size-icon4">
   <svg class="svg-inline--fa fa-compass" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="compass" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg=""><path fill="currentColor" d="M288 256C288 273.7 273.7 288 256 288C238.3 288 224 273.7 224 256C224 238.3 238.3 224 256 224C273.7 224 288 238.3 288 256zM0 256C0 114.6 114.6 0 256 0C397.4 0 512 114.6 512 256C512 397.4 397.4 512 256 512C114.6 512 0 397.4 0 256zM325.1 306.7L380.6 162.4C388.1 142.1 369 123.9 349.6 131.4L205.3 186.9C196.8 190.1 190.1 196.8 186.9 205.3L131.4 349.6C123.9 369 142.1 388.1 162.4 380.6L306.7 325.1C315.2 321.9 321.9 315.2 325.1 306.7V306.7z"></path></svg>
 </a>
 
              
                 
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-aria-ru="Закрыть"></button>
             </div>
             <div class="modal-body">
                 
@@ -3521,13 +3521,15 @@ document.addEventListener('click', function (e) {
     var url = a.href + (slug ? '?q=' + encodeURIComponent(slug) : '');
     window.open(url, '_blank', 'noopener,noreferrer');
 });
-// the footer's 4NT icon opens the text that is open (its href is only the fallback: sn45.8 on every text, Sadda 20.11)
-document.addEventListener('click', function (e) {
-    var a = e.target.closest('.dg-4nt-link');
-    var local = a && window._currentSlug && typeof get4ntUrl === 'function' ? get4ntUrl(window._currentSlug) : '';
-    if (!local) return;
-    e.preventDefault();
-    window.open(local.replace(/^\/4nt/, 'https://s.dhamma.gift'), '_blank', 'noopener,noreferrer');
+// the footer's 4NT icon opens the text that is open (its static href is only the fallback: sn45.8 on every text,
+// Sadda 20.11). The href itself is rewritten before any use, so hover, long press, middle click and
+// "copy link" get the open text too, not only a plain click (Sadda 22.12).
+['mouseover', 'focusin', 'pointerdown', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+        var a = e.target.closest && e.target.closest('.dg-4nt-link');
+        var local = a && window._currentSlug && typeof get4ntUrl === 'function' ? get4ntUrl(window._currentSlug) : '';
+        if (local) a.href = local.replace(/^\/4nt/, 'https://s.dhamma.gift');
+    }, { passive: true, capture: true });
 });
 // Резолюшн UI-языка (какой lang_{lang}.json подгрузить) теперь берёт на себя
 // window.DHAMMA_I18N (dhamma-i18n.js, см. <head>) — свой порядок: ?lang= → localStorage.dhammaLanguage
@@ -3539,6 +3541,15 @@ document.addEventListener('click', function (e) {
 // DHAMMA_I18N успеет догрузиться по сети. Слушатель dhamma:languagechange ниже досинхронизирует
 // точное значение, как только основной движок локализации отработает (и при любой последующей
 // живой смене языка тоже).
+// The old /memorize/ and /d/ pages without a text land on the home page with ?mode=memorize|devanagari: that is the
+// reader mode chosen, so the next text opens in it (it opened in plain reading, Sadda 22.12). Only on the home page:
+// a text's own ?mode= is that link's view, not the reader's choice.
+(function () {
+    var m = new URLSearchParams(location.search).get('mode');
+    if (location.pathname === '/' && (m === 'memorize' || m === 'devanagari')) {
+        try { localStorage.setItem('dgReaderMode', m); } catch (e) { /* private mode */ }
+    }
+})();
 if (!localStorage.getItem('siteLanguage')) {
     localStorage.setItem('siteLanguage', localStorage.getItem('dhammaLanguage') || 'en');
 }

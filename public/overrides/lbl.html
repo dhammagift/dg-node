@@ -612,7 +612,8 @@ function loadText() {
   } catch (error) {
   }
 
-  if (document.getElementById('lineBreakCheckbox').checked) {
+  const formatOn = document.getElementById('lineBreakCheckbox').checked;
+  if (formatOn) {
     cleanedTranslation = translation.replace(/[\.…:?!] /g, match => {
       let index = translation.indexOf(match);
       if (translation.charAt(index + match.length) !== '\n') {
@@ -656,7 +657,11 @@ function loadText() {
     cleanedTranslation = cleanedTranslation.replace(/([А-Яа-я»…\]])\d+\b/g, '$1');
   }
 
-  if (/sn[0-9]/.test(indexValue)) {
+  // The heading lines are a template for pasted plain text, part of "Формат": a text loaded from the server has its own
+  // headings, and adding these moved SN/AN by 5 lines against the Pali (Sadda 22.12, lbl.html?q=sn56.11&tr=sv).
+  if (!formatOn) {
+      // nothing: keep the lines as they are
+  } else if (/sn[0-9]/.test(indexValue)) {
       if (!cleanedTranslation.startsWith("Связанные Наставления")) {
           const additionalLines = `Связанные Наставления ${indexValue.replace(/[a-z]/g, '')}\nРаздел \nСутта \n\n\n`;
           cleanedTranslation = additionalLines + cleanedTranslation;
