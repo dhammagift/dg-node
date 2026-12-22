@@ -41,7 +41,7 @@ Where the Suttas give no definition, the Vinaya's is used; where neither defines
 
 - **The five aggregates are painful, not "suffering".** The first of them, *rūpa*, is "the four great elements and form derived from them" ([SN 22.56:3.2](https://dhamma.gift/sn22.56:3.2?lang=en)). Earth, water, fire and air cannot be suffering; they can be painful, a matter of pain and discomfort, as the body is. The same holds for the rest: feeling, perception, formations and consciousness (*vedanā, saññā, saṅkhārā, viññāṇa*) are not "suffering" — a pleasant feeling or a plain act of perceiving is not suffering — but their painfulness, measured the way a physician measures pain from 0 to 10, is never zero.
 
-- Cross-check: in every list the bodily comes before the mental: *dukkha* before *domanassa* in the first truth; *kāya*, *vedanā* before *citta* in the satipaṭṭhānas; *rūpa*, *vedanā* first among the aggregates; *kāya* before *mano* among the sense bases and in *kamma* (body, speech, mind) ([SN 12.2](https://dhamma.gift/sn12.2:14.2?lang=en)).
+- Cross-check: in every list the bodily comes before the mental: *dukkha* before *domanassa* in the first truth; *kāya*, *vedanā* before *citta* in the satipaṭṭhānas; *rūpa*, *vedanā* first among the aggregates; *kāya* before *mano* among the sense bases and in *kamma* (body, speech, mind) ([SN 12.2:10.2](https://dhamma.gift/sn12.2:10.2?lang=en), [13.3](https://dhamma.gift/sn12.2:13.3?lang=en)); and *avijjā* is defined as not knowing *dukkha* ([SN 12.2:14.2](https://dhamma.gift/sn12.2:14.2?lang=en)), the bodily first.
 - The full argument: [Rationale](https://dhamma.gift/docs/rationale/#dukkha).
 
 ### sukha
