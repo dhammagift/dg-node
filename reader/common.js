@@ -143,6 +143,13 @@ function addIconsTo01() {
             }
         };
         playBtn.addEventListener('click', (e) => { e.stopPropagation(); play(); });
+        // Tapped while it was only the server's drawing (search/index.html dgEarlyPlay): the tap is carried out now
+        playBtn.dgReady = true;
+        const early = window.dgEarlyPlay;
+        if (early && early.index === index && early.path === location.pathname && Date.now() - early.at < 10000) {
+            window.dgEarlyPlay = null;
+            setTimeout(play, 0);
+        }
 
         // Several Pali editions (megareader.js .dg-ed-line, display:block): the speaker goes inside the first line that has
         // text, on the title's line - before them it stood alone on a line of its own (owner 2026-10-31)

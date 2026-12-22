@@ -26,6 +26,7 @@
 // and the next build picks a new build_id.
 var CACHE_PREFIX = 'dg-shell-';
 var DEV_CACHE_NAME = 'dg-shell-dev';
+var OWN_CACHE = /^(dg-shell-|pwa-fdg-|dg-node-)/;
 var BUILD_ID_URL = '/offline/build-id.json';
 var SHELL_URL = '/';
 var MOBILE_DATA_PREFIX = '/mobile-data/';
@@ -70,6 +71,7 @@ var PRECACHE_URLS = [
     '/offline/vendor/sqlite-wasm/index.js',
     '/offline/vendor/sqlite-wasm/sqlite3.wasm',
     '/offline/vendor/sqlite-wasm/sqlite3-opfs-async-proxy.js',
+    '/assets/js/pali-script.js', // db-worker.js imports it when a text is asked in Devanagari, Thai, ...
 
     // The voice player: with the Pali voice downloaded to the device (voice-offline.js keeps the model in
     // IndexedDB, not in a cache this file would delete), it reads with no network - so the player itself must open
@@ -315,6 +317,11 @@ self.addEventListener('install', function (event) {
                 // Take over immediately: the point is to displace the legacy worker's stale
                 // state, not to wait for every tab to close. Network-first makes an in-place
                 // update safe — no page is served a cached response while online.
+                // Not while the page that brought the update is still loading: Chrome then kept the old worker busy
+                // until the next reload and stopped it in the middle of that very request - the reload hung (2026-12-22).
+                return new Promise(function (done) { setTimeout(done, self.registration.active ? 5000 : 0); });
+            })
+            .then(function () {
                 return self.skipWaiting();
             })
     );
@@ -353,9 +360,10 @@ self.addEventListener('activate', function (event) {
                         console.log('[sw] filling ' + missing.length + ' shell entries the install pass missed');
                         return precacheAll(cache, cacheName, missing);
                     }).then(function () { return caches.keys(); }).then(function (names) {
-                        // Everything that is not the current cache goes. That includes the legacy
-                        // 'pwa-fdg-v1' cache and the old constant-name 'dg-node-v1' one.
-                        var old = names.filter(function (name) { return name !== cacheName; });
+                        // Of this worker's own caches, the legacy 'pwa-fdg-v1' and 'dg-node-v1' included, only the
+                        // current one stays. The others of this origin are the Dictionary's (/dict/: 'ddg-pwa-…' and the
+                        // downloaded 'ddg-dict'): every site update used to delete them.
+                        var old = names.filter(function (name) { return name !== cacheName && OWN_CACHE.test(name); });
                         return carryOver(cache, old.filter(function (name) { return name.indexOf(CACHE_PREFIX) === 0; }))
                             .then(function () { return Promise.all(old.map(function (name) { return caches.delete(name); })); });
                     });

@@ -2713,6 +2713,16 @@ window.terminateRemoteSession = async function(sessionId) {
 };
 
 
+// Can this change go to the cloud now? Signed in, but Firebase never loaded (the page was opened without a network):
+// the change stays on this device, so the next page that reaches the cloud sends what it lacks (uploadLocalToCloud).
+function cloudReady() {
+    if (db && getUid()) return true;
+    // the time, not '1' (everything): what another device removed long ago must not come back from here. 10 minutes
+    // back, because this line runs after the entry was saved and Firebase was waited for.
+    if (localStorage.getItem('dg_cloud_session') === 'true' && !localStorage.getItem('dg_uploadLocal')) localStorage.setItem('dg_uploadLocal', String(Date.now() - 600000));
+    return false;
+}
+
 function getUid() {
     const user = auth ? auth.currentUser : null;
     return user ? user.uid : localStorage.getItem('syncPhraseId');
@@ -3045,13 +3055,13 @@ window.setupCloudListeners = function(uid) {
             triggerSelfDestruct(); 
         }
     });
-    if (toUpload) uploadLocalToCloud(userRef, toUpload);
+    if (toUpload) uploadLocalToCloud(userRef, toUpload, Number(localStorage.getItem('dg_uploadLocal')));
 };
 
 // ponytail: the newest 400 history entries (a history may hold 8400, the free Firestore plan takes 20000 writes a day
 // from everybody); raise it with a paid plan.
 const UPLOAD_HISTORY_MAX = 400;
-async function uploadLocalToCloud(userRef, [hist, favs, subs]) {
+async function uploadLocalToCloud(userRef, [hist, favs, subs], since) { // since: 1 = everything ("Merge"), or a time
     const stamp = firebase.firestore.FieldValue.serverTimestamp;
     const writes = [];
     try {
@@ -3062,7 +3072,7 @@ async function uploadLocalToCloud(userRef, [hist, favs, subs]) {
         const seen = new Set();
         hist.slice(0, UPLOAD_HISTORY_MAX).forEach(([key, url, when]) => {
             const time = new Date(when).getTime();
-            if (typeof key !== 'string' || !url || !time) return;
+            if (typeof key !== 'string' || !url || !time || time < since) return;
             const id = sanitizeId(/\d/.test(key) ? key.split(/\s+/)[0].split(':')[0] : key); // as syncHistoryItemToCloud
             const cloud = cHist.get(id);
             const cloudTime = cloud ? (cloud.updatedAt && cloud.updatedAt.toMillis ? cloud.updatedAt.toMillis() : new Date(cloud.timestamp).getTime() || 0) : -1;
@@ -3072,7 +3082,7 @@ async function uploadLocalToCloud(userRef, [hist, favs, subs]) {
             writes.push(b => b.set(userRef.collection('history').doc(id), { key, url, timestamp: when, updatedAt: firebase.firestore.Timestamp.fromMillis(time) }, { merge: true }));
         });
         favs.forEach(fav => {
-            if (!fav || !fav.slug) return;
+            if (!fav || !fav.slug || (fav.timestamp || 1) < since) return;
             const id = sanitizeId(fav.slug), cloud = cFavs.get(id);
             if (cloud && !(fav.timestamp > cloud.timestamp)) return;
             const data = { ...fav, updatedAt: stamp() };
@@ -3082,9 +3092,10 @@ async function uploadLocalToCloud(userRef, [hist, favs, subs]) {
         });
         subs.forEach(sub => {
             if (!sub || !sub.id || !sub.type) return;
+            const isNew = (new Date(sub.createdAt).getTime() || 1) >= since;
             const ref = userRef.collection('subscriptions').doc(sub.id), cloud = cSubs.get(sub.id);
             const marks = cloud ? (sub.readIds || []).filter(t => !(cloud.readIds || []).includes(t)) : [];
-            if (!cloud || !cloud.type) writes.push(b => b.set(ref, { ...sub, updatedAt: stamp() }));
+            if (!cloud || !cloud.type) isNew && writes.push(b => b.set(ref, { ...sub, updatedAt: stamp() }));
             else if (marks.length) writes.push(b => b.update(ref, { readIds: firebase.firestore.FieldValue.arrayUnion(...marks), updatedAt: stamp() }));
         });
 
@@ -3205,7 +3216,7 @@ window.syncFavoriteItemToCloud = async function(favData, isDeleted = false) {
     // ПРОПУСКНОЙ ПУНКТ:
     if (!(await verifySessionActive())) return;
 
-    if (!db || !getUid()) return;
+    if (!cloudReady()) return;
     const uid = getUid();
     const docId = sanitizeId(favData.slug);
     const docRef = db.collection("users").doc(uid).collection("favorites").doc(docId);
@@ -3240,7 +3251,7 @@ window.syncHistoryItemToCloud = async function(key, url, timestamp, isDeleted = 
     // ПРОПУСКНОЙ ПУНКТ:
     if (!(await verifySessionActive())) return;
 
-    if (!db || !getUid()) return;
+    if (!cloudReady()) return;
     const uid = getUid();
     // ':segment' dropped like the local history does: "sn56.48:1.4" and "sn56.48 …" are one document
     const baseKey = /\d/.test(key) ? key.split(/\s+/)[0].split(':')[0] : key;
@@ -3340,7 +3351,7 @@ window.subMarkRead = function (id, textId, on) {
     var i = subs.findIndex(s => s.id === id);
     if (i !== -1) { subs[i] = sub; subSaveAll(subs); }
     verifySessionActive().then(function (active) {
-        if (!active || !db || !getUid()) return;
+        if (!active || !cloudReady()) return;
         // update(), not set(merge): a subscription removed on another device must not come back as a document with
         // marks only, without its type and texts. "not-found" then is the expected answer.
         return db.collection("users").doc(getUid()).collection("subscriptions").doc(id).update({
@@ -3382,7 +3393,7 @@ window.subProgress = function (sub, when) {
 
 window.syncSubscriptionToCloud = async function (sub, isDeleted = false) {
     if (!(await verifySessionActive())) return;
-    if (!db || !getUid()) return;
+    if (!cloudReady()) return;
     var docRef = db.collection("users").doc(getUid()).collection("subscriptions").doc(sub.id);
     try {
         if (isDeleted) {

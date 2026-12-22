@@ -1765,6 +1765,12 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
   // away from them (owner 2026-11-01: «клавиатура открывается и потом сворачивается… я поставил фокус пальцем»).
   var dgFieldTapped = false;
   document.addEventListener('pointerdown', function (e) { if (e.target && e.target.id === 'paliauto') dgFieldTapped = true; }, true);
+  // The server draws the title's speakers, reader/common.js brings them to life about a second later: a tap in between was
+  // lost. Remembered here, carried out there (addIconsTo01).
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('.title-play-btn');
+    if (b && !b.dgReady) window.dgEarlyPlay = { index: [].indexOf.call(document.querySelectorAll('#sutta .title-play-btn'), b), path: location.pathname, at: Date.now() };
+  }, true);
   window.addEventListener('load', function () {
     var el = document.getElementById('paliauto');
     // Touch screens: no focus at all. The native autofocus attribute does fire there, and a field
