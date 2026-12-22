@@ -32,7 +32,12 @@ on:
         default: true
 
 permissions:
-  contents: write
+  contents: read   # the exporters are other people's code: only the last job, which runs none of it, may write
+
+# a scheduled and a manual run would push to main over each other
+concurrency:
+  group: build-dpd-dictionary
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -49,6 +54,7 @@ jobs:
           set -e
           DPD=$(gh release view -R digitalpalidictionary/dpd-db --json tagName -q .tagName)
           SBS=$(gh release view -R sasanarakkha/dpd-db-sbs --json tagName -q .tagName)
+          for t in "$DPD" "$SBS"; do [[ "$t" =~ ^[A-Za-z0-9._+-]+$ ]] || { echo "::error::unexpected release tag: $t"; exit 1; }; done
           GL=$(curl -fsSL https://raw.githubusercontent.com/dhammagift/dg-docs/main/src/data/glossary.json | sha256sum | cut -c1-16)
           SC=$(sha256sum scripts/dpd-dg-glossary.py | cut -c1-16)
           if [ "${{ github.event_name == 'schedule' || inputs.glossary }}" = true ]; then KEY="dpd=$DPD sbs=$SBS glossary=$GL script=$SC"; else KEY="dpd=$DPD sbs=$SBS glossary=off"; fi
@@ -151,6 +157,8 @@ jobs:
   out:
     needs: [check, en, ru]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -169,6 +177,7 @@ jobs:
         # glossary's sutta links; on again (here and in the key below) once the new Android and iOS apps are out
         if: ${{ github.event_name == 'schedule' || inputs.glossary }}
         run: |
+          set -o pipefail   # through "| tee" a failure did not stop the job
           # the glossary as dg-docs keeps it, synced daily from the Google Sheet (dg-docs glossary-sync.yml)
           curl -fsSL https://raw.githubusercontent.com/dhammagift/dg-docs/main/src/data/glossary.json -o glossary.json
           python3 scripts/dpd-dg-glossary.py standalone-dpd glossary.json | tee -a "$GITHUB_STEP_SUMMARY"
@@ -177,15 +186,21 @@ jobs:
           cp glossary.json standalone-dpd/dg-glossary.json
       - name: Compare with the files in this repo
         run: |
+          set -o pipefail   # through "| tee" a failure did not stop the job: a broken file would have been published
           python3 - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, re, os
+          import json, re, os, sys
           def rd(p):
               t = open(p, encoding='utf-8').read()
               return json.loads(re.sub(r'^\s*(?:var|let|const)?\s*dpd_\w+\s*=\s*', '', t).rstrip().rstrip(';'))
           print('| file | entries now | entries built | MB now | MB built |\n|---|---|---|---|---|')
           for f in ['dpd_i2h.js', 'dpd_ebts.js', 'ru/dpd_ebts.js', 'dpd_deconstructor.js']:
               a, b = 'public/overrides/js/standalone-dpd/' + f, 'standalone-dpd/' + f
-              print(f'| {f} | {len(rd(a))} | {len(rd(b))} | {os.path.getsize(a)/1e6:.1f} | {os.path.getsize(b)/1e6:.1f} |')
+              now, new = rd(a), rd(b)   # not pure JSON after the "=": rd() fails here, nothing is published
+              print(f'| {f} | {len(now)} | {len(new)} | {os.path.getsize(a)/1e6:.1f} | {os.path.getsize(b)/1e6:.1f} |')
+              if len(new) < len(now) / 2: sys.exit(f'{f}: {len(new)} entries instead of {len(now)} - not published')
+              # the entries go into pages as HTML: plain markup only, nothing that runs or loads
+              bad = next((m for v in new.values() for m in [re.search(r'<\s*(?:script|iframe|object|embed|img|svg|style|link|meta|form)\b|<[^>]*\son\w+\s*=|(?:javascript|vbscript):', str(v), re.I)] if m), None)
+              if bad: sys.exit(f'{f}: unexpected markup in an entry: {bad.group(0)[:80]!r} - not published')
           EOF
           echo "DPD $(cat art/dpd-en/release.txt), SBS $(cat art/dpd-ru/ru/release.txt)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -193,7 +208,7 @@ jobs:
           name: standalone-dpd
           path: standalone-dpd/
       - name: Publish (commit to main)
-        if: ${{ github.event_name == 'schedule' || inputs.publish }}
+        if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.publish) }}
         env:
           # the key carries other repos' release tags: into the script only as data, never pasted into its text (Gemini review 2026-12-14)
           KEY: ${{ needs.check.outputs.key }}

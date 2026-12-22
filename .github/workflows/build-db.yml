@@ -41,7 +41,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # persist-credentials: false on every checkout - the job's token can write to this repo, and the steps below run other code
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Corpus — SuttaCentral (sc_bilara_data only)
         uses: actions/checkout@v5
@@ -51,6 +54,7 @@ jobs:
           sparse-checkout: sc_bilara_data
           filter: blob:none
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Corpus — project translations
         uses: actions/checkout@v5
@@ -60,6 +64,7 @@ jobs:
           sparse-checkout: dhammagift
           filter: blob:none
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Legacy site file (sutta_words)
         uses: actions/checkout@v5
@@ -71,6 +76,7 @@ jobs:
           sparse-checkout-cone-mode: false
           filter: blob:none
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Lay out the corpus the way the build expects it
         run: ln -s "$GITHUB_WORKSPACE/_src/offline-data/dhammagift" _data/dhammagift
@@ -78,7 +84,10 @@ jobs:
       # Our corrections of SC's Pali until SC fixes them upstream (owner 2026-10-29). apply.py skips a
       # segment SC has since changed and lists it; that is a note to drop the fix, not a reason to fail.
       - name: SC Pali fixes (offline-data root/build/sc-fixes)
-        run: python3 -I _src/offline-data/dhammagift/root/build/sc-fixes/apply.py "$GITHUB_WORKSPACE/_data/suttacentral.net/sc-data/sc_bilara_data/root/pli/ms" || true
+        run: |
+          python3 -I _src/offline-data/dhammagift/root/build/sc-fixes/apply.py "$GITHUB_WORKSPACE/_data/suttacentral.net/sc-data/sc_bilara_data/root/pli/ms" | tee sc-fixes.txt || true
+          # A skipped segment and a crashed script both exit 1: only the summary line tells them apart. No line, or not one fix in place: no database without our fixes.
+          grep -q '^sc-fixes: ' sc-fixes.txt && ! grep -q '^sc-fixes: 0 applied, 0 already in place' sc-fixes.txt
 
       - uses: actions/setup-node@v5
         with:
@@ -88,7 +97,7 @@ jobs:
       # tests below, copies sqlite-wasm out of node_modules — only that one package is installed, at
       # the version package.json pins (there is no lockfile in the repo, so no `npm ci`/npm cache).
       - name: Install
-        run: npm install --no-save --no-package-lock --no-audit --no-fund --loglevel=error "@sqlite.org/sqlite-wasm@$(node -p "require('./package.json').dependencies['@sqlite.org/sqlite-wasm']")"
+        run: npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund --loglevel=error "@sqlite.org/sqlite-wasm@$(node -p "require('./package.json').dependencies['@sqlite.org/sqlite-wasm']")"
 
       - name: Build dg.db
         env:
@@ -133,6 +142,7 @@ jobs:
       # Rolling release, same idea as dg-twa's prod-latest: a plain direct-download link the server
       # (scripts/pull-db.sh) can fetch without an API token. Assets with the same name are replaced.
       - name: Publish release db-latest
+        if: github.ref == 'refs/heads/main'   # the servers install db-latest: a run by hand on another branch only builds and tests
         uses: softprops/action-gh-release@v2
         with:
           tag_name: db-latest
