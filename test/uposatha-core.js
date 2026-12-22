@@ -69,4 +69,15 @@ for (const [label, tz, loc] of PLACES) {
         'the new moon falls inside the 15th day (evening to evening)');
     console.log(`ok   October 2026, UTC+5: 14th 9 Oct, 15th 10 Oct (new moon inside it), 8th 3 Oct`);
 }
+// A list that starts just after a new or full moon: that phase must not name the list's last day (Bangkok from 10 December 2026,
+// the new moon on the 9th: 8 January came out as one more 14th). The list agrees with a long one on every date.
+{
+    const tz = 'Asia/Bangkok', key = (r) => r.ymd + ':' + r.names, on = (a, b) => C.civilDays(a, b, tz, 18, null).filter((r) => r.uposatha).map(key);
+    const long = new Set(on('2026-10-01', '2027-06-30'));
+    for (let i = 0; i < 60; i++) {
+        const from = C.ymdAdd('2026-12-01', i);
+        for (const x of on(from, C.ymdAdd(from, 29))) assert.ok(long.has(x), `30 days from ${from}: ${x} is no Uposatha`);
+    }
+    console.log('ok   a list starting after a phase has no false last day');
+}
 console.log('uposatha core: ok');

@@ -92,7 +92,7 @@
         if (r) {
           var idx = rows.indexOf(r);
           if (idx > 0) before = rows[idx - 1];
-        } else {
+        } else if (!inside) { // past the last row; a phase just BEFORE the first row falls in no row either, and named the last day a 14th
           before = rows[rows.length - 1];
         }
         if (before && !before.uposatha) { before.names = [quarter === 0 ? 29 : 14]; before.uposatha = true; }
