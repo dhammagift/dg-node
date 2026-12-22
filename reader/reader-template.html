@@ -49,7 +49,6 @@
   <meta name="keywords" data-i18n-content="{{head.keywords}}">
   <meta name="description" data-i18n-content="{{head.description}}" />
 <meta name="author" data-i18n-content="{{head.author}}" />
-<link rel="canonical" data-i18n-href="{{routes.canonical}}">
 <link rel="alternate" data-i18n-hreflang="{{locale.targetLanguageCode}}" data-i18n-href="{{routes.alternateEnglish}}" />
 <link rel="alternate" data-i18n-hreflang="{{locale.code}}" data-i18n-href="{{routes.alternateRussian}}" />
 <link rel="alternate" data-i18n-hreflang="{{locale.defaultHreflang}}" data-i18n-href="{{routes.alternateDefault}}" />
@@ -97,13 +96,13 @@ content="https://dhamma.gift/assets/img/og-dhamma-gift-v3.png" />
   function getPunctuationSetting() {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.has('rp')) {
-        localStorage.setItem("removePunct", "true");
+        try { localStorage.setItem("removePunct", "true"); } catch (e) { /* storage blocked: for this visit only */ }
         const newUrl = new URL(window.location.href);
         newUrl.searchParams.delete('rp');
         window.history.replaceState({}, document.title, newUrl.toString());
         return true;
     }
-    return localStorage.getItem("removePunct") === "true";
+    try { return localStorage.getItem("removePunct") === "true"; } catch (e) { return false; }
 }
 getPunctuationSetting();
 
@@ -572,7 +571,7 @@ function cleanPaliText(text) {
 <div class="col text-end">{{settings.memorizationDescription}}</div>
 </div>
 
-<div id="collapseInterfaces" class="collapse">
+<div id="collapseReaderModes" class="collapse">
 <div class="row align-items-center mb-2">
 <div class="col-auto">
 <input class="form-check-input mt-2 border-secondary" name="reader" type="radio" id="dRadio" value="d">
@@ -604,7 +603,7 @@ function cleanPaliText(text) {
 </p>
 </div>
 <div class="text-end mb-2">
-<button class="btn btn-sm btn-secondary rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#collapseInterfaces" aria-expanded="false" aria-controls="collapseInterfaces">{{common.other}}</button>
+<button class="btn btn-sm btn-secondary rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#collapseReaderModes" aria-expanded="false" aria-controls="collapseReaderModes">{{common.other}}</button>
 </div>
 </div>
 </div>
@@ -663,7 +662,7 @@ viewBox="0 0 487.3 487.3" xml:space="preserve">
 
 <div class="text-muted text-center" id="copyrightnote">
 <div class="container">
-<small><a target="_blank" rel="license" data-i18n-href="{{routes.copyright}}">{{footer.copyrightLabel}}</a> {{footer.copyrightText}}</a>-<span id="date"></span></small> <button class="btn btn-secondary text-center installButton d-none" id=""><?php echo $installpwa;?></button>
+<small><a target="_blank" rel="license" data-i18n-href="{{routes.copyright}}">{{footer.copyrightLabel}}</a> {{footer.copyrightText}}-<span id="date"></span></small> 
 </div>
 </div>
 <div id="smart-gear-container">
@@ -768,11 +767,11 @@ form.addEventListener("submit", e => {
   const raw = citation.value.trim();
   if (!raw) return;
   const route = window.DgTextRouter ? window.DgTextRouter.classify(raw) : { type: 'search', query: raw };
-  if (route.type === 'search') {
-    window.location.href = '/?q=' + encodeURIComponent(route.query);
-  } else {
-    window.location.href = '/' + encodeURIComponent(route.id);
-  }
+  if (route.type === 'page') window.location.href = route.url;
+  else if (route.type === 'text') window.location.href = '/' + encodeURIComponent(route.id) + (route.segment ? ':' + route.segment : '') + (route.find ? '?s=' + encodeURIComponent(route.find) : '');
+  else if (route.type === 'chapter') window.location.href = route.id ? '/' + encodeURIComponent(route.id) : '/toc';
+  else if (route.type === 'external') window.open(route.url, '_blank', 'noopener');
+  else window.location.href = '/?q=' + encodeURIComponent(raw);
 });
 </script>
 <script src="/assets/js/dg-text-router.js" defer></script>

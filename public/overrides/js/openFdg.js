@@ -1,4 +1,5 @@
 function saveFdgPopupState(popup) {
+    if (window.innerWidth <= 768) return; // a phone's popup has its own fixed size, it is not kept
     localStorage.setItem('fdgPopupWidth', popup.style.width);
     localStorage.setItem('fdgPopupHeight', popup.style.height);
     localStorage.setItem('fdgPopupTop', popup.style.top);
@@ -6,7 +7,7 @@ function saveFdgPopupState(popup) {
 }
 
 function clearFdgPopupParams() {
-    const keys = ['fdgPopupWidth', 'fdgPopupHeight', 'fdgPopupTop', 'fdgPopupLeft', 'fdgWindowWidth', 'fdgWindowHeight', 'isFdgFirstDrag'];
+    const keys = ['fdgPopupWidth', 'fdgPopupHeight', 'fdgPopupTop', 'fdgPopupLeft'];
     keys.forEach(key => localStorage.removeItem(key));
 }
 
@@ -25,7 +26,6 @@ function createFdgPopup() {
     `;
 
     const isMobile = window.innerWidth <= 768;
-    const isFirstDrag = localStorage.getItem('isFdgFirstDrag') === null;
 
     if (isMobile) {
         popup.style.width = '100%';
@@ -38,11 +38,14 @@ function createFdgPopup() {
         const savedHeight = localStorage.getItem('fdgPopupHeight');
         const savedTop = localStorage.getItem('fdgPopupTop');
         const savedLeft = localStorage.getItem('fdgPopupLeft');
-        if (savedWidth && !isFirstDrag) {
+        if (savedWidth) {
             popup.style.width = savedWidth;
             popup.style.height = savedHeight;
-            popup.style.top = savedTop;
-            popup.style.left = savedLeft;
+            // saved in a bigger window: the header and the close button stay within this one
+            const within = (v, max) => /px$/.test(v) ? Math.max(0, Math.min(parseFloat(v), max)) + 'px' : v;
+            const zoom = window.dgZoom ? window.dgZoom() : 1, width = window.innerWidth / zoom;
+            popup.style.top = within(savedTop, window.innerHeight / zoom - 120);
+            popup.style.left = within(savedLeft, width - (/px$/.test(savedWidth) ? parseFloat(savedWidth) : width * parseFloat(savedWidth) / 100));
         } else {
             popup.style.width = '45%';
             popup.style.height = '60%';
@@ -195,6 +198,7 @@ function createFdgPopup() {
     header.addEventListener('touchstart', startDrag, { passive: false });
     document.addEventListener('touchmove', moveDrag, { passive: false });
     document.addEventListener('touchend', stopDrag);
+    document.addEventListener('touchcancel', stopDrag);
     
     resizeHandle.addEventListener('mousedown', (e) => startResize(e, 'corner'));
     resizeHandleRight.addEventListener('mousedown', (e) => startResize(e, 'right'));
@@ -209,6 +213,7 @@ function createFdgPopup() {
 
     document.addEventListener('touchmove', doResize, { passive: false });
     document.addEventListener('touchend', stopResize);
+    document.addEventListener('touchcancel', stopResize);
 
     return { popup, closeBtn, openNewWindowBtn, iframe };
 }
@@ -373,7 +378,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function findFdgTextUrl(slug, searchValue, baseUrl) {
-    const exceptions = ["bv", "ja", "ne", "pv[0-9]", "cnd", "mil", "pe", "thi-ap", "tha-ap", "cp", "kp", "mnd", "ps", "vv", 'ds', 'dt', 'kv', 'patthana', 'pp', 'ya'];
+    const exceptions = ["bv", "ja", "ne", "cnd", "mil", "pe", "thi-ap", "tha-ap", "cp", "kp", "mnd", "ps", "vv", 'ds', 'dt', 'kv', 'patthana', 'pp', 'ya'];
     const isExtSite =
       exceptions.some(ex => slug.includes(ex)) ||
       /^vb\d*$/.test(slug);
@@ -388,6 +393,7 @@ function findFdgTextUrl(slug, searchValue, baseUrl) {
 }
 
 document.addEventListener('click', function(event) {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; // a new tab was asked for
     const popupEnabled = localStorage.getItem('quotePopupEnabled') !== 'false';
     if (!popupEnabled) {
         const link = event.target.closest('a.fdgLink');

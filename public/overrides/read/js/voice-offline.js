@@ -15,6 +15,7 @@ export const WASM_BYTES = 14239897;  // ort-wasm-simd-threaded.wasm of 1.30.0: s
 const KEY = 'dg_voice_offline', STALE = 'dg_voice_offline_stale';
 
 export const ids = () => (localStorage.getItem(KEY) || '').split(',').filter(Boolean);
+const notStale = vid => localStorage.setItem(STALE, (localStorage.getItem(STALE) || '').split(',').filter(x => x && x !== vid).join(','));
 const setIds = list => list.length ? localStorage.setItem(KEY, list.join(',')) : localStorage.removeItem(KEY);
 
 function idb(mode, fn) {
@@ -38,11 +39,12 @@ const migrated = get('meta').then(async m => {
   setIds(ids().filter((vid, i) => have[i]));
 }).catch(() => {});
 
-async function fetchAny(name, init) {
+// ms: a time limit for each server on its own - one for all of them was used up by the first that hangs
+async function fetchAny(name, init, ms) {
   let err;
   for (const base of name.startsWith('http') ? [''] : APIS) {
     try {
-      const r = await fetch(base + name, init);
+      const r = await fetch(base + name, ms ? { ...init, signal: AbortSignal.timeout(ms) } : init);
       if (r.ok) return r;
       err = new Error(base + name + ' HTTP ' + r.status);
     } catch (e) { err = e; }
@@ -51,7 +53,7 @@ async function fetchAny(name, init) {
 }
 
 // What the service offers: {rules, data, voices: {id: {label, bytes, tag}}}
-export const offer = () => fetchAny('pali-ipa.json', { signal: AbortSignal.timeout(8000) }).then(r => r.json());
+export const offer = () => fetchAny('pali-ipa.json', {}, 8000).then(r => r.json());
 
 async function bytes(r, onBytes) {
   const reader = r.body.getReader(), parts = [];
@@ -122,7 +124,7 @@ export async function download(vid, onProgress = () => {}, signal) {
   await syncCommas(o);
   try { await navigator.storage?.persist?.(); } catch (e) {}  // ask the browser not to evict it
   setIds([...new Set([...ids(), vid])]);
-  localStorage.setItem(STALE, (localStorage.getItem(STALE) || '').split(',').filter(x => x && x !== vid).join(','));
+  notStale(vid);
   stopWorker();
 }
 
@@ -137,6 +139,7 @@ async function syncCommas(o) {
 }
 
 export async function remove(vid) {
+  await migrated;
   const left = ids().filter(x => x !== vid);
   const langs = (await Promise.all(left.map(x => get('meta:' + x)))).map(m => m?.lang);
   await idb('readwrite', s => {
@@ -147,6 +150,7 @@ export async function remove(vid) {
     if (!langs.some(l => l === 'en' || l === 'ru')) ['espeak-js', 'espeak-wasm', 'espeak:core', 'espeak-tag'].forEach(k => s.delete(k));
   });
   setIds(left);
+  notStale(vid);
   stopWorker();
 }
 
@@ -167,7 +171,7 @@ export async function refresh() {
   if (await syncCommas(o)) stopWorker();
   // a newer espeak build: its code and the packs on the device come again (~1 MB, ru 9 MB)
   const esTag = await get('espeak-tag');
-  if (esTag && esTag !== o.espeak?.tag) {
+  if (o.espeak && esTag && esTag !== o.espeak.tag) {
     const packs = (await Promise.all(['core', 'en', 'ru'].map(async p => (await get('espeak:' + p)) && p))).filter(Boolean);
     const [js, wasm, ...files] = await Promise.all([fetchAny('espeak.mjs').then(x => x.text()),
       fetchAny('espeak.wasm').then(x => x.blob()), ...packs.map(p => fetchAny(`espeak-${p}.bin`).then(x => x.blob()))]);
@@ -230,7 +234,8 @@ function stopWorker(vid) {
 }
 
 function startWorker(vid) {
-  const url = (s, type) => URL.createObjectURL(new Blob([s], { type }));
+  const urls = [];
+  const url = (s, type) => { const u = URL.createObjectURL(new Blob([s], { type })); urls.push(u); return u; };
   const w = new Worker(url(WORKER, 'text/javascript'), { type: 'module' });
   const waiting = new Map();
   let n = 0;
@@ -259,7 +264,10 @@ function startWorker(vid) {
   })();
   const me = { vid, w, speak: (text, rate) => ready.then(() => call({ text, rate })),
                fail: e => { for (const p of waiting.values()) p.reject(e); waiting.clear(); } };
-  ready.catch(() => { if (workers.get(vid) === me) workers.delete(vid); w.terminate(); });
+  const drop = () => { if (workers.get(vid) === me) workers.delete(vid); w.terminate(); };
+  // the worker itself died (out of memory, its script refused): the waiting lines get an error, the next line a new worker
+  w.onerror = e => { me.fail(new Error('voice ' + vid + ': ' + (e.message || 'worker failed'))); drop(); };
+  ready.catch(drop).then(() => urls.forEach(u => URL.revokeObjectURL(u)));  // all imported by now, or never will be
   return me;
 }
 

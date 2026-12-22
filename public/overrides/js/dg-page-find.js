@@ -385,7 +385,10 @@
   DGPageFind.prototype.linkTo = function (i) {
     var m = this.matches[i];
     if (!m || !m.id) return location.href;
-    return location.origin + location.pathname + '#' + m.id;
+    var page = location.href.split('#')[0];   // with ?lang=, ?mode=: the link opens the view it was copied from
+    // a line of the text: the site's own form, /mn10:3.1 (copyToClipboard.js)
+    if (typeof global.dgSegmentUrl === 'function' && document.body.classList.contains('dg-state-reader') && /^([a-z][\w.-]*:)?\d[\d.-]*$/i.test(m.id)) return global.dgSegmentUrl(page, m.id);
+    return page + '#' + m.id;
   };
 
   DGPageFind.prototype.destroy = function () {

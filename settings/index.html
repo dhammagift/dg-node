@@ -2,6 +2,19 @@
 <html lang="ru">
 <head>
 <script>
+  // Storage blocked by the browser (strict privacy, a sandboxed frame): reading localStorage throws, and the page's scripts
+  // stopped at the first such line. A copy in memory lets everything work for this visit; nothing is kept.
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    try { window[name].getItem('dg'); } catch (e) {
+      try {
+        Object.defineProperty(window, name, { configurable: true, value: Object.create({ // the items are its own properties: localStorage.theme works too
+          getItem: function (k) { return Object.keys(this).indexOf(String(k)) < 0 ? null : this[k]; },
+          setItem: function (k, v) { this[k] = String(v); }, removeItem: function (k) { delete this[k]; },
+          clear: function () { Object.keys(this).forEach(function (k) { delete this[k]; }, this); },
+          key: function (i) { return Object.keys(this)[i] || null; }, get length() { return Object.keys(this).length; } }) });
+      } catch (e2) {}
+    }
+  });
   // The offline layer on this page too, so "Download" starts the transfer HERE and the reader stays in Settings
   // (owner 2026-10-31: it used to jump to the main page). Only when Settings is the page itself: inside the main
   // page's settings sheet (an iframe) that page already runs it, and the apps bring their own (window.Capacitor).
@@ -426,7 +439,7 @@ kbd{font:inherit;font-size:12.5px;background:var(--line);border:1px solid var(--
       <div class="row">
         <div><p class="row-title" id="t-uiLang">Язык интерфейса</p>
         <p class="row-desc" id="t-uiLangDesc">Меню и подписи. На языки текстов не влияет.</p></div>
-        <div class="row-control"><select id="uiLang" class="control"><option value="en">English</option><option value="ru">Русский</option><option value="th">ไทย</option></select></div>
+        <div class="row-control"><select id="uiLang" class="control"><option value="en">English</option><option value="ru">Русский</option></select></div>
       </div>
       <div class="row">
         <div><p class="row-title" id="themeLbl">Тема</p></div>
@@ -763,7 +776,8 @@ const DEFAULT_LANGS = isRu ? ['ru','en'] : ['en'];
 const state = {
   read: readList('dhammaReaderLangs', readList('dhammaSearchLangs', DEFAULT_LANGS)),
   search: readList('dhammaSearchLangs', DEFAULT_LANGS),
-  sameAsRead: localStorage.getItem('dhammaReaderLangs') === null
+  // saveLangs() writes both lists, equal when they go together
+  sameAsRead: [null, localStorage.getItem('dhammaSearchLangs')].includes(localStorage.getItem('dhammaReaderLangs'))
 };
 
 /* Пока пользователь сам не тронул языки — НИЧЕГО не пишем. Раньше saveLangs() вызывался в том
@@ -870,9 +884,6 @@ function makeChips(host, key, disabled){
         [state[key][j],state[key][idx]]=[state[key][idx],state[key][j]]; commitLangs(); host.children[j].focus(); };
       const grip = chip.querySelector('.grip');
       grip.addEventListener('pointerdown', e=>pointerDownGrip(e,code,key,host));
-      grip.addEventListener('pointermove', pointerMoveGrip);
-      grip.addEventListener('pointerup', pointerUpGrip);
-      grip.addEventListener('pointercancel', pointerUpGrip);
     }
     host.appendChild(chip);
   });
@@ -1368,8 +1379,6 @@ $('#ctxBefore').onchange = e=> localStorage.setItem('dhammaSearchContextBefore',
 $('#ctxAfter').onchange = e=> localStorage.setItem('dhammaSearchContextAfter', e.target.value);
 
 /* Общее */
-// The apps have no Thai interface (owner 2026-10-26): Thai texts yes, the menus stay ru/en.
-if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) $('#uiLang option[value="th"]').remove();
 $('#uiLang').value = isRu ? 'ru' : 'en';
 $('#uiLang').onchange = e=>{
   // Если языки чтения/поиска ещё не настраивались вручную (нет своих ключей в localStorage) —
@@ -1382,7 +1391,11 @@ $('#uiLang').onchange = e=>{
   }
   if (typeof window.setSiteLanguage === 'function') window.setSiteLanguage(e.target.value);
   else { localStorage.setItem('dhammaLanguage', e.target.value); localStorage.setItem('siteLanguage', e.target.value); }
-  location.reload();
+  // the address outranks the stored choice (urlLang): /ru/settings/ and ?lang= would bring the old language back
+  const u = new URL(location.href);
+  u.searchParams.delete('lang');
+  u.pathname = u.pathname.replace(/^\/(ru|r|ml|mt)(?=\/)/, '');
+  if (u.href === location.href) location.reload(); else location.replace(u.href);
 };
 $('#cloudBtn').onclick = ()=> location.href = isRu ? '/ru/login' : '/login';
 // The voice panel is part of the reader (its speaker icon / Alt+R); the legacy /read/ page this used to

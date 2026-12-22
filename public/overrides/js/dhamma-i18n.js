@@ -35,7 +35,9 @@ window.DHAMMA_I18N = (() => {
       let value = getValue(config, path);
       if (value === undefined && fallbackConfig) value = getValue(fallbackConfig, path);
       if (value === undefined) {
-        throw new Error(`Missing localization key: ${path}`);
+        // one forgotten key must not leave the rest of the page untranslated: its last word stands in
+        console.error(`Missing localization key: ${path}`);
+        return path.split(".").pop();
       }
       return String(value);
     });
@@ -183,7 +185,13 @@ window.DHAMMA_I18N = (() => {
     return UI_LANGUAGES.indexOf(stored) !== -1 ? stored : "en";
   }
 
-  async function setSiteLanguage(language, explicitUrl) {
+  // Two switches in a row: the last one chosen wins, whichever answers first. An overtaken call resolves with the last one.
+  let lastRun = 0, lastPromise = null;
+  function setSiteLanguage(language, explicitUrl) {
+    return (lastPromise = applyLanguage(language, explicitUrl, ++lastRun));
+  }
+
+  async function applyLanguage(language, explicitUrl, run) {
     if (!explicitUrl) language = uiLanguage(language);
     let config, globalConfig, englishConfig;
     try {
@@ -192,17 +200,20 @@ window.DHAMMA_I18N = (() => {
         fetchGlobalConfig(language),
         language !== "en" && !explicitUrl ? fetchConfig(configUrl("en")).catch(() => null) : null
       ]);
+      if (!globalConfig && language !== "en") globalConfig = await fetchGlobalConfig("en");
     } catch (error) {
+      if (run !== lastRun) return lastPromise;
       // Нет конфига для запрошенного языка (например ?lang=de, пока нет lang_de.json) — раньше
       // это оставляло интерфейс с необработанными {{token}} вместо текста (fetchConfig бросает,
       // весь applySubtree ниже просто не вызывался). Откатываемся на английский — тот же дефолт,
       // что и для initialLanguage без ?lang= вообще, а не оставляем страницу сломанной.
       if (language !== "en" && !explicitUrl) {
         console.warn(`Нет конфига локализации для "${language}", откат на "en":`, error);
-        return setSiteLanguage("en");
+        return applyLanguage("en", undefined, run);
       }
       throw error;
     }
+    if (run !== lastRun) return lastPromise;
 
     if (globalConfig) {
       config.global = globalConfig;

@@ -45,7 +45,7 @@
         if (Object.prototype.hasOwnProperty.call(transliterateCache, text)) {
             return Promise.resolve(transliterateCache[text]);
         }
-        return fetch('/api/transliterate?text=' + encodeURIComponent(text))
+        return fetch(ASSET_ORIGIN + '/api/transliterate?text=' + encodeURIComponent(text))
             .then(function (r) { return r.ok ? r.json() : { text: text, converted: false }; })
             .then(function (data) {
                 var result = data && data.converted ? data.text : text;
@@ -310,7 +310,8 @@
     function loadOptions() {
         var opts = {};
         OPTION_KEYS.forEach(function (k) {
-            var raw = localStorage.getItem(STORE_PREFIX + k);
+            var raw = null;
+            try { raw = localStorage.getItem(STORE_PREFIX + k); } catch (e) { /* storage blocked: the defaults */ }
             if (raw !== null) opts[k] = raw === '1';
         });
         return opts;
@@ -355,10 +356,10 @@
         return {
             el: el,
             label: 'in outline',
-            hidden: function () { return !el.classList.contains('show'); },
+            hidden: function () { return !el.classList.contains('active'); },   // reader/common.js opens it with .active
             reveal: function () {
                 var btn = document.getElementById('smart-toc-btn');
-                if (btn && !el.classList.contains('show')) btn.click();
+                if (btn && !el.classList.contains('active')) btn.click();
             }
         };
     }
@@ -434,10 +435,11 @@
                 tap(chip, function (e) {
                     e.stopPropagation();
                     var url = find.linkTo(i);
-                    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(function () {});
-                    var prev = chip.textContent;
-                    chip.textContent = 'copied';
-                    setTimeout(function () { chip.textContent = prev; }, 1200);
+                    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { return true; },
+                        function () { return typeof window.fallbackCopy === 'function' && window.fallbackCopy(url); }).then(function (ok) {
+                        chip.textContent = ok ? 'copied' : 'not copied';
+                        setTimeout(function () { chip.textContent = m.id; }, 1200);
+                    });
                 });
                 row.appendChild(chip);
             }
@@ -472,7 +474,7 @@
         if (!q) { if (find) find.setQuery(''); renderCount(); renderList(); return; }
         var pending = PALI_SCRIPT_RE.test(q) ? transliterate(q) : Promise.resolve(q);
         pending.then(function (term) {
-            if (input.value.trim() !== q) return; // superseded by a newer keystroke
+            if (!find || input.value.trim() !== q) return; // the panel closed meanwhile, or a newer keystroke
             find.setQuery(term);
         });
     }

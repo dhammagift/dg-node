@@ -36,8 +36,8 @@ function toggleViewMode() {
   html.style.scrollBehavior = 'auto';
 
   // 3. ПЕРЕКЛЮЧАЕМ РЕЖИМ
-  showPaliEnglish();
   const isColumnView = suttaElement.classList.toggle('column-view');
+  if (isColumnView) showPaliEnglish(); // two columns need both; back to lines, the chosen language stays
   localStorage.setItem('viewMode', isColumnView ? 'columns' : 'alternate');
   updateButtonText(isColumnView);
 
@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function showPaliEnglish() {
-  const suttaA = document.getElementById("sutta");
+  const suttaA = document.querySelector("#sutta, .sutta");
   if (!suttaA) return;
   suttaA.classList.remove("hide-pali", "hide-english", "hide-russian");
 }

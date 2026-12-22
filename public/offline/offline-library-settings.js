@@ -177,12 +177,12 @@
 
     // The delete itself happens in the page around this iframe, which then records present:false in
     // localStorage. This frame kept showing "Downloaded … Re-download / Delete" until the sheet was
-    // reopened; the storage event reaches it, so it redraws as soon as the library is gone.
+    // reopened; the storage event reaches it, so it redraws as soon as the library is gone, downloaded or changed.
     window.addEventListener('storage', function (event) {
         if (event.key !== 'dg.offline.state') return;
         var next = null;
         try { next = JSON.parse(event.newValue || 'null'); } catch (e) { /* ignore */ }
-        if (!(next && next.present) && deleteEl && deleteEl.style.display !== 'none') location.reload();
+        if (shownAs(next) !== shown) location.reload();
     });
 
     // Settings as a page of its own downloads here (goHomeWith): redraw the row once the library on disk changes.
@@ -377,20 +377,27 @@
             if (da) da.onclick = function () { dlg.close(); if (deleteEl) deleteEl.click(); };
         }
 
+        // A library that does not work here says so in this row too, after what is on the device.
+        var warn = (state && state.reason !== 'local' && note) || '';
         // The row: what is on the device, and one button that opens the dialog.
         var names = packs.filter(has).map(name);
         if (names.length) {
-            descEl.textContent = L.row(names, sum(function (p) { return has(p) && mbOf(p.bytes); })) + (outdated.length ? ' ' + (isRu ? 'Есть обновление.' : 'An update is available.') : '');
+            descEl.textContent = L.row(names, sum(function (p) { return has(p) && mbOf(p.bytes); })) + (outdated.length ? ' ' + (isRu ? 'Есть обновление.' : 'An update is available.') : '') + warn;
         } else if (oldWhole) {
-            descEl.textContent = (isRu ? 'Скачано: ' : 'Downloaded: ') + L.old + '.';
+            descEl.textContent = (isRu ? 'Скачано: ' : 'Downloaded: ') + L.old + '.' + warn;
         }
         btnEl.textContent = names.length || oldWhole ? L.change : L.choose;
         btnEl.disabled = false;
         btnEl.onclick = function () { resetSelection(); render(); dlg.showModal(); };
+        // a file that does not open: the dialog would offer "No changes", the note says "Re-download"
+        if (warn && state.reason === 'unusable') {
+            btnEl.textContent = isRu ? 'Перескачать' : 'Re-download';
+            btnEl.onclick = function () { goHomeWith(WANT_UPDATE_KEY); };
+        }
         // Opened from the page's "Download the offline library" link (app.js): straight to the dialog.
         var openNow = false;
         try { openNow = localStorage.getItem('dg.offline.openPacks') === '1'; localStorage.removeItem('dg.offline.openPacks'); } catch (e) { /* none */ }
-        if (openNow) { document.getElementById('dgOfflineLibRow').scrollIntoView({ block: 'center' }); btnEl.click(); }
+        if (openNow) { (document.getElementById('dgOfflineLibRow') || btnEl).scrollIntoView({ block: 'center' }); btnEl.click(); }
     }
 
     // Delete asks the SPA (this page runs in the settings sheet's iframe, where the offline layer —

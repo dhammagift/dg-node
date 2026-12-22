@@ -71,6 +71,21 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- dhamma.gift//sn56.11 (a doubled slash, owner 2026-10-25): Apache merges the slashes before Node sees them, so the
      page came back for an address it does not expect and drew broken; go to the one address of the page instead. -->
+<script>
+  // Storage blocked by the browser (strict privacy, a sandboxed frame): reading localStorage throws, and the page's scripts
+  // stopped at the first such line. A copy in memory lets everything work for this visit; nothing is kept.
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    try { window[name].getItem('dg'); } catch (e) {
+      try {
+        Object.defineProperty(window, name, { configurable: true, value: Object.create({ // the items are its own properties: localStorage.theme works too
+          getItem: function (k) { return Object.keys(this).indexOf(String(k)) < 0 ? null : this[k]; },
+          setItem: function (k, v) { this[k] = String(v); }, removeItem: function (k) { delete this[k]; },
+          clear: function () { Object.keys(this).forEach(function (k) { delete this[k]; }, this); },
+          key: function (i) { return Object.keys(this)[i] || null; }, get length() { return Object.keys(this).length; } }) });
+      } catch (e2) {}
+    }
+  });
+</script>
 <script>if (location.pathname.indexOf('//') > -1) location.replace(location.pathname.replace(/\/{2,}/g, '/') + location.search + location.hash);</script>
 <!-- dg:app-scripts — the optional offline layer (docs/OFFLINE_PWA_PLAN.md, Stage 1). These three
      are loaded before ANY other script on the page on purpose: app.js replaces window.fetch, and
@@ -2259,15 +2274,17 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
     // Recomputed on 'dhamma:languagechange' (not just once at IIFE init) so the menu's labels
     // switch live when the user toggles site language, instead of needing a page reload.
     function computeLang() {
-      isRu = (localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage') || 'en') === 'ru'
-        || location.pathname.indexOf('/ru') === 0;
+      // the language the interface is in now; before it has loaded, the same order it goes by (dhamma-i18n.js)
+      var ui = window.DHAMMA_I18N && window.DHAMMA_I18N.language;
+      isRu = (ui || (location.search.match(/[?&]lang=(ru|en)(&|$)/) || [])[1] || (/^\/(ru|r|ml|mt)(\/|$)/.test(location.pathname) && 'ru')
+        || localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage')) === 'ru';
       L = isRu
         ? { popup: 'Открыть в попапе', tab: 'Открыть в новой вкладке', quote: 'Копировать цитату',
             link: 'Копировать ссылку', audio: 'Слушать', bookmark: 'Избранное', memo: 'Запомнить', compare: 'Сравнить',
-            copiedQuote: 'Цитата скопирована', copiedLink: 'Ссылка скопирована' }
+            copiedQuote: 'Цитата скопирована', copiedLink: 'Ссылка скопирована', copyFailed: 'Не удалось скопировать' }
         : { popup: 'Open in popup', tab: 'Open in new tab', quote: 'Copy quote',
             link: 'Copy link', audio: 'Listen', bookmark: 'Bookmark', memo: 'Memorize', compare: 'Compare',
-            copiedQuote: 'Quote copied', copiedLink: 'Link copied' };
+            copiedQuote: 'Quote copied', copiedLink: 'Link copied', copyFailed: 'Could not copy' };
     }
     computeLang();
 
@@ -2587,11 +2604,16 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
       } else if (act === 'quote' || act === 'link') {
         // Link directly under the id, no blank line — same layout as copyToClipboard.js (reader).
         var payload = act === 'quote' ? (buildQuoteCitation(ctxLine, link) + '\n' + url) : url;
-        navigator.clipboard.writeText(payload).then(function () {
+        var copied = function (ok) {
           if (typeof window.showBubbleNotification === 'function') {
-            window.showBubbleNotification(act === 'quote' ? L.copiedQuote : L.copiedLink);
+            window.showBubbleNotification(!ok ? L.copyFailed : act === 'quote' ? L.copiedQuote : L.copiedLink);
           }
-        });
+        };
+        // no clipboard (http, an old WebView) or refused: the old way (copyToClipboard.js)
+        var oldWay = function () {
+          window.dgReaderAssets().then(function () { copied(window.fallbackCopy(payload)); }).catch(function () { copied(false); });
+        };
+        if (navigator.clipboard) navigator.clipboard.writeText(payload).then(function () { copied(true); }, oldWay); else oldWay();
       } else if (act === 'bookmark') {
         // Портировано из ридера (reader/common.js, sm-bookmark) — toggleFavoriteGlobal живёт в
         // settings.js, общем для всего сайта. Отличие от ридера: там открытая страница ЕСТЬ
@@ -3838,7 +3860,8 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             var script = document.createElement('script');
             script.src = src;
             script.onload = resolve;
-            script.onerror = reject;
+            // a failed load is not remembered: the next try asks the network again
+            script.onerror = function (e) { delete window.__dgLoadScriptOnce[key]; script.remove(); reject(e); };
             document.head.appendChild(script);
         });
         return window.__dgLoadScriptOnce[key];
@@ -3854,6 +3877,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         piEnRuScriptsPromise = srcs.reduce(function (chain, src) {
             return chain.then(function () { return dgLoadScriptOnce(src); });
         }, Promise.resolve());
+        piEnRuScriptsPromise.catch(function () { piEnRuScriptsPromise = null; });
         return piEnRuScriptsPromise;
     }
 
@@ -4780,6 +4804,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
                     return 5;
                 };
             });
+        searchAssetsPromise.catch(function () { searchAssetsPromise = null; });
         return searchAssetsPromise;
     }
 
@@ -4843,7 +4868,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         readerAssetsPromise = loadScript('/assets/js/copyToClipboard.js')
             .then(function () { return loadScript('/reader/common.js'); })
             .then(function () { return loadScript('/reader/megareader.js'); });
-        readerAssetsPromise.then(function () { loadScript('/assets/js/ext-links.js').catch(function () {}); });
+        readerAssetsPromise.then(function () { loadScript('/assets/js/ext-links.js').catch(function () {}); }, function () { readerAssetsPromise = null; });
         return readerAssetsPromise;
     }
 
@@ -4865,7 +4890,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
     function idlePrefetchReaderAssets() {
         if (document.body.classList.contains('dg-state-reader')) return; // уже в ридере, незачем
         window.MEGAREADER_MANUAL_INIT = true;
-        ensureReaderAssets();
+        ensureReaderAssets().catch(function () {}); // asked again when a text is opened
     }
     // home.js's Translations window saves through megareader.js (setReadingStack); on the results
     // page that script may not be here yet (the warm-up waits for a first move) - it asks for it.
@@ -4914,7 +4939,8 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         var firstTime = !readerAssetsPromise;
         return ensureReaderAssets()
             .then(function () {
-                if (!firstTime && typeof window.initReader === 'function') return window.initReader();
+                // MANUAL_INIT: a warm-up that failed has set it, so megareader.js did not start by itself
+                if ((!firstTime || window.MEGAREADER_MANUAL_INIT) && typeof window.initReader === 'function') return window.initReader();
                 return window.__dgInitReaderPromise; // megareader.js self-init on first load
             })
             // initReader() resolves after buildSutta() — by then the text is in the DOM.
@@ -4947,6 +4973,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             s.onerror = reject;
             document.head.appendChild(s);
         });
+        tocAssetsPromise.catch(function () { tocAssetsPromise = null; });
         return tocAssetsPromise;
     }
 
@@ -4960,11 +4987,13 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         });
     }
 
+    // a malformed escape in the address ("/%E0%A4%A"): taken as it is, not an error that stops the page
+    function dgDecode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
     /* Слаг текста из адреса: "/dn1:1.22.2?s=..." -> "dn1". DgTextRouter.classify() рассчитан на
        ввод человека и про суффикс сегмента не знает ("dn1:1.22.2" он считает поисковой строкой),
        поэтому отрезаем сегмент до проверки, а в ридер уходит адрес целиком. */
     function textIdFromPath(pathname) {
-        var raw = decodeURIComponent(pathname.replace(/^\/+|\/+$/g, ''));
+        var raw = dgDecode(pathname.replace(/^\/+|\/+$/g, ''));
         if (!raw || !window.DgTextRouter) return null;
         var base = raw.split(':')[0];
         var route = window.DgTextRouter.classify(base);
@@ -5073,7 +5102,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
                 // the reader's own id for the line: "21.3" in mn129, the full "an1.9:1.1" only in a range text
                 // (megareader.js: anchor = segment when the slug has a "1-10" range)
                 var full = String(seed.id).replace(/"/g, ''), cut = full.indexOf(':');
-                var textSlug = decodeURIComponent(u.pathname.replace(/^\/+/, '')).split(':')[0];
+                var textSlug = dgDecode(u.pathname.replace(/^\/+/, '')).split(':')[0];
                 var safeId = cut > 0 && !/\d-\d/.test(textSlug) ? full.slice(cut + 1) : full;
                 // half a screen of room above and below: a lone line can be centred - where buildSutta() will put it
                 sutta.innerHTML = '<article style="padding:50vh 0"><p><span id="' + safeId + '">'
@@ -5264,7 +5293,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             // The site's server answers a loose id with a redirect to the right one ("/СН 22.104" -> /sn22.104,
             // dg-fastify.js); the app has no server, and the reader reads the address, so the same rewrite is done here.
             // Vinaya short aliases stay in the address, as on the server.
-            var slug = decodeURIComponent(window.location.pathname.replace(/^\/+|\/+$/g, '')), cut = slug.indexOf(':');
+            var slug = dgDecode(window.location.pathname.replace(/^\/+|\/+$/g, '')), cut = slug.indexOf(':');
             // another numbering (window.DgTextRouter.refFor) keeps the address as typed
             if (id !== (cut === -1 ? slug : slug.slice(0, cut)).toLowerCase() && !/^pli-tv-/.test(id) && !window.DgTextRouter.refFor(slug)) {
                 history.replaceState(history.state, '', '/' + encodeURIComponent(id) + (cut === -1 ? '' : slug.slice(cut)) + window.location.search + window.location.hash);
@@ -5318,7 +5347,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             // location.pathname stays percent-encoded for non-ASCII (e.g. Cyrillic keywords) —
             // decode it, same as URLSearchParams.get('q') already does automatically for the
             // legacy query-param path.
-            keyword = decodeURIComponent(lastSegment);
+            keyword = dgDecode(lastSegment);
             // a key term's clean address (/indriya) runs the term's own query; the server names it in this meta
             var termMeta = document.querySelector('meta[name="dg-term-query"]');
             if (termMeta && termMeta.dataset.slug.normalize('NFC').toLowerCase() === keyword.normalize('NFC').toLowerCase()) keyword = termMeta.content;

@@ -118,9 +118,9 @@
     // falls back to the root index.html, i.e. the search page. Reading the page's own link back is
     // what keeps both builds correct without a second table here.
     function settingsUrl() {
-        var link = document.getElementById('settingsButton');
+        var link = typeof document !== 'undefined' && document.getElementById('settingsButton'); // the server runs this file too
         var href = link && link.getAttribute('href');
-        return href || '/settings/';
+        return href && !/^(javascript:|#)/.test(href) ? href : '/settings/';
     }
 
     // A sutta's name as its Pali title is written, in one word: "Саппуриса сутта" / "Rāhula Sutta" -> "sappurisasutta" /
@@ -147,7 +147,8 @@
     //   kd1-kd10, Cullavagga I-XII = kd11-kd22, the section numbers are ours; "mv 10" stays the old shorthand for MN 10). Names in words ("Pārājika 1") go to the search (owner).
     var ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
     var PTS_BOOK = { d: 'dn', dn: 'dn', m: 'mn', mn: 'mn', s: 'sn', sn: 'sn', a: 'an', an: 'an', vin: 'vin' };
-    var refs = {};   // an address or a typed number (refKey) -> { id, segment }: what the server named or resolveRef found
+    // no prototype: "constructor" is a word, not an entry
+    var refs = Object.create(null);   // an address or a typed number (refKey) -> { id, segment }: what the server named or resolveRef found
     function refKey(raw) {
         var q = String(raw == null ? '' : raw);
         try { q = decodeURIComponent(q); } catch (e) { /* a malformed escape: as it is */ }
@@ -206,7 +207,9 @@
         var known = refs[refKey(original)];
         if (known) return { type: 'text', id: known.id, segment: known.segment, ref: true };
         var exact = original.toLowerCase().replace(/\/+$/, '');
-        if (BOOK_ID.test(exact)) return { type: 'text', id: exact };
+        // with a segment too ("sa1:1.1"): normalize() would make it sn1
+        var bookRef = exact.match(/^([^:\s]+)(?::(\d+(?:\.\d+)*)(?:-\d+(?:\.\d+)*)?)?$/);
+        if (bookRef && BOOK_ID.test(bookRef[1])) return bookRef[2] ? { type: 'text', id: bookRef[1], segment: bookRef[2] } : { type: 'text', id: bookRef[1] };
         var q = normalize(raw);
         if (!q) return { type: 'search', query: '' };
 
@@ -221,7 +224,7 @@
         // because Capacitor does not resolve directories, and a path it cannot resolve silently
         // loads the search page instead — the "gear opens the search page" bug this project
         // already fixed once). Reading it back keeps one source of truth for that URL.
-        if (q === 'settings' || q === 'setting' || q === 'настройки') {
+        if (q === 'settings' || q === 'setting' || exact === 'настройки') {
             return { type: 'page', url: settingsUrl() };
         }
         // Secret switch for the local-only links (bb, ai, the local TBW mirror). These used to show
@@ -262,6 +265,7 @@
         }
         // External tools — open in a new tab, no SPA navigation at all.
         var EXTERNAL_SHORTCUTS = {
+            __proto__: null, // "constructor" is a word, not a shortcut
             'dict.dg': 'https://dict.dhamma.gift',
             'aksharamukha': 'https://www.aksharamukha.com/',
             'dharmamitra': 'https://dharmamitra.org/'

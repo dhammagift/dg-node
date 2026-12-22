@@ -1,39 +1,9 @@
-//change icons svg
-function switchIcon(x) {
-  
-  var imgElement = document.querySelector(".changesvg"); 
-   if (localStorage.theme === "dark") {
-
-
-  
-        x.classList.remove("fa-moon");
-  x.classList.remove("fa-sun");
-     x.classList.add("fa-circle-half-stroke");  
-  
-  if (imgElement) {
-  imgElement.src = "/assets/svg/sun.svg";
-  }
-   } else if (localStorage.theme === "light") {
-
-    x.classList.remove("fa-circle-half-stroke");
-  x.classList.remove("fa-sun");
-  x.classList.add("fa-moon");      
-
-  if (imgElement) {
-  imgElement.src = "/assets/svg/moon.svg";
-  }
-
-   } else if (localStorage.theme === "auto") {
-
-        x.classList.remove("fa-circle-half-stroke");
-   x.classList.remove("fa-moon");
-  x.classList.add("fa-sun");
-     
-       if (imgElement) {
-         imgElement.src = "/assets/svg/circle-half-stroke.svg"; 
-  }
-   }
-} 
+// The theme button's icon shows the theme that is on: moon - dark, sun - light, half circle - as the system
+// (the same three as in the menu, home.js renderThemeSwitch). Painted after the change, whoever made it (a click, Alt+T).
+function switchIcon() {
+  var name = { dark: "moon", light: "sun" }[localStorage.theme] || "circle-half-stroke";
+  document.querySelectorAll(".changesvg").forEach(function (img) { img.src = "/assets/svg/" + name + ".svg"; });
+}
 
 //theme control
 function toggleThemeManually() {
@@ -86,9 +56,12 @@ function toggleThemeManually() {
     } else {
       updateTheme();
     }
+    switchIcon();
 
     const darkModeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    darkModeMediaQuery.addEventListener("change", updateTheme);
+    darkModeMediaQuery.addEventListener("change", () => {
+      if ((localStorage.theme || "auto") === "auto") updateTheme(); // a theme chosen by hand stays
+    });
 
     if (themeButton) {
       themeButton.addEventListener("click", () => {
@@ -105,7 +78,7 @@ function toggleThemeManually() {
 
         setTheme(newTheme);
         localStorage.theme = newTheme;
-
+        switchIcon();
       });
       
             // Добавляем обработчик сочетания клавиш Alt + S (физическая клавиша)

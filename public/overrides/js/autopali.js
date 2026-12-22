@@ -88,7 +88,8 @@ function _loadScript(src) {
         const script = document.createElement('script');
         script.src = src;
         script.onload = resolve;
-        script.onerror = reject;
+        // a failed load is not remembered: the next tap in the field asks again
+        script.onerror = (e) => { delete window._dgLoadPromises[src]; script.remove(); reject(e); };
         document.head.appendChild(script);
     });
     
@@ -105,18 +106,26 @@ window.initPaliAutocomplete = function(selector) {
 
     // 1. Мгновенно вешаем конвертер Юникода. Он легкий и должен работать сразу,
     // даже пока грузятся тяжелые скрипты
+    let pasteStart = 0;
+    inputEl.addEventListener("beforeinput", function () { pasteStart = inputEl.selectionStart || 0; });
     inputEl.addEventListener("input", function (e) {
-        // Deletion/paste/autofill: no per-keystroke cursor to anchor a tail-only convert against,
-        // fall back to the original whole-value pass (paste is the one place a global convert is
-        // still correct — the whole pasted chunk needs converting, not just its last two chars).
+        // Paste: the whole pasted chunk needs converting, not just its last two chars - but only it, not what was in the
+        // field before. Autofill or a script (no inputType): the whole value. A text that already has its diacritics is
+        // Pali as it is written: a double vowel in it is a real one ("akaṇhaasukkaṁ").
         if (e.inputType && e.inputType.indexOf("delete") === 0) return;
+        let pos = inputEl.selectionStart;
         if (!e.inputType || e.inputType === "insertFromPaste") {
-            let convertedText = uniCoder(inputEl.value);
-            if (inputEl.value !== convertedText) inputEl.value = convertedText;
+            let start = e.inputType ? pasteStart : 0, end = e.inputType && pos != null ? pos : inputEl.value.length;
+            let chunk = inputEl.value.slice(start, end);
+            if (/[āīūṅñṭḍṇṃṁḷḥ]/i.test(chunk.normalize("NFC"))) return;
+            let converted = uniCoder(chunk);
+            if (converted !== chunk) {
+                inputEl.value = inputEl.value.slice(0, start) + converted + inputEl.value.slice(end);
+                inputEl.selectionStart = inputEl.selectionEnd = start + converted.length;
+            }
             return;
         }
 
-        let pos = inputEl.selectionStart;
         if (pos == null) return;
         let before = inputEl.value.slice(0, pos);
         let after = inputEl.value.slice(pos);
@@ -351,7 +360,7 @@ function bindAutocomplete(selector, allWords) {
             
             function normalizeTerm(term) {
                 return term.trim()
-                    .replace(/[а-яё]/g, char => ruToEn[char] || char)
+                    .replace(/[а-яё]/gi, char => ruToEn[char.toLowerCase()] || char) // a phone capitalizes the first letter
                     .replace(/,/g, ".")
                     .replace(/\b(bu|bi)\s+(pj|ss|ay|np|pc|pd|sk|as|pm)\b/gi, "$1-$2")
                     .replace(/([a-zA-Z]+)\s+(\d+)\s+(\d+)/g, "$1$2.$3")
@@ -365,7 +374,9 @@ function bindAutocomplete(selector, allWords) {
             var lastTerm = terms.pop().trim();
             var minLengthForSearch = 3;
 
-            var history = JSON.parse(localStorage.getItem("localSearchHistory")) || [];
+            var history = [];
+            try { history = JSON.parse(localStorage.getItem("localSearchHistory")); } catch (e) { /* damaged: the words still work */ }
+            if (!Array.isArray(history)) history = [];
             
             var historyObjList = history.map(function(item) {
                 if (Array.isArray(item)) {
@@ -505,7 +516,7 @@ function bindAutocomplete(selector, allWords) {
             var selectedValue = ui.item.value;
             if (/\s+\d+$/.test(selectedValue)) selectedValue = selectedValue.split(/\s+/)[0];
             if (/\d+\s+/.test(selectedValue)) selectedValue = selectedValue.split(/\s+/)[0];
-            if (/b[ui]pm|b[ui]-pm|pm/.test(selectedValue)) selectedValue = selectedValue.split(/\s+/)[0];
+            if (/^(b[ui]-?)?pm\b/.test(selectedValue)) selectedValue = selectedValue.split(/\s+/)[0];
             // a Pātimokkha from the word list ("bipm Bhikkhunīpātimokkha") opens it at the reader's place in the contents, as the
             // history row does - it only filled the field (Cakkhu's prod check 2026-11-13)
             var pmWord = /^(b[ui])-?pm$|^pm$/.exec(selectedValue);

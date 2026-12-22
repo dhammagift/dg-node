@@ -206,10 +206,9 @@ var PRECACHE_URLS = [
     '/assets/fonts/brahmi-subset.woff2'
 ];
 // The widgets of the Uposatha PWA: the card templates and the texts (the data is worked out in the worker).
-if (UPO_WIDGETS) {
-    PRECACHE_URLS.push('/assets/widgets/uposatha-strings.json', '/assets/widgets/uposatha-main.json', '/assets/widgets/uposatha-day.json',
-        '/assets/widgets/uposatha-month.json', '/assets/widgets/uposatha-data.json');
-}
+var WIDGET_URLS = ['/assets/widgets/uposatha-strings.json', '/assets/widgets/uposatha-main.json', '/assets/widgets/uposatha-day.json',
+    '/assets/widgets/uposatha-month.json', '/assets/widgets/uposatha-data.json'];
+if (UPO_WIDGETS) PRECACHE_URLS = PRECACHE_URLS.concat(WIDGET_URLS);
 
 // Memoized so install, activate and the fetch handler all agree on one name without racing
 // three separate /offline/build-id.json fetches in the same worker instance.
@@ -245,16 +244,18 @@ function getCacheName() {
         // under the previous build's name, which is the whole thing this scheme exists to avoid.
         cacheNamePromise = fetch(BUILD_ID_URL, { cache: 'no-store' })
             .then(function (response) {
+                if (response.status >= 500) throw new Error('build id: HTTP ' + response.status); // the server is restarting
                 return response.ok ? response.text() : '';
             })
             .then(function (text) {
                 var id = readBuildId(text);
                 return id ? CACHE_PREFIX + id : DEV_CACHE_NAME;
             })
-            .catch(function () {
-                // Generated file, possibly not built yet, or the first install happens offline.
-                // Neither may fail install().
-                return DEV_CACHE_NAME;
+            .catch(function (e) {
+                // The network or the server failed, the id is NOT known: do not remember a wrong name (activate() would
+                // delete the good cache as "not the current one"), ask again next time.
+                cacheNamePromise = null;
+                throw e;
             });
     }
     return cacheNamePromise;
@@ -264,9 +265,9 @@ function getCacheName() {
 // while chasing a real outage: a flat Promise.allSettled over ~145 URLs left the cache with 127
 // entries (and /spa/toc.js among the missing, though the server answered it 200) — the same files
 // cache perfectly when put from the page, so the gap is in this pass, not in the files.
-function precacheAll(cache, cacheName) {
+function precacheAll(cache, cacheName, urls) {
     var failed = [];
-    var queue = PRECACHE_URLS.slice();
+    var queue = urls.slice();
     function worker() {
         var url = queue.shift();
         if (!url) return Promise.resolve();
@@ -278,10 +279,10 @@ function precacheAll(cache, cacheName) {
     return Promise.all([worker(), worker(), worker(), worker(), worker(), worker()])
         .then(function () {
             if (failed.length) {
-                console.warn('[sw] precache missed ' + failed.length + ' of ' + PRECACHE_URLS.length +
+                console.warn('[sw] precache missed ' + failed.length + ' of ' + urls.length +
                     ' for ' + cacheName + ': ' + failed.join(', '));
             } else {
-                console.log('[sw] precache complete: ' + PRECACHE_URLS.length + ' entries in ' + cacheName);
+                console.log('[sw] precache complete: ' + urls.length + ' entries in ' + cacheName);
             }
             return failed;
         });
@@ -290,6 +291,7 @@ function precacheAll(cache, cacheName) {
 self.addEventListener('install', function (event) {
     event.waitUntil(
         getCacheName()
+            .catch(function () { return DEV_CACHE_NAME; }) // id unknown for now: must not fail install(), activate() asks again
             .then(function (cacheName) {
                 return caches.open(cacheName).then(function (cache) {
                     // allSettled + one cache.add per URL, never cache.addAll: addAll is atomic,
@@ -306,7 +308,7 @@ self.addEventListener('install', function (event) {
                     // the missing, which is exactly why /toc and a cold /dn22:2.2 died offline while the
                     // server was answering those very files with 200. Small batches, one retry each, and
                     // anything still missing is named in the log.
-                    return precacheAll(cache, cacheName);
+                    return precacheAll(cache, cacheName, PRECACHE_URLS);
                 });
             })
             .then(function () {
@@ -318,35 +320,49 @@ self.addEventListener('install', function (event) {
     );
 });
 
+function missingFrom(cache, urls) {
+    return Promise.all(urls.map(function (url) {
+        return cache.match(url, { ignoreSearch: true, ignoreVary: true });
+    })).then(function (present) {
+        return urls.filter(function (url, i) { return !present[i]; });
+    });
+}
+
+// What the network did not give, and the widgets' files (only the ?upo=1 worker precaches them, both workers share the
+// caches), come over from the previous shell cache before it is deleted.
+function carryOver(cache, names) {
+    return missingFrom(cache, PRECACHE_URLS.concat(WIDGET_URLS)).then(function (missing) {
+        return Promise.all(missing.map(function (url) {
+            return names.reduce(function (found, name) {
+                return found.then(function (c) { return c || caches.match(url, { cacheName: name, ignoreVary: true }); });
+            }, Promise.resolve()).then(function (c) { return c && cache.put(url, c); });
+        }));
+    });
+}
+
 self.addEventListener('activate', function (event) {
     event.waitUntil(
         getCacheName()
             .then(function (cacheName) {
-                return caches.keys().then(function (names) {
-                    // Everything that is not the current cache goes. That includes the legacy
-                    // 'pwa-fdg-v1' cache and the old constant-name 'dg-node-v1' one.
-                    return Promise.all(
-                        names
-                            .filter(function (name) { return name !== cacheName; })
-                            .map(function (name) { return caches.delete(name); })
-                    ).then(function () { return cacheName; }); // the next step needs the name, not the delete results
-                });
-            })
-            .then(function (cacheName) {
-                // Second pass, fire-and-forget: whatever the install pass missed gets another go here
-                // (a transient failure during install used to mean a shell file that was simply never
-                // cached — /spa/toc.js, /reader/lang_ru.json — and therefore a page that died offline).
                 return caches.open(cacheName).then(function (cache) {
-                    return Promise.all(PRECACHE_URLS.map(function (url) {
-                        return cache.match(url, { ignoreSearch: true });
-                    })).then(function (present) {
-                        var missing = PRECACHE_URLS.filter(function (url, i) { return !present[i]; });
+                    // Second pass: whatever the install pass missed gets another go here (a transient failure during
+                    // install used to mean a shell file that was simply never cached — /spa/toc.js,
+                    // /reader/lang_ru.json — and therefore a page that died offline).
+                    return missingFrom(cache, PRECACHE_URLS).then(function (missing) {
                         if (!missing.length) return;
                         console.log('[sw] filling ' + missing.length + ' shell entries the install pass missed');
-                        return precacheAll(cache, cacheName);
+                        return precacheAll(cache, cacheName, missing);
+                    }).then(function () { return caches.keys(); }).then(function (names) {
+                        // Everything that is not the current cache goes. That includes the legacy
+                        // 'pwa-fdg-v1' cache and the old constant-name 'dg-node-v1' one.
+                        var old = names.filter(function (name) { return name !== cacheName; });
+                        return carryOver(cache, old.filter(function (name) { return name.indexOf(CACHE_PREFIX) === 0; }))
+                            .then(function () { return Promise.all(old.map(function (name) { return caches.delete(name); })); });
                     });
-                }).catch(function () { /* the cache is still usable as-is */ });
+                });
             })
+            // Build id unknown or storage failed: every cache stays as it is, the next worker cleans up.
+            .catch(function (e) { console.warn('[sw] activate: old caches kept: ' + e.message); })
             .then(function () {
                 return self.clients.claim();
             })
@@ -363,7 +379,7 @@ self.addEventListener('activate', function (event) {
 // An offline (or 5xx) navigation: the page itself when it was precached (/settings/,
 // /uposatha-calendar — ignoreSearch for ?app=1 and the like), else the SPA shell.
 function offlinePage(request) {
-    return caches.match(request, { ignoreSearch: true }).then(function (c) { return c || caches.match(SHELL_URL); });
+    return caches.match(request, { ignoreSearch: true, ignoreVary: true }).then(function (c) { return c || caches.match(SHELL_URL, { ignoreVary: true }); });
 }
 
 // Texts read before stay readable offline, but only the latest MAX_TEXTS of them (oldest go first:
@@ -409,7 +425,7 @@ self.addEventListener('fetch', function (event) {
     if (url.origin === self.location.origin && url.pathname === WIDGET_DATA_PATH && self.UposathaWidgetData) {
         event.respondWith(
             widgetModel().then(function (model) { return new Response(JSON.stringify(model), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }); })
-                .catch(function () { return caches.match(request).then(function (c) { return c || fetch(request); }); }) // the precached placeholder
+                .catch(function () { return caches.match(request, { ignoreVary: true }).then(function (c) { return c || fetch(request); }); }) // the precached placeholder
         );
         return;
     }
@@ -450,8 +466,8 @@ self.addEventListener('fetch', function (event) {
                     if (response.status >= 500) return offlinePage(request).then(function (c) { return c || response; });
                     return response;
                 })
-                .catch(function () {
-                    return offlinePage(request);
+                .catch(function (e) {
+                    return offlinePage(request).then(function (c) { if (c) return c; throw e; });
                 })
         );
         return;
@@ -499,6 +515,25 @@ self.addEventListener('fetch', function (event) {
     );
 });
 
+// A tap on the daily notification (home.js shows it through this worker on Android): its text opens in a window
+// of the site already open, or in a new one. Same origin only.
+self.addEventListener('notificationclick', function (event) {
+    event.notification.close();
+    var url;
+    try {
+        url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+    } catch (e) {
+        return;
+    }
+    if (url.origin !== self.location.origin) return;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+        var open = cs.filter(function (c) { return !/^\/(dict|uposatha-calendar)(\/|$)/.test(new URL(c.url).pathname); })[0]; // other apps of this origin
+        if (!open) return self.clients.openWindow(url.href);
+        // focus() first: it needs the tap itself; navigate() refuses a window this worker does not control
+        return open.focus().then(function (c) { return c.navigate(url.href); }).catch(function () { return self.clients.openWindow(url.href); });
+    }));
+});
+
 // ---------------------------------------------------------------------------------------
 // PWA widgets for the Windows 11 Widgets Board (Microsoft Edge "PWA-driven widgets").
 // The widgets are declared in /uposatha-calendar.webmanifest (member "widgets"); each has an Adaptive Card template
@@ -535,7 +570,7 @@ function widgetFetch(url, asJson) {
         getCacheName().then(function (n) { return caches.open(n); }).then(function (c) { return c.put(url, copy); }).catch(function () { /* best effort */ });
         return asJson ? r.json() : r.text();
     }).catch(function (e) {
-        return caches.match(url).then(function (c) { if (!c) throw e; return asJson ? c.json() : c.text(); });
+        return caches.match(url, { ignoreVary: true }).then(function (c) { if (!c) throw e; return asJson ? c.json() : c.text(); });
     });
 }
 

@@ -225,7 +225,7 @@
         return out
             .replace(/ဉ္ဉ/g, 'ည')
             .replace(/သ္သ/g, 'ဿ')
-            .replace(new RegExp(nga + '္', 'g'), nga + '်္')
+            .replace(new RegExp(nga + '္(?=[\\u1000-\\u1021\\u105A-\\u105D])', 'g'), nga + '်္') // a final ṅ takes the asat below
             .replace(/္([ယရဝဟ])/g, (m, c) => MEDIAL[c])
             .replace(/္(?![\u1000-\u1021\u105A-\u105D])/g, '်')
             .replace(/(?<![^်]္)([ခဂငဒပဝ])((?:္[\u1000-\u1021])*(?:[ွှ]*ေ?|(?<=ဂ)ြေ))ာ/g, '$1$2ါ');
@@ -234,8 +234,11 @@
     function convert(text, script) {
         const s = SCRIPTS[script];
         if (!s || !text) return text;
-        // 6.5k root segments carry inline markup (<b>…</b>): leave tags alone, convert the rest.
-        if (text.includes('<')) return text.split(/(<[^>]*>)/).map(p => p[0] === '<' ? p : convert(p, script)).join('');
+        // 6.5k root segments carry inline markup (<b>…</b>): leave tags and entities (&amp;) alone, convert the rest.
+        return text.split(/(<\/?[a-z!][^<>]*>|&(?:#\d+|#x[\da-f]+|[a-z][\da-z]*);)/i).map((p, i) => i % 2 ? p : convertPlain(p, s)).join('');
+    }
+
+    function convertPlain(text, s) {
         let out = render(tokenize(normalize(text)), s);
         if (s.digits) out = out.replace(/[0-9]/g, d => s.digits[d]); // digits is an array (see below)
         if (s.danda) out = out.replace(/\./g, s.danda); // full stop -> the script's own danda

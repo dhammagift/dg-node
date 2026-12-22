@@ -144,7 +144,7 @@ function copyToClipboard(text = "") {
 
   // ИЗМЕНЕНИЕ: Парсим URL и приводим параметр q и хеш к нижнему регистру
   try {
-    const parsedUrl = new URL(text);
+    const parsedUrl = new URL(text, window.location.href);
     if (parsedUrl.searchParams.has('q')) {
       parsedUrl.searchParams.set('q', parsedUrl.searchParams.get('q').toLowerCase());
     }
@@ -159,8 +159,7 @@ function copyToClipboard(text = "") {
   // Получаем элемент, на котором кликнули
   const clickedElement = event?.target;
   if (!clickedElement || !clickedElement.classList.contains('copyLink')) {
-    navigator.clipboard.writeText(text);
-    showBubbleNotification(getNotificationText());
+    writeClipboard(text).then(ok => showBubbleNotification(ok ? getNotificationText() : copyFailedText()));
     return;
   }
 
@@ -173,7 +172,7 @@ function copyToClipboard(text = "") {
   // param this line was written for — searchParams.get('q') is always empty there. window.
   // _currentSlug (set by reader/megareader.js's buildSutta, the only place these .copyLink
   // spans get rendered) is the authoritative current id in that case.
-  const suttaId = new URL(text).searchParams.get('q') || window._currentSlug || ''; // Уже в нижнем регистре
+  const suttaId = new URL(text, window.location.href).searchParams.get('q') || window._currentSlug || ''; // Уже в нижнем регистре
 
   // 1. Пали (с видимыми вариантами) + 2. кликнутый перевод + 3. остальные видимые переводы —
   // общая логика вынесена в getSegmentTextParts() выше (её же переиспользует "Абзац" в
@@ -190,20 +189,23 @@ let textToCopy = textParts.join('\n\n')
   if (suttaId) textToCopy += `\n\n${suttaId}`;
 
   if (text.includes('localhost') || text.includes('127.0.0.1')) {
-    text = text.replace(/http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/g, 'https://dhamma.gift');
+    text = text.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/gi, 'https://dhamma.gift'); // https: the app's own origin
   }
 
   // Link directly under the id — no blank line here (only quote→id gets one, see above).
   textToCopy += `\n${text}`;
 
  // console.log('Копируемый текст:', textToCopy);
-  showBubbleNotification(getNotificationText());
+  writeClipboard(textToCopy).then(ok => showBubbleNotification(ok ? getNotificationText() : copyFailedText()));
+}
 
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(textToCopy).catch(() => fallbackCopy(textToCopy));
-  } else {
-    fallbackCopy(textToCopy);
-  }
+// The clipboard, or the old way where it is missing (http, an old WebView) or refused (the Android app's WebView: "Write
+// permission denied"). Resolves with whether the text was copied.
+function writeClipboard(text) {
+  return (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => true, () => fallbackCopy(text));
+}
+function copyFailedText() {
+  return dgUiLanguage() === 'ru' ? "Не удалось скопировать" : "Could not copy";
 }
 
 // Fallback для старых браузеров
@@ -261,7 +263,7 @@ function fallbackCopy(text) {
     const rawUrl = urlMatch && urlMatch[1] ? urlMatch[1] : (window.dgCopyLinkUrl ? window.dgCopyLinkUrl(copyLinkElem) : '');
     if (!rawUrl) return;
 
-    const baseUrl = new URL(rawUrl);
+    const baseUrl = new URL(rawUrl, window.location.href);
 
     // ИЗМЕНЕНИЕ: Приводим параметр q к нижнему регистру перед копированием ссылки
     if (baseUrl.searchParams.has('q')) {
@@ -274,17 +276,8 @@ function fallbackCopy(text) {
       finalUrl = finalUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/gi, 'https://dhamma.gift');
     }
 
-    navigator.clipboard.writeText(finalUrl).then(() => {
-      const language = dgUiLanguage();
-      const notificationText = {
-        ru: "Ссылка скопирована",
-        en: "Link copied"
-      }[language] || "Link copied";
-      showBubbleNotification(notificationText);
-    }).catch(err => {
-      // the Android app's WebView refuses navigator.clipboard ("Write permission denied"); the old way still copies
-      if (fallbackCopy(finalUrl)) showBubbleNotification(dgUiLanguage() === 'ru' ? "Ссылка скопирована" : "Link copied");
-      else console.error('Could not copy the link: ', err);
+    writeClipboard(finalUrl).then(ok => {
+      showBubbleNotification(!ok ? copyFailedText() : dgUiLanguage() === 'ru' ? "Ссылка скопирована" : "Link copied");
     });
   };
 
@@ -293,6 +286,7 @@ function fallbackCopy(text) {
 
   // 2. Обработчики для долгого нажатия на сенсорных устройствах
   document.addEventListener('touchstart', (event) => {
+    clearTimeout(pressTimer);
     if (event.target.closest('.copyLink')) {
       pressTimer = window.setTimeout(() => {
         handleLineLinkCopy(event);
@@ -307,5 +301,6 @@ function fallbackCopy(text) {
 
   document.addEventListener('touchend', clearLongPressTimer);
   document.addEventListener('touchmove', clearLongPressTimer);
+  document.addEventListener('touchcancel', clearLongPressTimer);
 
 });
