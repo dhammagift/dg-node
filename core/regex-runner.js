@@ -87,6 +87,8 @@ function createRunner() {
             // never come and the caller would wait out the whole deadline).
             const w = worker;
             w.once('exit', () => { if (worker === w) worker = null; });
+            // An 'error' nobody listens to ends the whole server: outside a job (warm-up, idle) this is the only listener.
+            w.on('error', err => { if (worker === w) worker = null; console.warn('[search worker] died:', err && err.message); });
         }
         return worker;
     }
@@ -105,6 +107,9 @@ function createRunner() {
             w = spawn();
         } catch (err) {
             worker = null;
+            // the ones queued behind this job were waiting for a finish() that never comes
+            const next = queue.shift();
+            if (next) next();
             return Promise.resolve({ ok: false, unavailable: true, message: err.message });
         }
 
@@ -128,7 +133,7 @@ function createRunner() {
             const onMessage = msg => {
                 if (!msg || msg.id !== id) return;
                 if (msg.ok) return finish({ ok: true, result: msg.result, json: msg.json, zero: msg.zero });
-                finish({ ok: false, badRequest: !!msg.badRequest, message: msg.message });
+                finish({ ok: false, badRequest: !!msg.badRequest, unavailable: !msg.badRequest, message: msg.message });
             };
             const onExit = () => { if (worker === w) worker = null; finish({ ok: false, unavailable: true, message: 'worker exited' }); };
             const onError = err => { if (worker === w) worker = null; finish({ ok: false, unavailable: true, message: err.message }); };

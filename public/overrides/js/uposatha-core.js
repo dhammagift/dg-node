@@ -177,7 +177,7 @@
     var next = byYmd[ymdAdd(r.ymd, 1)];
     return !!(next && next.names.some(function (x) { return dayNo(x) === 15; }));
   }
-  function icsEscape(x) { return String(x).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+  function icsEscape(x) { return String(x).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
   function icsStamp(d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); }
   // A calendar file (also the body of the subscription feed): one event per Uposatha day from the moment it begins. On the wanted
   // days it carries the same two reminders as the app: `lead` hours ahead (always, unless only the second one is on: rem.day with

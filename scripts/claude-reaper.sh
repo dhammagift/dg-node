@@ -25,13 +25,12 @@ UUID_RE='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 log() { echo "[$(date '+%F %T')] $*"; }
 
 live_claude=" $(pgrep -x claude | tr '\n' ' ') "
-pm2_pid="$(pgrep -f '^PM2 v[0-9.]+: God Daemon' | head -1)"
+pm2_pids=" $(pgrep -f '^PM2 v[0-9.]+: God Daemon' | tr '\n' ' ') "   # one daemon per user or PM2_HOME
 
 under_pm2() {
     local p="$1"
-    [ -z "$pm2_pid" ] && return 1
     while [ -n "$p" ] && [ "$p" -gt 1 ]; do
-        [ "$p" = "$pm2_pid" ] && return 0
+        [[ "$pm2_pids" == *" $p "* ]] && return 0
         p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
     done
     return 1
@@ -48,11 +47,14 @@ done
 for d in /proc/[0-9]*; do
     pid="${d#/proc/}"
     [ "$pid" = "$$" ] && continue
-    env="$(tr '\0' '\n' < "$d/environ" 2>/dev/null)" || continue
-    cpid="$(sed -n 's/^CLAUDE_PID=//p' <<<"$env")"
-    [ -z "$cpid" ] && continue
-    sid="$(sed -n 's/^CLAUDE_CODE_SESSION_ID=//p' <<<"$env")"; sid="${sid:-unknown}"
-    if [[ "$live_claude" == *" $cpid "* ]]; then live_sids[$sid]=1; continue; fi
+    # Another user's process sets its environment as it likes, and $sid is an array index inside $(( )) below (some bash
+    # versions run a $(command) there): only a number and a UUID go further.
+    cpid="$(sed -nz 's/^CLAUDE_PID=//p' "$d/environ" 2>/dev/null | tr -d '\0')"
+    [[ "$cpid" =~ ^[0-9]+$ ]] || continue
+    sid="$(sed -nz 's/^CLAUDE_CODE_SESSION_ID=//p' "$d/environ" 2>/dev/null | tr -d '\0')"
+    [[ "$sid" =~ $UUID_RE ]] || sid=unknown
+    # asked now, not from the list above: a session may have started since
+    if [ "$(cat "/proc/$cpid/comm" 2>/dev/null)" = claude ]; then live_sids[$sid]=1; continue; fi
     args="$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null)"
     [[ "$args" =~ $ARTIFACT_RE ]] || continue
     under_pm2 "$pid" && continue
@@ -70,7 +72,7 @@ done
 if [ "$APPLY" = 1 ] && [ -n "$all_pids" ]; then
     kill -TERM $all_pids 2>/dev/null
     for _ in 1 2 3 4 5; do
-        alive=""; for p in $all_pids; do kill -0 "$p" 2>/dev/null && alive+="$p "; done
+        alive=""; for p in $all_pids; do grep -qz '^CLAUDE_PID=' "/proc/$p/environ" 2>/dev/null && alive+="$p "; done   # still ours, not a reused pid
         [ -z "$alive" ] && break
         timeout 1 tail -f /dev/null
     done
@@ -82,12 +84,15 @@ now="$(date +%s)"
 for dir in /tmp/claude-*/*/*/; do
     dir="${dir%/}"; sid="$(basename "$dir")"
     [[ "$sid" =~ $UUID_RE ]] || continue
+    # /tmp is open to every user: a symlink on the way would send rm -rf out of it
+    [ -L "$dir" ] || [ -L "${dir%/*}" ] || [ -L "${dir%/*/*}" ] && continue
     size="$(du -sm "$dir" 2>/dev/null | cut -f1)"
     if [ -n "${live_sids[$sid]:-}" ]; then
         state="live"
     else
         transcript="$(ls -t /root/.claude/projects/*/"$sid".jsonl 2>/dev/null | head -1)"
-        age_h=$(( (now - $(stat -c %Y "${transcript:-$dir}")) / 3600 ))
+        mtime="$(stat -c %Y "${transcript:-$dir}" 2>/dev/null)" || continue   # gone meanwhile
+        age_h=$(( (now - mtime) / 3600 ))
         if [ "$age_h" -lt "$STALE_HOURS" ]; then state="idle ${age_h}h (kept)"; else state="stale ${age_h}h"; fi
     fi
     if [[ "$state" == stale* ]]; then

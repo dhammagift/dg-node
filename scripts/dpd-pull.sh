@@ -13,7 +13,7 @@
 #           if more than the dictionary changed. Uncommitted work in the tree is left alone
 #           (git refuses the merge if it would touch it).
 set -uo pipefail
-DIR=$1; MODE=${2:-}; PM2_NAME=${3:-}
+DIR=$(cd "$1" && pwd) || exit 1; MODE=${2:-}; PM2_NAME=${3:-}   # absolute: words() uses it from another folder
 DPD=public/overrides/js/standalone-dpd/
 log() { echo "$(date -u +%FT%TZ) $DIR $*"; }
 # The dictionary site's word pages for search engines (ddg-ui build-pages.js: the Suttas' definitions, similes, assāda…,
@@ -58,6 +58,12 @@ resign() {
         rm -f app-site-manifest.json.new; log "app list NOT copied (the signer signed nothing new in 20 min)"
     fi
 }
+# One run per checkout (cron and a hand run wrote the same app-site-manifest.json.new); -o: pm2 does not inherit the lock.
+if [ -z "${DPD_PULL_LOCKED:-}" ]; then
+    DPD_PULL_LOCKED=1 flock -n -E 75 -o "$DIR/$DPD" bash "$0" "$@"; rc=$?
+    [ "$rc" = 75 ] && log "another run is on, skipped"
+    exit "$rc"
+fi
 cd "$DIR" || exit 1
 git fetch -q origin main || { log "fetch failed"; exit 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && exit 0

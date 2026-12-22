@@ -21,7 +21,8 @@ const { parentPort, workerData } = require('worker_threads');
 const { DatabaseSync } = require('node:sqlite');
 const searchCore = require('./search-core.js');
 
-const db = new DatabaseSync(workerData.dbPath, { readOnly: true });
+// timeout: all the workers open the file at once at start, and with a -wal beside it the first one holds it for a moment
+const db = new DatabaseSync(workerData.dbPath, { readOnly: true, timeout: 5000 });
 db.exec('PRAGMA cache_size = -16000'); // same setting dg-fastify.js applies to its own handle
 
 const skeleton = {};

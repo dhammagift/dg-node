@@ -52,7 +52,7 @@ const URL_PATH = /\.(?:php\d?|html?|aspx?|jsp|cgi|xml|json|js|css|txt|csv|pdf|zi
 // was thrown away as junk, owner's search hints 2026-11-17). Anything else is a mangled URL, not language.
 const ALLOWED_CHARS = /^[\p{L}\p{M}\p{N}\s.,;:!?'"()\-–—/+*«»„“”‘’‹›…]+$/u;
 
-const VOWEL = /[aeiouyāīūаеёиоуыэюя]/i;
+const VOWEL = /[aeiouyāīūаеёиоуыэюяіїєъәөүұ]/i;   // Ukrainian, Bulgarian and Kazakh vowels too (місткість)
 // Only pure latin/cyrillic tokens are judged by vowels — a Chinese/Japanese token has no latin
 // vowels by definition and must not be mistaken for keyboard-mashing.
 const LATIN_CYRILLIC_TOKEN = /^[a-z\u0400-\u04ff]+$/i;
@@ -75,8 +75,9 @@ function nonQueryReason(rawQuery) {
     if (!ALLOWED_CHARS.test(q)) return 'junk_chars';
     if (!/\p{L}/u.test(q)) return 'no_letters';
     // Latin and Chinese characters in one query: a URL decoded in the wrong encoding ("Y詺n kat",
-    // "pa 5 3iccasamupp詺d" — a diacritic turned into an ideograph). A Chinese query is all Chinese.
-    if (/[a-z]/i.test(q) && /\p{Script=Han}/u.test(q)) return 'mojibake';
+    // "pa 5 3iccasamupp詺d" — a diacritic turned into an ideograph). The two stand side by side in one word there;
+    // "dukkha 苦" is a query.
+    if (/[a-z]\p{Script=Han}|\p{Script=Han}[a-z]/iu.test(q)) return 'mojibake';
     // A long token with no vowel is keyboard-mashing in a latin/cyrillic keyboard ("sdfghjkl").
     // Eight is well past any real consonant cluster in the languages searched here.
     const tokens = q.split(/\s+/);

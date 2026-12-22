@@ -29,6 +29,13 @@ done
 
 PROD="${DG_PROD_DIR:-/var/www/dg-node-prod}"
 URL="${DG_DB_URL:-https://github.com/dhammagift/dg-node/releases/download/db-latest}"
+# One run at a time: a second one (by hand during cron) would move the just installed database over dg.db.prev.
+# -o: the lock is not handed to children, pm2 may outlive this script.
+if [ -z "${PULL_DB_LOCKED:-}" ]; then
+    RC=0; PULL_DB_LOCKED=1 flock -n -E 75 -o "$PROD" bash "$0" "$@" || RC=$?
+    [ "$RC" != 75 ] || echo "another pull-db.sh is running, nothing done" >&2
+    exit "$RC"
+fi
 cd "$PROD"
 
 # Same filesystem as dg.db, so the final mv is an atomic rename, not a 600 MB copy.
@@ -44,15 +51,28 @@ CUR="$(db_build dg.db)"
 APP_BUILD="$(field siteroot/mobile-data/db-manifest.json build_id 2>/dev/null || echo none)"
 # Releases since packs carry the offline copy apart (app-*); an older one only has dg.db.gz for both.
 APP_SPLIT=0
-if [ "$APP" = 1 ] && curl -fsSL -o "$TMP/app-db-manifest.json" "$URL/app-db-manifest.json" 2>/dev/null; then APP_SPLIT=1; fi
+# Only «no such file» means an old release: on any other failure the server's own database, AI rows included, went to the apps.
+if [ "$APP" = 1 ]; then
+    CODE="$(curl -sSL -o "$TMP/app-db-manifest.json" -w '%{http_code}' "$URL/app-db-manifest.json" || true)"
+    case "$CODE" in
+        200) APP_SPLIT=1 ;;
+        404) ;;
+        *) echo "app: app-db-manifest.json did not come (HTTP $CODE) — nothing installed, try again" >&2; exit 1 ;;
+    esac
+fi
 APP_NEW="$NEW"; [ "$APP_SPLIT" = 1 ] && APP_NEW="$(field "$TMP/app-db-manifest.json" build_id)"
 APP_DAYS="$(( ( $(date +%s) - $(stat -c %Y siteroot/mobile-data/db-manifest.json 2>/dev/null || date +%s) ) / 86400 ))"
 echo "app archive: build $APP_BUILD, published $APP_DAYS day(s) ago"
 # --packs: the release's packs list against the published one (same build_id = nothing to do for packs)
 PACKS_NEW=none; PACKS_CUR="$(field siteroot/mobile-data/packs-manifest.json build_id 2>/dev/null || echo none)"
-if [ "$WANT_PACKS" = 1 ] && curl -fsSL -o "$TMP/packs-manifest.json" "$URL/packs-manifest.json" 2>/dev/null; then
-    PACKS_NEW="$(field "$TMP/packs-manifest.json" build_id)"
-    echo "packs: release $PACKS_NEW, published $PACKS_CUR"
+if [ "$WANT_PACKS" = 1 ]; then
+    if curl -fsSL -o "$TMP/packs-manifest.json" "$URL/packs-manifest.json"; then
+        PACKS_NEW="$(field "$TMP/packs-manifest.json" build_id)"
+        echo "packs: release $PACKS_NEW, published $PACKS_CUR"
+    else
+        rm -f "$TMP/packs-manifest.json"; PACKS_NEW="$PACKS_CUR"
+        echo "packs: packs-manifest.json did not come — the published packs stay" >&2
+    fi
 fi
 if [ "$NEW" = "$CUR" ] && [ "$FORCE" = 0 ] && { [ "$APP" = 0 ] || [ "$APP_BUILD" = "$APP_NEW" ]; } \
    && { [ "$WANT_PACKS" = 0 ] || [ "$PACKS_NEW" = "$PACKS_CUR" ]; }; then
@@ -99,7 +119,7 @@ fi
 if [ "$NEW" != "$CUR" ] || [ "$FORCE" = 1 ]; then
     # Swap: the WAL/SHM files belong to the old database and must move with it, or SQLite would
     # apply them to the new one on the next open.
-    mv -f dg.db dg.db.prev
+    if [ -f dg.db ]; then mv -f dg.db dg.db.prev; fi   # none on a new host
     [ -f dg.db-wal ] && mv -f dg.db-wal dg.db.prev-wal
     [ -f dg.db-shm ] && mv -f dg.db-shm dg.db.prev-shm
     mv "$TMP/dg.db" dg.db

@@ -143,10 +143,11 @@ function levelOrder(level, q) {
 // recall: an optional promise of { ids } - suttas a chat model named for the query (core/ai-search.js recallSuttas); each is
 // kept only if the index has it and its own text is within RECALL_MARGIN of the query's best text.
 async function semanticSearch(query, { limit = 10, recall = null } = {}) {
-    const ix = load();
     // the model gets RECALL_WAIT_MS at most: a slow free tier (16 s seen) must not hold the answer, the index alone answers then
     const late = new Promise(r => setTimeout(r, RECALL_WAIT_MS, null));
     const [q, named] = await Promise.all([embedQuery(query), recall ? Promise.race([recall.catch(() => null), late]) : null]);
+    // taken after the waiting: the embedding may retry for longer than a replaced index keeps its file open
+    const ix = load();
     const units = nearestUnits(ix, q);
     const bestSeg = new Map(), bestScore = new Map();
     const segList = [], chunkList = [];
@@ -186,7 +187,7 @@ async function semanticSearch(query, { limit = 10, recall = null } = {}) {
     const indexed = new Set(ix.suttas);   // the summaries also cover Jātakas and whole chapters, not in the index
     const bySummary = new Set([lists.blurb.find(s => indexed.has(s)), lists.trblurb.find(s => indexed.has(s))]);
     const confirmed = new Set(lists.llm);
-    const near = s => s === lead || confirmed.has(s) || (bestScore.get(s) || 0) >= top - MARGIN || bySummary.has(s);
+    const near = s => s === lead || confirmed.has(s) || (bestScore.get(s) ?? -1) >= top - MARGIN || bySummary.has(s);
     return [...fused.entries()].filter(([s]) => near(s)).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([s, score]) => ({
         sutta_id: s, score,
         segment_id: bestSeg.get(s) || (suttaIndex.has(s) ? ix.segids.get(ix.firstUnit.get(suttaIndex.get(s))) : null),

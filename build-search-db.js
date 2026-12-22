@@ -36,6 +36,13 @@ const DG_LANGS = ['ru', 'ru_other', 'en', 'en_other', 'th'];
 const UNINDEXED_TRANSLATORS = new Set(['ai']);
 
 const OUT_PATH = path.join(__dirname, 'dg.db');
+// Built aside and renamed when it is whole: a build that died used to leave the server next to it without a database.
+const BUILD_PATH = path.join(__dirname, 'dg.building.db');
+function removeDb(file) { for (const s of ['-wal', '-shm', '']) fs.rmSync(file + s, { force: true }); }
+function installBuilt() {
+    for (const s of ['-wal', '-shm']) fs.rmSync(OUT_PATH + s, { force: true });   // the old database's, never to be read into the new one
+    fs.renameSync(BUILD_PATH, OUT_PATH);
+}
 
 // `mr` is the NUMBER OF EXPLICIT SIMILES in the text (seyyathāpi, adhivacana, ūpama/opama/opamma,
 // saṅkhaṁ gacchati … evameva) — the one piece of sutta metadata not derived here. The texts are static, so it was
@@ -324,10 +331,8 @@ function build() {
         }
     }
 
-    fs.rmSync(OUT_PATH, { force: true });
-    fs.rmSync(`${OUT_PATH}-wal`, { force: true });
-    fs.rmSync(`${OUT_PATH}-shm`, { force: true });
-    const db = new DatabaseSync(OUT_PATH);
+    removeDb(BUILD_PATH);
+    const db = new DatabaseSync(BUILD_PATH);
     db.exec(`
         PRAGMA journal_mode = OFF;
         PRAGMA synchronous = OFF;
@@ -528,6 +533,7 @@ function build() {
         `SELECT count(*) c FROM texts WHERE translator IN (${placeholders})`
     ).get(...UNINDEXED_TRANSLATORS).c;
     db.close();
+    installBuilt();
 
     if (process.argv.includes('--publish')) publishArchive(buildId);
 
@@ -948,13 +954,8 @@ function writeEditions(db, meta) {
    build_id считается по содержимому готовой базы ДО вставки самих строк — иначе он зависел бы
    от себя. Одинаковый корпус даёт одинаковый id, и клиент не перекачивает то же самое. */
 function writeMeta(db) {
-    const h = crypto.createHash('sha256').update('v1|all|');
-    const fd = fs.openSync(OUT_PATH, 'r');
-    const buf = Buffer.allocUnsafe(1 << 20);
-    let n;
-    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) h.update(buf.subarray(0, n));
-    fs.closeSync(fd);
-    const buildId = h.digest('hex').slice(0, 16);
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');   // vocab and ANALYZE may still be in the -wal, outside the file hashed here
+    const buildId = sha256File(BUILD_PATH, 'v1|all|').slice(0, 16);
 
     db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID');
     const ins = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)');
@@ -1021,14 +1022,16 @@ if (process.argv.includes('--no-build')) {
     console.log(`публикуем готовую базу, build ${buildId}`);
     publishArchive(buildId);
 } else if (process.argv.includes('--finish')) {
-    // The last two steps of build() on a dg.db whose build was stopped after "sutta_words" (the
+    // The last two steps of build() on a dg.building.db whose build was stopped after "sutta_words" (the
     // server killed it for low memory, 2026-09-14): statistics and meta. Everything before them is
     // already in the file — only valid for a build that got that far. Same order as build(): meta
     // hashes the file after ANALYZE.
-    const db = new DatabaseSync(OUT_PATH);
+    if (!fs.existsSync(BUILD_PATH)) { console.error(`nothing to finish: no ${BUILD_PATH}`); process.exit(1); }
+    const db = new DatabaseSync(BUILD_PATH);
     db.exec('ANALYZE');
     writeMeta(db);
     db.close();
+    installBuilt();
     console.log(`${OUT_PATH}: ${(fs.statSync(OUT_PATH).size / 1048576).toFixed(1)} MB, finished`);
 } else {
     build();

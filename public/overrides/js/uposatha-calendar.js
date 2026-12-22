@@ -326,7 +326,7 @@
   // The age of the Moon (the time since the new moon) at a moment: "15 d 22 h". Memoised by the minute: a list asks for it for every row.
   var ageMemo = {};
   function ageAt(d) {
-    var k = Math.floor(d.getTime() / 60000); if (k in ageMemo) return ageMemo[k];
+    var k = lang + Math.floor(d.getTime() / 60000); if (k in ageMemo) return ageMemo[k];
     var n = A.SearchMoonPhase(0, new Date(d.getTime() - 30 * DAY), 40), ms = n ? d - n.date : null;
     return (ageMemo[k] = ms == null || ms < 0 ? '' : Math.floor(ms / 864e5) + ' ' + t.dU + ' ' + Math.floor(ms % 864e5 / 36e5) + ' ' + t.hU);
   }
@@ -701,9 +701,9 @@
     var C = dataset(new Date(g0.getTime() - DAY).toISOString().slice(0, 10), gEnd.toISOString().slice(0, 10));
     $('cal-title').textContent = cap(F.month.format(cm.getTime())).replace(/\s?г\.$/, ''); // 'September 2026', not 'Сентябрь 2026 г.'
     // by the suttas the 15th is the day the Uposatha BEGINS in the evening; a phase itself is a moment, often the next date: it is
-    // marked on the date it really falls on. All four principal phases, not only the full and the new moon: the 50 % quarters too.
+    // marked on the date it really falls on (two days past the last cell: gEnd is that cell's 00:00 UTC). All four principal phases, not only the full and the new moon: the 50 % quarters too.
     var moonDay = {};
-    if (su) for (var mq = A.SearchMoonQuarter(new Date(g0.getTime() - 2 * DAY)); mq.time.date < gEnd; mq = A.NextMoonQuarter(mq)) moonDay[localDay(mq.time.date, tz)] = { phase: mq.quarter, at: mq.time.date };
+    if (su) for (var mq = A.SearchMoonQuarter(new Date(g0.getTime() - 2 * DAY)); mq.time.date.getTime() < gEnd.getTime() + 2 * DAY; mq = A.NextMoonQuarter(mq)) moonDay[localDay(mq.time.date, tz)] = { phase: mq.quarter, at: mq.time.date };
     // A cell is narrow: the quarters' full names wrap to two lines, so they read "1st 50%" / "2nd 50%"; the new and the full moon keep their names
     function phaseName(q) { return q === 1 || q === 3 ? t.qn[q === 1 ? 0 : 1] + ' 50%' : t.events[q].toLowerCase(); }
     // An Uposatha begins in the evening of its date and lasts through the night and the next day: that next date carries it too, so 14th
@@ -1211,13 +1211,15 @@
     el.innerHTML = '<div class="dg-slides-box"><div class="carousel-inner">' + slides.map(slideHtml).join('') + '</div>' +
       ['prev', 'next'].map(function (d, n) { return '<button class="carousel-control-' + d + '" type="button" data-bs-target="#dg-carousel" data-bs-slide="' + d + '"><svg class="dg-slides-arw" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="' + ARW[n] + '"/></svg><span class="visually-hidden">' + d + '</span></button>'; }).join('') + '</div>' +
       '<div class="carousel-indicators">' + slides.map(function (_, i) { return '<button type="button" data-bs-target="#dg-carousel" data-bs-slide-to="' + i + '"' + (i === 0 ? ' class="active" aria-current="true"' : '') + ' aria-label="' + (i + 1) + '"></button>'; }).join('') + '</div>';
-    var dots = el.querySelectorAll('.carousel-indicators [data-bs-slide-to]');
-    function taper(active) { Array.prototype.forEach.call(dots, function (d, i) { d.setAttribute('data-d', Math.min(4, Math.abs(i - active))); }); }
+    function taper(active) { Array.prototype.forEach.call(el.querySelectorAll('.carousel-indicators [data-bs-slide-to]'), function (d, i) { d.setAttribute('data-d', Math.min(4, Math.abs(i - active))); }); }
     taper(0);
-    el.addEventListener('slide.bs.carousel', function (e) { taper(e.to); });
+    if (!el.dgWired) { // the element stays, only its content is rebuilt
+      el.dgWired = true;
+      el.addEventListener('slide.bs.carousel', function (e) { taper(e.to); });
+      el.addEventListener('slid.bs.carousel', reportHeight);
+    }
     carousel = new bootstrap.Carousel(el, { interval: still ? false : 12000, ride: still ? false : 'carousel', pause: 'hover' });
     fitSlides();
-    el.addEventListener('slid.bs.carousel', reportHeight);
     reportHeight();
   }
   // The whole library in a sheet like the home page's "all queries": one row per sutta (a sutta is one sutta, however many pieces of it
@@ -1505,7 +1507,8 @@
     // as in the dictionary: the logo and the name switch the language by a right click or a long press (a short click still goes home)
     Array.prototype.forEach.call(document.querySelectorAll('#wordmark, .up-shell-logo'), function (el) {
       var press = null, fired = false;
-      function toggle() { setLang(lang === 'ru' ? 'en' : 'ru'); }
+      // the site's own switch (the address and the drawer follow it); it comes back as dhamma:languagechange below
+      function toggle() { var l = lang === 'ru' ? 'en' : 'ru'; if (window.DHAMMA_I18N && window.DHAMMA_I18N.setLanguage) window.DHAMMA_I18N.setLanguage(l); if (lang !== l) setLang(l); }
       el.addEventListener('contextmenu', function (e) { e.preventDefault(); toggle(); });
       el.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button !== 0) return; fired = false; press = setTimeout(function () { fired = true; toggle(); }, 600); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { el.addEventListener(n, function () { clearTimeout(press); }); });
@@ -1516,17 +1519,20 @@
     new MutationObserver(function () { var v = document.documentElement.getAttribute('data-bs-theme'); if (v && v !== document.documentElement.getAttribute('data-theme')) { document.documentElement.setAttribute('data-theme', v); document.body.classList.toggle('dark', v === 'dark'); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
     window.dgAnnounceLanguage = window.dgAnnounceLanguage || function (l) { toast(l === 'ru' ? 'Русский' : 'English'); };
     window.dgDrawerHelpHref = function () { return t.docs; };
+    function copyLink(title, url) { // the address in a box to copy by hand where the clipboard is missing or refused
+      if (!navigator.clipboard) { window.prompt(title, url); return; }
+      navigator.clipboard.writeText(url).then(function () { toast(t.linkCopied); }, function () { window.prompt(title, url); });
+    }
     function share() { // the native share sheet where there is one, else the link is copied
       var url = location.origin + '/uposatha-calendar' + (lang === 'ru' ? '?lang=ru' : '');
       if (navigator.share) navigator.share({ title: t.shareTitle, url: url }).catch(function () { /* cancelled */ });
-      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast(t.linkCopied); });
-      else window.prompt(t.shareTitle, url);
+      else copyLink(t.shareTitle, url);
     }
     function openCal() { var c = document.querySelector('#dg-drawer .dg-drawer-close'); if (c && !$('dg-drawer').hidden) c.click(); openPanel('cal-modal'); }
     $('b-share').onclick = $('d-share').onclick = share;
     $('b-cal').onclick = $('d-cal').onclick = openCal;
     $('p-ics').onclick = downloadIcs;
-    $('sub-copy').onclick = function () { var u = feedUrl('https'); if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { toast(t.linkCopied); }); else window.prompt(t.copyLink, u); };
+    $('sub-copy').onclick = function () { copyLink(t.copyLink, feedUrl('https')); };
     $('tz').onchange = function (e) { state.tz = e.target.value; store('dgUposathaTz', state.tz); paint(); };
     Array.prototype.forEach.call($('hemiseg').children, function (b) { b.onclick = function () { state.south = b.getAttribute('data-hemi') === 'south'; store('dgUposathaHemisphere', state.south ? 'south' : 'north'); paint(); }; });
     onSeg('weekseg', function (v) { weekPref = v; store('dgUposathaWeek', v); paint(); });

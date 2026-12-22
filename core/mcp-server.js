@@ -244,7 +244,10 @@ function availableTranslations(ids) {
              WHERE kind = 'translation' AND translator IS NOT NULL AND translator <> 'ai'
                AND sutta_id IN (${holes}) GROUP BY 1, 2 ORDER BY 1, 3 DESC`
         ).all(...chunk);
-        for (const r of rows) (out[r.lang] = out[r.lang] || {})[r.translator] = r.suttas;
+        for (const r of rows) {
+            const t = out[r.lang] = out[r.lang] || {};
+            t[r.translator] = (t[r.translator] || 0) + r.suttas;   // summed over the chunks of 800
+        }
     }
     return out;
 }
@@ -338,8 +341,10 @@ function composeCensus(all, query, limit) {
     // limit is a number, the string "all", or omitted (40).
     const cap = limit === 'all' ? Infinity : (typeof limit === 'number' ? limit : DEFAULT_LIMIT);
     const hasDefinitions = scored.some(x => x.defines);
-    const titleQuota = hasDefinitions ? QUOTA_TITLED_WITH_DEFS : QUOTA_TITLED_ALONE;
     const definitionQuota = hasDefinitions ? QUOTA_DEFINITIONS : 0;
+    // Under a small cap the named suttas leave a third of the rows to the defining ones: limit 10 for mettā or magga
+    // came back without one definition.
+    const titleQuota = hasDefinitions ? Math.min(QUOTA_TITLED_WITH_DEFS, cap - Math.min(QUOTA_DEFINITIONS, Math.ceil(cap / 3))) : QUOTA_TITLED_ALONE;
 
     let kept = scored;
     let truncated;
@@ -397,7 +402,7 @@ function getServer() {
             query: z.string().max(200).describe('Keyword, phrase, or REGEX pattern to search for (Pali or a translation word). Patterns work and are the way to find definitions: "kata.*dukkha" (Katamañca … dukkhaṁ?), "vucc.*dukkha" (idaṁ vuccati dukkhaṁ), "katha.*dukkha" (Kathañca … hoti?).'),
             scope: z.string().max(200).optional().describe('default|all|dhamma|vinaya|abhi|khudakka|or comma-separated nikaya codes (dn,mn,...). Default: default (4 nikayas + 6 KN books).'),
             exact: z.boolean().optional().describe('Whole-word match only. Default: false.'),
-            langs: zList(30).optional().describe('Translation languages to include with include_translations, e.g. ["ru","en"]. Default: none (Pali only).'),
+            langs: zList(30).optional().describe('Translation languages to include, e.g. ["ru","en"] (turns include_translations on). Default: none (Pali only).'),
             translators: zList(30).optional().describe('Explicit translator keys, e.g. ["en_sujato"] to include Sujato, or ["ru_sv"]. Needed only to override the default translator choice.'),
             include_segments: z.boolean().optional().describe('Also return the matched Pali segments (segment id, text, reader link). Default: false — the census alone.'),
             include_translations: z.boolean().optional().describe('Also return translations of the matched segments (implies include_segments). Default: false.'),
@@ -405,7 +410,9 @@ function getServer() {
         },
     }, async ({ query, scope, langs, translators, include_segments, include_translations, exact, limit }) => {
         // Naming a translator is asking for his translation: without include_translations it was silently dropped.
+        // The same for languages (the instructions say «add langs ["ru","en"]»), unless the call says false itself.
         if (translators && translators.length) include_translations = true;
+        else if (langs && langs.length && include_translations === undefined) include_translations = true;
         // The same key or prefix twice is the same query run twice (outside review 2026-11-07).
         if (translators) translators = [...new Set(translators.map(t => t.trim()))];
         const scopeArg = [...new Set(String(scope || 'default').split(',').map(x => x.trim()).filter(Boolean))].join(',') || 'default';
@@ -444,18 +451,32 @@ function getServer() {
             // a regex pattern runs phase 2 in the worker as well, under its time limit: on this thread a heavy pattern held
             // the whole server (Gemini review 2026-12-13)
             const enrichLangs = (langs && langs.length) ? langs : [];
-            let enriched;
-            if (isRegexKeyword(query)) {
-                const outcome = await regexRunner.runJob('enrich', { keyword: query, scope: scopeArg, exact: !!exact, langs: enrichLangs, lb: 0, la: 0, ids: keptIds });
-                if (!outcome.ok) return asText({ error: outcome.timedOut ? 'Regex search did not finish in time — narrow the pattern or the scope.'
+            const enrich = async (langs, ids) => {
+                if (!isRegexKeyword(query)) return { data: (await enrichResponse(query, scopeArg, !!exact, langs, 0, 0, ids) || {}).data || {} };
+                const outcome = await regexRunner.runJob('enrich', { keyword: query, scope: scopeArg, exact: !!exact, langs, lb: 0, la: 0, ids });
+                if (outcome.ok) return { data: (outcome.result && outcome.result.data) || {} };
+                return { error: outcome.timedOut ? 'Regex search did not finish in time — narrow the pattern or the scope.'
                     : outcome.busy ? 'Too many regex searches are waiting, try again in a moment.'
                     : outcome.unavailable ? 'Regex search is temporarily unavailable, try again in a moment.'
-                    : (outcome.message || 'Regex search failed.') }, true);
-                enriched = outcome.result;
-            } else {
-                enriched = await enrichResponse(query, scopeArg, !!exact, enrichLangs, 0, 0, keptIds);
+                    : (outcome.message || 'Regex search failed.') };
+            };
+            const first = await enrich(enrichLangs, keptIds);
+            if (first.error) return asText({ error: first.error }, true);
+            const data = first.data;
+            // The census searches every language, this phase only the asked ones: «черепаха» with langs ["en"] listed the
+            // suttas with no lines at all. Those are taken from all languages, and only the asked translations are kept.
+            const bare = keptIds.filter(id => !(data[id] && data[id].segments && data[id].segments.length));
+            if (bare.length) {
+                const rest = await enrich(['all'], bare);
+                if (rest.error) return asText({ error: rest.error }, true);
+                const asked = new Set(enrichLangs.map(l => l.split('_')[0]));
+                for (const id of bare) if (rest.data[id]) {
+                    for (const sg of rest.data[id].segments || []) for (const k of Object.keys(sg.translations || {})) {
+                        if (!asked.has('all') && !asked.has(k.split('_')[0])) delete sg.translations[k];
+                    }
+                    data[id] = rest.data[id];
+                }
             }
-            const data = (enriched && enriched.data) || {};
             let suppressed = 0;
             for (const x of kept) {
                 const row = censusRow(x.id, x.s, x.hits);
@@ -515,7 +536,8 @@ function getServer() {
         // A named translator implies its language: translators:["en_thanissaro"] alone used to come back with no
         // translations at all, because langs stayed [] (agents read that as "not in the corpus").
         const named = (translators || []).map(t => String(t).trim()).filter(t => t.indexOf('_') > 0);
-        const useLangs = (langs && langs.length) ? langs : [...new Set(named.map(t => t.slice(0, t.indexOf('_'))))];
+        // Beside langs as well: langs ["ru"] with en_sujato named dropped him without a word.
+        const useLangs = [...new Set([...(langs || []), ...named.map(t => t.slice(0, t.indexOf('_')))])];
         const data = await buildTextDataFromBase(base, id, useLangs, named.length ? named : null);
         let suppressed = 0;
         if (!namesSujato(translators)) {
@@ -527,7 +549,10 @@ function getServer() {
             data.total_segments = data.segments.length;
             data.segments = data.segments.slice(Math.max(0, i - window), i + window + 1);
         }
-        for (const sg of data.segments || []) if (sg.segment) sg.link = READER + sg.segment;
+        for (const sg of data.segments || []) {
+            delete sg.html;   // the page's markup ("<p>{}"), noise for an agent
+            if (sg.segment) sg.link = READER + sg.segment;
+        }
         data.link = READER + id; data.compare_link = compareLink(id); data.cite = CITE;
         if (inRange) data.note = `${inRange} is part of ${id}: the whole text is returned.`;
         // Whole other editions, cut into the same segments (owner 2026-10-30: compare complete texts, not only the
@@ -568,7 +593,7 @@ function getServer() {
         const eds = editions && editions.length ? Object.keys(EDITIONS).filter(e => editions.includes(e)) : Object.keys(EDITIONS);
         const rows = db().prepare("SELECT segment_id, txt FROM texts WHERE sutta_id = ? AND kind = 'root' ORDER BY ord").all(t.sutta);
         if (!rows.length) return asText({ error: `Unknown sutta id: ${t.sutta}` }, true);
-        const byEd = editionRows(t.sutta, eds);
+        const byEd = editionRows(t.sutta, Object.keys(EDITIONS));   // all of them, for the «no edition has it» test below
         if (!eds.some(ed => byEd[ed].size)) return asText({ error: `No other edition has ${t.sutta} (see https://dhamma.gift/docs/compare for each edition's gaps).` }, true);
         const part = sid => sid.slice(sid.indexOf(':') + 1);
         const inRange = r => !t.from || (segCmp(part(r.segment_id), t.from) >= 0 && segCmp(part(r.segment_id), t.to) <= 0);
@@ -583,7 +608,8 @@ function getServer() {
             // the title block (…:0.x: collection, chapter, sutta name) is each edition's own heading style, not text
             if (!all && /:0\./.test(r.segment_id)) continue;
             // a line no edition has at all is the Mahāsaṅgīti's own (a heading the others print differently)
-            if (eds.every(ed => !byEd[ed].get(r.segment_id))) continue;
+            // (all six are asked, not only the compared ones: PTS alone used to report no missing line at all)
+            if (Object.values(byEd).every(m => !m.get(r.segment_id))) continue;
             const line = { line: r.segment_id, editions: {}, ms: r.txt.trim() };   // the national canons first, the Mahāsaṅgīti after them
             let differs = false, reading = false;
             for (const ed of eds) {
@@ -603,7 +629,9 @@ function getServer() {
                 if (!d.length) { line.editions[ed] = 'same'; continue; }
                 const real = d.some(x => x.kind === 'reading');
                 summary[ed][real ? 'lines_differing_reading' : 'lines_differing_spelling']++;
-                line.editions[ed] = { text: txt.trim(), kind: real ? 'reading' : 'spelling', differs: d };
+                // the same pair of words several times in one line is said once
+                const seen = new Map(d.map(x => [x.ms + '\n' + x.ed, x]));
+                line.editions[ed] = { text: txt.trim(), kind: real ? 'reading' : 'spelling', differs: [...seen.values()] };
                 differs = true; reading = reading || real;
             }
             if (differs) { differing++; if (reading) differingReading++; line.kind = reading ? 'reading' : 'spelling'; }
@@ -635,10 +663,11 @@ function getServer() {
         },
     }, async ({ segmentId, langs, translators }) => {
         const seg = segmentId.trim().toLowerCase();
+        const named = new Set((translators || []).map(t => t.trim().toLowerCase()));
         const withSujato = namesSujato(translators);
         let rows = db().prepare("SELECT kind, lang, translator, txt FROM texts WHERE segment_id = ? ORDER BY CASE kind WHEN 'root' THEN 0 WHEN 'variant' THEN 1 ELSE 2 END, lang, translator").all(seg)
             .filter(r => r.translator !== 'ai') // AI translations are hidden content, as in search
-            .filter(r => r.kind !== 'translation' || !langs || !langs.length || langs.includes(r.lang));
+            .filter(r => r.kind !== 'translation' || !langs || !langs.length || langs.includes(r.lang) || named.has(`${r.lang}_${r.translator}`.toLowerCase()));
         if (!rows.length) return asText({ error: `Unknown segment id: ${seg}` }, true);
         let suppressed = 0;
         if (!withSujato) {
@@ -669,7 +698,7 @@ function getServer() {
         if (prefix) {
             const p = prefix.trim().toLowerCase().replace(/[%_]/g, '');
             const rows = db().prepare('SELECT id, title FROM suttas WHERE id LIKE ? ORDER BY rowid LIMIT 200').all(p + '%');
-            return asText(rows.length ? { prefix: p, count: rows.length, suttas: rows.map(r => ({ id: r.id, title: r.title, link: READER + r.id })) } : { error: `No suttas under: ${p}` }, !rows.length);
+            return asText(rows.length ? { prefix: p, count: rows.length, suttas: rows.map(r => ({ id: r.id, title: (r.title || '').trim(), link: READER + r.id })) } : { error: `No suttas under: ${p}` }, !rows.length);
         }
         const collections = db().prepare('SELECT category, COUNT(*) n FROM suttas GROUP BY 1 ORDER BY n DESC').all();
         const bookCount = {};
@@ -696,14 +725,17 @@ function getServer() {
             lat: z.number().min(-90).max(90).optional().describe('Latitude of the place.'),
             lon: z.number().min(-180).max(180).optional().describe('Longitude of the place.'),
             tz: z.string().max(64).optional().describe('IANA time zone of the place, e.g. "Asia/Bangkok". Needed with lat/lon.'),
-            place: z.string().max(100).optional().describe('Name of the place, echoed back.'),
+            place: z.string().max(100).optional().describe('Name of the place, echoed back. A label only: it needs lat, lon and tz with it.'),
             lang: z.enum(['en', 'ru']).optional().describe('Language of the day names. Default: en.'),
         },
     }, async ({ days = 30, lat, lon, tz, place, lang = 'en' }) => {
         const C = require('../public/overrides/js/uposatha-core.js');
         const A = require('../public/overrides/js/vendor/astronomy.browser.min.js');
         const hasLoc = lat != null && lon != null;
-        if (hasLoc && !tz) return asText({ error: 'tz (IANA time zone) is required with lat/lon' }, true);
+        // a city by name alone got the times of Bodh Gaya
+        if ((hasLoc && !tz) || (!hasLoc && (lat != null || lon != null || tz || place))) {
+            return asText({ error: 'A place needs all three: lat, lon and tz (IANA time zone). Without any of them: Bodh Gaya.' }, true);
+        }
         const at = hasLoc ? { name: place || tz, lat, lon, tz } : { name: 'Bodh Gaya', lat: 24.6961, lon: 84.9866, tz: 'Asia/Kolkata' };
         try { new Intl.DateTimeFormat('en', { timeZone: at.tz }); } catch { return asText({ error: `Unknown time zone: ${at.tz}` }, true); }
         const obs = new A.Observer(at.lat, at.lon, 0), t = C.NAMES[lang];
@@ -737,8 +769,8 @@ function getServer() {
             lang: z.enum(['en', 'ru']).optional().describe('Language of the glossary renderings and DPD meanings. Default: en.'),
         },
     }, async ({ word, sanskrit_word, sources = ['dg', 'dpd', 'sanskrit'], lang = 'en' }) => {
-        const w = word.trim().toLowerCase().normalize('NFC');
-        const t = glossary().get(w), head = t ? t.pali.split(/,\s*/)[0] : w;
+        const w = norm(word).trim();   // ṃ = ṁ: the glossary and the texts write ṁ
+        const g = glossary(), t = g.get(w), head = t ? t.pali.split(/,\s*/)[0] : w;
         const out = { word: w, page: `https://dict.dhamma.gift/${lang === 'ru' ? 'ru/' : ''}${encodeURIComponent(head)}` };
         // the glossary closes a long list with a "(+118)" marker: kept as a count, not as an id
         const seg = (id) => /^\(\+\d+\)$/.test(id) ? { more: +id.replace(/\D/g, '') } : { id, link: READER + id };
@@ -750,7 +782,7 @@ function getServer() {
                 broader: t.canon && t.canon.broader ? t.canon.broader.map(seg) : undefined,
                 vinaya: t.canon && t.canon.vinaya ? t.canon.vinaya.map(seg) : undefined,
                 metaphors: t.metaphors ? t.metaphors.map(m => ({ kind: m.kind, text: m.text, at: (m.refs || []).map(seg) })) : undefined,
-            } : null;
+            } : g.size ? null : { error: 'The glossary is unavailable, try again later.' };
             // the word as the image of a simile: "vammika" stands for kāya (MN 23)
             const img = imageIndex().get(w);
             if (img) out.dg_image_of = img.map(({ t: x, m }) => ({ term: x.pali, rendering: x[lang] || x.en, kind: m.kind, at: (m.refs || []).map(seg) }));
@@ -785,6 +817,7 @@ function getServer() {
                     entries: es.slice(0, 2).map(e => ((e.csl && e.csl.text) || '').slice(0, 500)),
                     more: es.length > 2 ? es.length - 2 : undefined,
                 })).sort((a, b) => /Edgerton|Monier/.test(b.dict) - /Edgerton|Monier/.test(a.dict)) };
+                if (!out.sanskrit.dictionaries.length && !sanskrit_word) out.sanskrit.note = 'Looked up in its Pali spelling and not found: pass sanskrit_word, the Sanskrit form in IAST (dukkha → duḥkha).';
             } catch (e) {
                 out.sanskrit = { key, error: 'The Cologne Sanskrit Lexicon did not answer from this server: ' + (e.name === 'TimeoutError' ? 'timeout' : e.message), url: `https://www.sanskrit-lexicon.uni-koeln.de/scans/awork/apidev/api1/salt_multidict.php?key=${encodeURIComponent(key)}&input=roman&output=roman` };
             }
@@ -805,11 +838,14 @@ function getServer() {
     }, async ({ lang = 'en', section }) => {
         const p = await principlesPage(lang);
         if (p.error) return asText({ error: p.error, tool_rules: TOOL_RULES() }, true);
-        const link = (id) => p.url + '#' + id;
         if (section) {
-            const s = p.sections.find(x => x.id === section.replace(/^#/, ''));
-            return s ? asText({ title: s.title, link: link(s.id), text: s.text, cite: CITE })
-                : asText({ error: 'No such section.', principles_sections: p.sections.map(x => x.id) }, true);
+            const id = section.replace(/^#/, '');
+            // the rules point to sections of the English page, whatever the language asked for
+            for (const page of [p, await principlesPage('en')]) {
+                const s = !page.error && page.sections.find(x => x.id === id);
+                if (s) return asText({ title: s.title, link: page.url + '#' + s.id, text: s.text, cite: CITE });
+            }
+            return asText({ error: 'No such section.', principles_sections: p.sections.map(x => x.id) }, true);
         }
         // rules name a heading of the English page (the Russian one has other sections)
         const en = lang === 'en' ? p : await principlesPage('en');
@@ -845,6 +881,7 @@ function getServer() {
                 sutta_answer: r.sutta_answer,
                 segments: (r.segments || '').split(/[;,\s]+/).filter(Boolean).map(id => ({ id, link: READER + id })),
                 secular_answer: r.secular_answer ? { not_from_the_suttas: true, text: r.secular_answer } : undefined })),
+            available_topics: hits.length ? undefined : [...new Set(ckmRows('objections').map(r => r.topic).filter(Boolean))],
             cite: CITE,
         });
     });
@@ -906,29 +943,33 @@ const loadVar = (f) => JSON.parse(fsSync.readFileSync(path.join(DPD_DIR, f), 'ut
 function dpd(lang) {
     dpdCache.i2h = dpdCache.i2h || loadVar('dpd_i2h.js');
     dpdCache[lang] = dpdCache[lang] || loadVar(lang === 'ru' ? 'ru/dpd_ebts.js' : 'dpd_ebts.js');
-    if (!dpdCache.byLemma) { // a bare stem (vammika) is not among the inflected forms: found by its headwords "vammika 1.1"
-        dpdCache.byLemma = new Map();
-        for (const h of Object.keys(dpdCache[lang])) { const l = h.replace(/ ([\d.]+|\(DG\))$/, ''); dpdCache.byLemma.set(l, [...(dpdCache.byLemma.get(l) || []), h]); }
+    const lemmas = 'byLemma_' + lang;   // the headwords of the two languages are not the same list
+    if (!dpdCache[lemmas]) { // a bare stem (vammika) is not among the inflected forms: found by its headwords "vammika 1.1"
+        const m = dpdCache[lemmas] = new Map();
+        for (const h of Object.keys(dpdCache[lang])) { const l = h.replace(/ ([\d.]+|\(DG\))$/, ''); m.set(l, [...(m.get(l) || []), h]); }
     }
-    return { i2h: dpdCache.i2h, ebts: dpdCache[lang], byLemma: dpdCache.byLemma };
+    return { i2h: dpdCache.i2h, ebts: dpdCache[lang], byLemma: dpdCache[lemmas] };
 }
-const dpdText = (html) => html.replace(/<a class="dg-seg" href="\/([^"]+)"[^>]*>[^<]*<\/a>/g, '$1').replace(/<div[^>]*>/g, ' | ').replace(/<[^>]+>/g, '')
+const dpdText = (html) => html.replace(/<a class="dg-seg" href="\/([^"]+)"[^>]*>[^<]*<\/a>/g, '$1').replace(/<(div|details)[^>]*>/g, ' | ').replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
 let glossaryCache = null;
 function glossary() {
     if (glossaryCache) return glossaryCache;
-    glossaryCache = new Map();
-    for (const t of JSON.parse(fsSync.readFileSync(path.join(DPD_DIR, 'dg-glossary.json'), 'utf8')).terms)
-        for (const f of [...(t.pali || '').split(/,\s*/), ...(t.forms || [])]) if (f && !glossaryCache.has(f.toLowerCase())) glossaryCache.set(f.toLowerCase(), t);
-    return glossaryCache;
+    const m = new Map();
+    let terms;
+    // unreadable (half-written by an update): the dictionary answers from its other sources and reads the file again next time
+    try { terms = JSON.parse(fsSync.readFileSync(path.join(DPD_DIR, 'dg-glossary.json'), 'utf8')).terms; }
+    catch (e) { console.warn('[mcp] glossary is unreadable:', e.message); return m; }
+    for (const t of terms) for (const f of [...(t.pali || '').split(/,\s*/), ...(t.forms || [])]) if (f && !m.has(norm(f))) m.set(norm(f), t);
+    return (glossaryCache = m);
 }
 let imageCache = null;
 function imageIndex() {
     if (imageCache) return imageCache;
-    imageCache = new Map();
+    const out = new Map();
     for (const t of new Set(glossary().values())) for (const m of t.metaphors || [])
-        if (m.text && !m.text.includes(' ')) imageCache.set(m.text.toLowerCase(), [...(imageCache.get(m.text.toLowerCase()) || []), { t, m }]);
-    return imageCache;
+        if (m.text && !m.text.includes(' ')) out.set(norm(m.text), [...(out.get(norm(m.text)) || []), { t, m }]);
+    return glossaryCache ? (imageCache = out) : out;
 }
 
 // What an agent should know before the first call: how to search, how to phrase answers, where
