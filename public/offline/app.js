@@ -267,7 +267,7 @@
                     // Fresh worker per attempt: a failed pool install leaves that worker's SQLite VFS
                     // half-registered ("removeVfs() failed with no recovery strategy"), so retrying
                     // inside it can never succeed — the retry has to start from a clean wasm state.
-                    if (worker) { try { worker.terminate(); } catch (e) { /* gone */ } worker = null; pending.clear(); }
+                    dropWorker();
                     probe().then(function () {
                         if (!local && tries < 4) setTimeout(take, 1200);
                         else if (local) log('took the offline library over');
@@ -454,10 +454,10 @@
             try { Promise.resolve(platform.cancelArchive()).catch(function () { /* the worker's abort below still runs */ }); } catch (e) { /* same */ }
         }
         return call('abort', {}).then(function () {
-            local = false;
             // A cancelled download must not start again by itself on the next visit.
             try { localStorage.removeItem(STARTED_KEY); } catch (e) { /* private mode */ }
-            rememberState({ present: false, build_id: null, update: null });
+            // An update cancelled: the installed library stays open and in use (it was switched off until a reload)
+            if (!local) rememberState({ present: false, build_id: null, update: null });
             var ru = (localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage') || 'en') === 'ru';
             notify(ru ? 'Загрузка отменена' : 'Download cancelled');
             return true;
@@ -478,8 +478,7 @@
         }
         log('yielding the offline library to another tab');
         local = false;
-        if (worker) { try { worker.terminate(); } catch (e) { /* already gone */ } worker = null; }
-        pending.clear();
+        dropWorker();
         if (releaseOwnership) { try { releaseOwnership(); } catch (e) { /* already released */ } releaseOwnership = null; }
         return true;
     }
@@ -540,6 +539,7 @@
             // scheduleFullCheck). Better to read from the server than from a broken database.
             if (msg.type === 'library-invalid') {
                 local = false;
+                try { localStorage.removeItem(LIBRARY_KEY); } catch (e) { /* private mode */ }   // the worker has dropped the file
                 rememberState({ present: false, build_id: null, update: null });
                 // A native shell can be showing this transfer in the status bar (the app's
                 // DgProgress notification) — tell it the download is over, unsuccessfully.
@@ -802,7 +802,13 @@
         }).catch(function () { return false; });
     }
 
+    // One transfer at a time: a second request (Settings' button, another tab's, an update) joins the running one. Two
+    // side by side shared one downloadInFlight, and the first to end let the page stop the worker under the second.
+    var running = null;
     function download(kind) {
+        return running || (running = startDownload(kind).finally(function () { running = null; }));
+    }
+    function startDownload(kind) {
         var info = {};
         downloadInFlight = true;
         // The reader already agreed to a transfer that has not finished (STARTED_KEY: set after consent, cleared on
@@ -840,8 +846,7 @@
             // 'createSyncAccessHandle'" on a real device). One retry from a clean worker: the
             // scratch file is still in OPFS, so this resumes instead of restarting the transfer.
             if (refuseOfStorage(e) && retryWithFreshWorker('the download')) {
-                downloadInFlight = false;
-                return download(kind);
+                return startDownload(kind);
             }
             // "Not now" or ×: the reader's own choice — no automatic restart on the next visit.
             //
@@ -862,6 +867,7 @@
             throw e;
         }).finally(function () {
             downloadInFlight = false;
+            PACKS_FILE_BASE = null;   // the transferred files are in: later checks ask the server, not that directory
         });
     }
 
@@ -874,8 +880,7 @@
     window.addEventListener('pagehide', function () {
         if (downloadInFlight) return; // never cut a transfer short
         local = false;
-        if (worker) { try { worker.terminate(); } catch (e) { /* already gone */ } worker = null; }
-        pending.clear();
+        dropWorker();
     });
 
     // Reopening after the page was hidden, backgrounded, frozen or restored. pagehide releases the
@@ -933,9 +938,14 @@
         return /Access Handle|createSyncAccessHandle|NoModificationAllowed|SAH|VFS|OPFS|storage/i.test(msg);
     }
 
+    // Every stop of the worker comes through here: the calls it still owed are rejected. Only forgotten, they left
+    // their fetch() unanswered for good and the loading state on the screen.
     function dropWorker() {
         if (worker) { try { worker.terminate(); } catch (e) { /* already gone */ } worker = null; }
+        var owed = Array.from(pending.values());
         pending.clear();
+        var err = Object.assign(new Error('offline data worker stopped'), { workerStopped: true });
+        owed.forEach(function (entry) { entry.reject(err); });
     }
 
     function retryWithFreshWorker(what) {
@@ -978,6 +988,8 @@
             if (!owns) log('the pool lock is held elsewhere — trying the library anyway');
 
             // A request that arrived from another tab before this one knew it owned the pool.
+            // Without the pool it is not this tab's to run: the owner got the same broadcast.
+            if (deferredRequest && !owns) deferredRequest = null;
             if (deferredRequest) {
                 var kind = deferredRequest;
                 deferredRequest = null;
@@ -1065,6 +1077,8 @@
                 log('download refused by the reader');
                 return null;
             }
+            // this page let the library go itself while opening it (hidden, or handed to another tab): not a fault
+            if (e && e.workerStopped) return null;
             // A failed open of a copy that IS there is a real fault the reader should hear about
             // (offline-status.js turns it into a toast); an absent database never reaches here.
             // One exception: the storage layer refusing its own handles (see refuseOfStorage) —
@@ -1135,6 +1149,7 @@
             var split = function (v) { return String(v || '').split(',').map(function (s) { return s.trim().split('_')[0]; }).filter(Boolean); };
             var langs = split([qs.get('langs'), qs.get('lang')].join(','));
             if (!langs.length) langs = split(qs.get('translators'));
+            if (!langs.length && search) langs = ['ru', 'en'];   // what the server and the worker search then
             var held = offlineLangs();
             if (!langs.some(function (l) { return held.indexOf(l) === -1; })) return false;
             // Offline the server cannot answer: the device does with what it holds (ultra's review 2026-11-01: the search
@@ -1184,13 +1199,6 @@
             return (script && script.toLowerCase() !== 'isopali') ? script : null;
         }
 
-        // Point 5 of the header: no local engine yet, so anything that needs script conversion
-        // needs the server. Same path a reader without the offline library takes.
-        function ensureScriptMode() {
-            if (!window.dgScriptEngine) return Promise.resolve('online');
-            return Promise.resolve(window.dgScriptEngine.getMode() || 'online');
-        }
-
         // The server still answers this — when the reader is online it behaves exactly as before;
         // when they are offline the site's own error state is what they see, plus a toast that
         // says the real reason instead of "check your query".
@@ -1224,7 +1232,8 @@
             // over to a browser that is online (the app's own origin has no server). withOnlineBase
             // does exactly that rewrite, so the same call serves both purposes here.
             var target = withOnlineBase(input, init);
-            return realFetch(target).catch(function (e) {
+            return realFetch(target, init).catch(function (e) {
+                if (e && e.name === 'AbortError') throw e;   // cancelled by the caller, not a lost connection
                 if (typeof window.showBubbleNotification === 'function') {
                     var ru = (localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage') || 'en') === 'ru';
                     window.showBubbleNotification(why === 'edition'
@@ -1433,10 +1442,6 @@
             var p = parsed.pathname;
             var qs = parsed.searchParams;
 
-            if (p === '/api/transliterate') {
-                if (ensureScriptMode() === 'online') return toServer(input, init, 'script');
-            }
-
             if (p.indexOf('/api/text/') === 0) {
                 if (langNeedsOnline(qs)) return toServer(input, init, 'lang');
                 if (editionNeedsOnline(qs)) return toServer(input, init, 'edition');
@@ -1451,10 +1456,19 @@
                 if (!IN_APP && typeof window.dgOfflineReady === "undefined" && navigator.onLine !== false) {
                     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
                     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-                    return realFetch(withOnlineBase(input, init), ctl ? { signal: ctl.signal } : undefined).then(function (res) {
+                    // the caller's own signal is kept beside the timeout's: it was dropped, and a text left behind went on loading
+                    var asked = init && init.signal;
+                    if (ctl && asked) {
+                        if (asked.aborted) ctl.abort(); else asked.addEventListener('abort', function () { ctl.abort(); }, { once: true });
+                    }
+                    return realFetch(withOnlineBase(input, init), ctl ? Object.assign({}, init, { signal: ctl.signal }) : init).then(function (res) {
                         clearTimeout(timer);
                         return res.ok ? res : localText();
-                    }, function () { clearTimeout(timer); return localText(); });
+                    }, function (e) {
+                        clearTimeout(timer);
+                        if (asked && asked.aborted) throw e;
+                        return localText();
+                    });
                 }
                 return localText();
             }
@@ -1527,7 +1541,8 @@
             return realFetch(input, init);
         }
 
-        window.fetch = function (input, init) { return gate(input, init, false); };
+        // a throw on the way (a malformed %-escape in the address) is a rejected promise, as fetch's own errors are
+        window.fetch = function (input, init) { try { return gate(input, init, false); } catch (e) { return Promise.reject(e); } };
 
         // `waited` matters: the probe can hang for good when the pool install is blocked by another
         // document, and re-entering this gate would then wait 2.5s, again and again — the request never
@@ -1597,8 +1612,8 @@
     window.dgDeleteOfflineData = function () {
         return call('delete', workerOpts()).then(function (result) {
             local = false;
-            try { localStorage.removeItem(STARTED_KEY); } catch (e) { /* private mode */ }
-            rememberState({ present: false, build_id: null, update: null });
+            try { localStorage.removeItem(STARTED_KEY); localStorage.removeItem(LIBRARY_KEY); } catch (e) { /* private mode */ }
+            rememberState({ present: false, build_id: null, update: null, local: false, reason: 'none' });
             return result;
         });
     };

@@ -1818,7 +1818,11 @@ if (resetButton) {
         'dg_cloud_session', 
         'lastSyncTime', 
         'dg_suttaProgress', 
-        'dg_cloudProgress'
+        'dg_cloudProgress',
+        // the reader's data, not settings: Daily-reading subscriptions with their marks, and this device's cloud
+        // session id (without it a dangling session stayed in the cloud and a new one was registered)
+        'dg_subscriptions',
+        'dg_session_id'
     ];
 
     try {
@@ -1914,7 +1918,7 @@ var savedReader = localStorage.getItem("defaultReader");
 // Reverse / Full Reverse were the PHP site's readers, not DG's (owner 2026-10-19): a choice saved back then reads as Standard
 if (savedReader === 'rv' || savedReader === 'fr') localStorage.setItem("defaultReader", savedReader = 'st');
 if (savedReader) {
-    var savedReaderRadio = document.querySelector('input[name="reader"][value="' + savedReader + '"]');
+    var savedReaderRadio = document.querySelector('input[name="reader"][value="' + CSS.escape(savedReader) + '"]'); // the value may come from the cloud
     if (savedReaderRadio) savedReaderRadio.checked = true;
 }
 
@@ -2607,6 +2611,20 @@ let unsubProgress = null;
 let unsubSessionList = null;
 let unsubSubs = null; // "Ежедневное чтение" — подписки на поиск/место/случайную сутту, owner 2026-09-28: "это все должно ходить в облако" 
 let unsubMySession = null;   
+// The server has taken this device's session document. Until then its absence means "not registered" (a refused
+// write), not "terminated from another device", and must not wipe the device.
+let mySessionConfirmed = false;
+
+function detachCloudListeners() {
+    [unsubSettings, unsubFavs, unsubHist, unsubProgress, unsubSubs, window.unsubSessionList, unsubMySession]
+        .forEach(unsub => { if (unsub) unsub(); });
+}
+// Signed out, or the account deleted, in another tab of this browser: this tab lets go of the cloud. It shares the
+// localStorage and used to take the vanished session or the emptied collections for its own termination: everything
+// local was wiped (sign-out) or the history and favorites were (account deletion).
+window.addEventListener('storage', e => {
+    if (e.key === 'dg_cloud_session' && e.newValue === null) detachCloudListeners();
+});
 
 // АНОНИМНЫЙ ПАРСЕР УСТРОЙСТВА (С ПОЛНЫМ «ПАСПОРТОМ»)
 window.getAnonymousDeviceName = function() {
@@ -2777,7 +2795,9 @@ async function initFirebaseOnce() {
         googleProvider = new firebase.auth.GoogleAuthProvider();
         appleProvider = new firebase.auth.OAuthProvider('apple.com');
 
-        auth.onAuthStateChanged((user) => {
+        // resolved with the first auth state: from here getUid() is right and the listeners are on
+        await new Promise(ready => auth.onAuthStateChanged((user) => {
+            ready();
             const phraseId = localStorage.getItem('syncPhraseId'); 
             const phraseRaw = localStorage.getItem('syncPhraseRaw'); 
             const uid = user ? user.uid : phraseId;
@@ -2796,7 +2816,7 @@ async function initFirebaseOnce() {
 
             if (typeof updateGlobalSyncButtons === 'function') updateGlobalSyncButtons(user, phraseId);
             if (typeof renderLoginPageUI === 'function') renderLoginPageUI(user, phraseRaw);
-        });
+        }, ready));
         
     } catch (error) { firebaseInitPromise = null; console.error("Firebase Init Error:", error); }
 }
@@ -2805,7 +2825,10 @@ async function initFirebaseOnce() {
 // Инициализируем только если есть активная сессия (Google) или фраза
 const hasPhrase = localStorage.getItem('syncPhraseId');
 const hasCloudSession = localStorage.getItem('dg_cloud_session') === 'true';
-if (hasPhrase || hasCloudSession) {
+// ...or the page has just come back from a sign-in redirect (signInWithPopupOrRedirect)
+const backFromRedirect = sessionStorage.getItem('dg_auth_redirect');
+sessionStorage.removeItem('dg_auth_redirect');
+if (hasPhrase || hasCloudSession || backFromRedirect) {
     window.initFirebase();
 }
 // ----------------------------------
@@ -2880,6 +2903,7 @@ window.setupCloudListeners = function(uid) {
         snapshot.docChanges().forEach((change) => {
             let cloudFav = change.doc.data();
             if (change.type === "added" || change.type === "modified") {
+                if ((favMap.get(cloudFav.slug) || {}).timestamp > cloudFav.timestamp) return; // added again here since
                 if (cloudFav.fullText && cloudFav.search) {
                     const params = new URLSearchParams(cloudFav.search);
                     const savedId = params.get('saved_id');
@@ -2909,16 +2933,18 @@ window.setupCloudListeners = function(uid) {
         let histMap = new Map();
         localHist.forEach(h => {
             const baseKey = /\d/.test(h[0]) ? h[0].split(/\s+/)[0].split(':')[0] : h[0]; // same root as saveToHistory (issue #5)
-            histMap.set(baseKey, { key: h[0], url: h[1], timestamp: new Date(h[2]).getTime() });
+            histMap.set(baseKey, { key: h[0], url: h[1], timestamp: new Date(h[2]).getTime() || 0 }); // a bad date is 0: NaN threw in toISOString below and stopped the history sync
         });
 
         snapshot.docChanges().forEach((change) => {
             const cloudHist = change.doc.data();
+            if (typeof cloudHist.key !== 'string') return;
             const baseKey = /\d/.test(cloudHist.key) ? cloudHist.key.split(/\s+/)[0].split(':')[0] : cloudHist.key;
             if (change.type === "added" || change.type === "modified") {
                 const cloudTime = cloudHist.updatedAt && cloudHist.updatedAt.toDate 
                     ? cloudHist.updatedAt.toDate().getTime() 
                     : (new Date(cloudHist.timestamp).getTime() || Date.now());
+                if ((histMap.get(baseKey) || {}).timestamp > cloudTime) return; // read here later than the cloud knows: keep that place
                 histMap.set(baseKey, { ...cloudHist, timestamp: cloudTime });
             }
             if (change.type === "removed") histMap.delete(baseKey);
@@ -2966,6 +2992,7 @@ window.setupCloudListeners = function(uid) {
         snapshot.docChanges().forEach((change) => {
             const cloudSub = change.doc.data();
             if (change.type === "added" || change.type === "modified") {
+                if (!cloudSub.type) return; // a leftover with read marks only (see subMarkRead), not a subscription
                 subsMap.set(change.doc.id, { ...cloudSub, id: change.doc.id });
             }
             if (change.type === "removed") {
@@ -2985,16 +3012,17 @@ window.setupCloudListeners = function(uid) {
     }
     const mySessionRef = userRef.collection("sessions").doc(localSessionId);
     const deviceData = window.getAnonymousDeviceName();
+    mySessionConfirmed = false;
     mySessionRef.set({
         deviceName: deviceData.displayName,
         deviceMeta: deviceData,
         lastActive: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
+    }, { merge: true }).then(() => { mySessionConfirmed = true; }, e => console.error("Session registration error:", e));
 
     if (typeof unsubMySession !== 'undefined' && unsubMySession) unsubMySession();
     unsubMySession = mySessionRef.onSnapshot((doc) => {
         if (doc.metadata.hasPendingWrites) return;
-        if (!doc.exists && localStorage.getItem('dg_cloud_session') === 'true') {
+        if (!doc.exists && mySessionConfirmed && localStorage.getItem('dg_cloud_session') === 'true') {
             triggerSelfDestruct(); 
         }
     });
@@ -3002,6 +3030,9 @@ window.setupCloudListeners = function(uid) {
 
 // === БЛОКПОСТ: ПРОВЕРКА СЕССИИ ===
 window.verifySessionActive = async function() {
+    // A change made while Firebase is still loading (a page's first seconds) waits for it: it used to be dropped,
+    // and the cloud's older copy then replaced it here.
+    if (firebaseInitPromise) await firebaseInitPromise;
     const uid = getUid();
     const localSessionId = localStorage.getItem('dg_session_id');
     
@@ -3011,7 +3042,7 @@ window.verifySessionActive = async function() {
         const sessionRef = db.collection("users").doc(uid).collection("sessions").doc(localSessionId);
         const doc = await sessionRef.get();
         
-        if (doc.exists) {
+        if (doc.exists || !mySessionConfirmed) {
             return true; 
         } else {
             if (typeof triggerSelfDestruct === 'function') triggerSelfDestruct();
@@ -3026,13 +3057,7 @@ window.verifySessionActive = async function() {
 window.triggerSelfDestruct = async function(reason = "terminated") {
     console.warn("Протокол самоуничтожения активирован.");
     
-    if (typeof unsubSettings !== 'undefined' && unsubSettings) unsubSettings();
-    if (typeof unsubFavs !== 'undefined' && unsubFavs) unsubFavs();
-    if (typeof unsubHist !== 'undefined' && unsubHist) unsubHist();
-    if (typeof unsubProgress !== 'undefined' && unsubProgress) unsubProgress(); 
-    if (typeof unsubSubs !== 'undefined' && unsubSubs) unsubSubs();
-    if (window.unsubSessionList) window.unsubSessionList();
-    if (typeof unsubMySession !== 'undefined' && unsubMySession) unsubMySession();
+    detachCloudListeners();
 
     if (typeof auth !== 'undefined' && auth && auth.currentUser) await auth.signOut();
 
@@ -3063,6 +3088,7 @@ window.triggerSelfDestruct = async function(reason = "terminated") {
 
 // === АТОМАРНЫЕ ЗАПИСИ В ОБЛАКО ===
 window.syncSettingsToCloud = async function() {
+    if (!db || !getUid()) return;   // before the wait in verifySessionActive: the Apply button awaits this function
     if (!(await verifySessionActive())) return;
     if (!db || !getUid()) return;
     const uid = getUid();
@@ -3083,18 +3109,25 @@ window.syncSettingsToCloud = async function() {
         return;
     }
 
+    // The queue is taken before the write, not emptied after it: a change made meanwhile stays queued
+    const sentUpdates = window.dg_pendingSettingsUpdates, sentDeleted = window.dg_deletedKeys;
+    window.dg_pendingSettingsUpdates = {};
+    window.dg_deletedKeys = new Set();
+    window.dg_settingsChanged = false;
+
     try {
         await db.collection("users").doc(uid).set({
             settings: settingsToSave,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
         
-        window.dg_pendingSettingsUpdates = {};
-        if (window.dg_deletedKeys) window.dg_deletedKeys.clear();
-        window.dg_settingsChanged = false;
-        
         if (typeof refreshSyncTimeUI === 'function') refreshSyncTimeUI();
     } catch (e) { 
+        // back into the queue, except keys changed again meanwhile
+        const newer = k => k in window.dg_pendingSettingsUpdates || window.dg_deletedKeys.has(k);
+        Object.keys(sentUpdates).forEach(k => { if (!newer(k)) window.dg_pendingSettingsUpdates[k] = sentUpdates[k]; });
+        sentDeleted.forEach(k => { if (!newer(k)) window.dg_deletedKeys.add(k); });
+        window.dg_settingsChanged = true;
         console.error("Settings Sync Error:", e); 
     }
 };
@@ -3237,12 +3270,15 @@ window.subMarkRead = function (id, textId, on) {
     var subs = subGetAll();
     var i = subs.findIndex(s => s.id === id);
     if (i !== -1) { subs[i] = sub; subSaveAll(subs); }
-    if (!db || !getUid()) return;
-    var docRef = db.collection("users").doc(getUid()).collection("subscriptions").doc(id);
-    docRef.set({
-        readIds: firebase.firestore.FieldValue[on ? 'arrayUnion' : 'arrayRemove'](textId),
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true }).catch(e => console.error("Subscription read-mark sync error:", e));
+    verifySessionActive().then(function (active) {
+        if (!active || !db || !getUid()) return;
+        // update(), not set(merge): a subscription removed on another device must not come back as a document with
+        // marks only, without its type and texts. "not-found" then is the expected answer.
+        return db.collection("users").doc(getUid()).collection("subscriptions").doc(id).update({
+            readIds: firebase.firestore.FieldValue[on ? 'arrayUnion' : 'arrayRemove'](textId),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    }).catch(e => { if (!e || e.code !== 'not-found') console.error("Subscription read-mark sync error:", e); });
 };
 
 // "Отметить во всех" (ТЗ §6) — textId отмечается в КАЖДОЙ активной подписке, чьи suttaIds его
@@ -3378,7 +3414,11 @@ async function signInWithPopupOrRedirect(provider, label) {
     } catch (error) {
         if (!error || error.code !== 'auth/popup-blocked') throw error;
         if (window.dgReport) window.dgReport('[dg-login] ' + label + ': popup blocked, redirecting instead');
-        return auth.signInWithRedirect(provider);
+        // The page unloads here, so the caller never gets to set dg_cloud_session: without a mark of its own the page
+        // that comes back would not start Firebase (deferred init) and the sign-in would be lost.
+        sessionStorage.setItem('dg_auth_redirect', '1');
+        try { return await auth.signInWithRedirect(provider); }
+        catch (e) { sessionStorage.removeItem('dg_auth_redirect'); throw e; }
     }
 }
 
@@ -3429,16 +3469,13 @@ window.syncEnablePhrase = async function(rawPhrase, hashedId) {
 
 window.syncLogout = async function() {
     // 1. Отключаем все слушатели
-    if (typeof unsubSettings !== 'undefined' && unsubSettings) unsubSettings();
-    if (typeof unsubFavs !== 'undefined' && unsubFavs) unsubFavs();
-    if (typeof unsubHist !== 'undefined' && unsubHist) unsubHist();
-    if (typeof unsubProgress !== 'undefined' && unsubProgress) unsubProgress(); 
-    if (typeof unsubSubs !== 'undefined' && unsubSubs) unsubSubs();
-    if (window.unsubSessionList) window.unsubSessionList();
-    if (typeof unsubMySession !== 'undefined' && unsubMySession) unsubMySession();
+    detachCloudListeners();
 
     const uid = getUid();
     const localSessionId = localStorage.getItem('dg_session_id');
+    // before the session document goes: other tabs read its absence as a termination (see the storage listener)
+    localStorage.removeItem('dg_cloud_session');
+    localStorage.removeItem('dg_session_id');
 
     // 2. УДАЛЯЕМ СЕССИЮ ИЗ БАЗЫ при штатном выходе (чтобы не оставлять мусор)
     if (uid && db && localSessionId) {
@@ -3452,9 +3489,8 @@ window.syncLogout = async function() {
     localStorage.removeItem('syncPhraseId');
     localStorage.removeItem('syncPhraseRaw');
     localStorage.removeItem('lastSyncTime');
-    localStorage.removeItem('dg_cloud_session'); 
+    localStorage.removeItem('dg_cloud_session'); // the auth listener above may have set it again meanwhile
     localStorage.removeItem('dg_cloudProgress');
-    localStorage.removeItem('dg_session_id'); // <-- Удаляем локальный ID сессии
     
     // 4. Обновляем интерфейс
     if (typeof renderLoginPageUI === 'function') renderLoginPageUI(null, null);
@@ -3503,31 +3539,32 @@ window.syncDeleteData = async function() {
     const uid = typeof getUid === 'function' ? getUid() : null;
     const currentDb = typeof db !== 'undefined' ? db : window.db;
 
+    // Shown after the caller's own bubble (login.js), which covered it. A failure is also thrown: login.js says
+    // "Cloud data deleted" for everything that returns.
+    const say = (ru, en) => setTimeout(() => {
+        if (typeof showBubbleNotification === 'function') showBubbleNotification(window.notEn ? ru : en, 12000, 'error');
+    }, 0);
+    let accountLeft = false;
+
     const signedInUser = typeof auth !== 'undefined' && auth ? auth.currentUser : null;
     if (signedInUser) {
         try {
             await reauthForDeletion(signedInUser);
         } catch (e) {
             console.error('Delete: re-authentication failed or cancelled:', e);
-            if (typeof showBubbleNotification === 'function') {
-                showBubbleNotification(window.notEn
-                    ? 'Удаление отменено: нужно подтвердить вход тем же аккаунтом.'
-                    : 'Deletion cancelled: please confirm sign-in with the same account.', 6000, 'error');
-            }
-            return;
+            if (e && e.code === 'auth/popup-blocked') say('Удаление отменено: браузер заблокировал окно входа. Разрешите всплывающие окна для сайта и повторите.',
+                'Deletion cancelled: the browser blocked the sign-in window. Allow pop-ups for this site and try again.');
+            else say('Удаление отменено: нужно подтвердить вход тем же аккаунтом.', 'Deletion cancelled: please confirm sign-in with the same account.');
+            throw e;
         }
     }
 
     // Detach listeners first, as syncLogout does: deleting our own session doc fires unsubMySession
     // -> triggerSelfDestruct (signOut + localStorage.clear), and the history/favorites listeners
     // would drop every local entry the cloud deletion removes. Local data must stay.
-    if (unsubSettings) unsubSettings();
-    if (unsubFavs) unsubFavs();
-    if (unsubHist) unsubHist();
-    if (unsubProgress) unsubProgress();
-    if (unsubSubs) unsubSubs();
-    if (window.unsubSessionList) window.unsubSessionList();
-    if (unsubMySession) unsubMySession();
+    detachCloudListeners();
+    const sessionKeys = {};
+    ['dg_cloud_session', 'dg_session_id'].forEach(k => { sessionKeys[k] = localStorage.getItem(k); localStorage.removeItem(k); });
 
     if (uid && currentDb) {
         try {
@@ -3578,17 +3615,19 @@ window.syncDeleteData = async function() {
                     // Firebase deletes an account only after a recent sign-in. The Android app has no way to confirm an
                     // Apple sign-in again before deleting, so an old sign-in left the account (and its e-mail) in place
                     // while the data went - silently. Say so: a fresh sign-in and Delete again remove it.
-                    if (e && e.code === 'auth/requires-recent-login' && typeof showBubbleNotification === 'function') {
-                        showBubbleNotification(window.notEn
-                            ? 'Данные удалены. Чтобы удалить и сам аккаунт, войдите снова тем же способом и сразу нажмите «Удалить» ещё раз.'
-                            : 'Your data is deleted. To delete the account itself, sign in again the same way and press Delete once more.', 12000, 'error');
-                    }
-                    throw e;
+                    if (!e || e.code !== 'auth/requires-recent-login') throw e;
+                    accountLeft = true;
                 }
             }
 
         } catch (error) { 
             console.error("Delete Error:", error); 
+            // Something is still in the cloud: stay signed in and say so, or it looks deleted when it is not
+            for (const k in sessionKeys) if (sessionKeys[k] !== null) localStorage.setItem(k, sessionKeys[k]);
+            window.setupCloudListeners(uid);
+            say('Удалить не удалось, часть данных осталась в облаке. Проверьте сеть и повторите.',
+                'Deletion failed, some data is still in the cloud. Check the connection and try again.');
+            throw error;
         }
     }
     
@@ -3600,6 +3639,8 @@ window.syncDeleteData = async function() {
     
     if (typeof renderLoginPageUI === 'function') renderLoginPageUI(null, null);
     if (typeof updateGlobalSyncButtons === 'function') updateGlobalSyncButtons(null, null);
+    if (accountLeft) say('Данные удалены. Чтобы удалить и сам аккаунт, войдите снова тем же способом и сразу нажмите «Удалить» ещё раз.',
+        'Your data is deleted. To delete the account itself, sign in again the same way and press Delete once more.');
 };
 
 // Renders via window.FontAwesome.icon() (same convention as faSvg()/faSpec() in home.js) instead
@@ -3685,6 +3726,7 @@ window.initSettingsObserver = function() {
         if (isImportant && localStorage.getItem(key) !== null) {
             window.dg_settingsChanged = true;
             window.dg_deletedKeys.add(key);
+            delete window.dg_pendingSettingsUpdates[key]; // a queued value would win over the removal
             originalSetItem.apply(this, ['dg_localSettingsTimestamp', String(Date.now())]);
         }
         originalRemoveItem.apply(this, arguments);
@@ -3699,6 +3741,7 @@ window.initSettingsObserver = function() {
                 window.dg_deletedKeys.add(key);
             }
         }
+        window.dg_pendingSettingsUpdates = {};
         window.dg_settingsChanged = true;
         originalSetItem.apply(this, ['dg_localSettingsTimestamp', String(Date.now())]);
         originalClear.apply(this, arguments);

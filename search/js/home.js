@@ -283,7 +283,7 @@
             base = Object.assign({}, menuData[lang][key]);
         } else {
             var own = customTiles().filter(function (c) { return c.id === key; })[0];
-            if (own) base = { label: own.label, icon: own.icon, href: own.href, custom: true };
+            if (own) base = { label: own.label, icon: own.icon, href: own.href, desc: own.desc, custom: true };
         }
         if (!base) return null;
         var patch = tileOverrides()[key];
@@ -1228,7 +1228,9 @@
 
     function readScope() {
         var raw = localStorage.getItem('dhammaSearchScope');
-        if (!raw) return DEFAULT_SCOPE.slice();
+        // null = the default (writeScope drops the key). '' = everything unticked: read as the default, the next tick
+        // saved all the default books while their boxes stood empty
+        if (raw === null) return DEFAULT_SCOPE.slice();
         return raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     }
 
@@ -2228,7 +2230,7 @@
     function tsApply(next) {
         if (typeof window.setReadingStack !== 'function') {
             // results page before the reader's scripts arrived: load them, then apply (a tick was lost)
-            if (window.dgReaderAssets) window.dgReaderAssets().then(function () { tsApply(next); });
+            if (window.dgReaderAssets) window.dgReaderAssets().then(function () { if (typeof window.setReadingStack === 'function') tsApply(next); });   // a failed load: no endless retry
             return;
         }
         if (currentState() === 'results') {
@@ -2273,20 +2275,22 @@
         if (firstLang && firstLang !== rm.lang && typeof window.switchReadingLanguage === 'function') {
             // основной язык сменился — это же и язык интерфейса, switchReadingLanguage сам
             // сохранит его, перестроит текст и вернёт якорь чтения
-            history.replaceState(history.state, '', document.location.pathname + '?' + params.toString());
+            history.replaceState(history.state, '', document.location.pathname + '?' + params.toString() + document.location.hash);
             done = window.switchReadingLanguage(firstLang);
         } else {
             params.set('lang', rm.lang);
-            history.replaceState(history.state, '', document.location.pathname + '?' + params.toString());
+            history.replaceState(history.state, '', document.location.pathname + '?' + params.toString() + document.location.hash);
             var anchor = window.captureReadingAnchor && window.captureReadingAnchor();
             done = window.buildSutta(slug).then(function () {
-                if (anchor && window.restoreReadingAnchor) window.restoreReadingAnchor(anchor, true);
+                if (anchor && window._currentSlug === slug && window.restoreReadingAnchor) window.restoreReadingAnchor(anchor, true);
             });
         }
         var settle = function () {
             tsBusy = false;
             tsRender();
-            if (tsPending) { var again = tsPending; tsPending = null; tsApply(again); }
+            var again = tsPending;
+            tsPending = null;
+            if (again && window._currentSlug === slug && currentState() === 'reader') tsApply(again);   // not on another text or page opened meanwhile
         };
         // a failed rebuild (offline) must not leave tsBusy set: every later click would only queue
         Promise.resolve(window.dgKeepHeader ? window.dgKeepHeader(done) : done).then(settle, settle);
@@ -2294,6 +2298,15 @@
 
     function tsPaliOnly() {
         try { return currentState() === 'reader' && localStorage.getItem('paliToggle') === 'pli'; } catch (e) { return false; }
+    }
+    // Pāḷi only -> the translations back on; false when they were on already
+    function tsLeavePaliOnly() {
+        if (!tsPaliOnly()) return false;
+        try { localStorage.setItem('paliToggle', 'pli-2nd'); } catch (x) { /* private mode */ }
+        window.language = 'pli-2nd';
+        if (typeof window.showPaliAndTranslation === 'function') window.showPaliAndTranslation();
+        dgSyncLangPill();
+        return true;
     }
     // The Pali editions: save (nothing left = MS) and redraw the text where it is being read.
     function tsApplyEditions(next) {
@@ -2358,6 +2371,7 @@
         if (newLang) {
             tsAddOpen = false;
             var addKey = tsPriorityKey(newLang.dataset.tsNewlang);
+            if (addKey) tsLeavePaliOnly();
             addKey ? tsApply(tsSetWith(tsStack(), addKey)) : tsRender();
             return;
         }
@@ -2366,6 +2380,7 @@
             var l = chip.dataset.tsLang;
             var cur = tsStack();
             var has = cur.some(function (k) { return tsLangOf(k) === l; });
+            if (tsLeavePaliOnly() && has) { tsApply(cur); return; }   // Pāḷi only: a hidden language is shown, not removed
             if (has) {
                 var left = cur.filter(function (k) { return tsLangOf(k) !== l; });
                 if (left.length) tsApply(left);          // последний язык не выключаем
@@ -2393,11 +2408,7 @@
         var key = row.dataset.tsKey, stack = tsStack().slice();
         // Pāḷi only (the pill, or "−" on the last translation column): ticking a translation brings the translations
         // back with it on, instead of taking it out of a set that is not on screen (owner 2026-10-31: «добавление не работает»)
-        if (tsPaliOnly() && (e.target.closest('.dg-ts-tick') || e.target.closest('.dg-ts-name') || e.target.closest('.dg-ts-star'))) {
-            try { localStorage.setItem('paliToggle', 'pli-2nd'); } catch (x) { /* private mode */ }
-            window.language = 'pli-2nd';
-            if (typeof window.showPaliAndTranslation === 'function') window.showPaliAndTranslation();
-            dgSyncLangPill();
+        if ((e.target.closest('.dg-ts-tick') || e.target.closest('.dg-ts-name') || e.target.closest('.dg-ts-star')) && tsLeavePaliOnly()) {
             tsApply(stack.indexOf(key) === -1 ? tsSetWith(stack, key) : tsInOrder(tsTrnOrder(), stack, key));
             return;
         }
@@ -2603,6 +2614,7 @@
     document.addEventListener('pointerdown', function (e) {
         var name = e.target.closest('.dg-col-cell > [data-col]');
         if (!name || e.button > 0) return;
+        if (colDrag) clearInterval(colDrag.auto);   // a drag let go outside the window sends no pointerup
         colDrag = { cell: name.parentNode, key: name.dataset.col, x: e.clientX, y: e.clientY, on: false, target: null };
     });
     document.addEventListener('pointermove', function (e) {
@@ -3104,6 +3116,9 @@
             var storedDevScript = localStorage.getItem('devanagariModeScript');
             var localOnlyOn = storedDevScript === null ? true : storedDevScript !== '';
             var reapplyDevScript = function () {
+                // ?script= outranks the saved choice (megareader.js): left in the address, it kept the pick from showing
+                var u = new URL(location.href);
+                if (u.searchParams.has('script')) { u.searchParams.delete('script'); history.replaceState(history.state, '', u); }
                 if (typeof window.buildSutta === 'function' && window.currentReaderSlug) {
                     window.buildSutta(window.currentReaderSlug);
                 }
@@ -4043,13 +4058,19 @@
                     body: clip(body) || ' ', schedule: { at: new Date(Date.now() + 1500) }, extra: { url: href || '/' + id } }] }).catch(function () {});
                 return;
             }
-            var n = new Notification(subLabel(sub) + ' * ' + id + (paliTitle ? ' ' + String(paliTitle).trim() : ''), {
+            var title = subLabel(sub) + ' * ' + id + (paliTitle ? ' ' + String(paliTitle).trim() : ''), opts = {
                 body: clip(body),
                 icon: '/assets/img/albumart512.png', // conch-on-book album art (owner: "используй albumart с раковиной")
                 badge: '/assets/img/dgsanhkalogo_sqare.png', // site's own mark — monochrome silhouette, what `badge` needs
-                tag: 'dg-daily-' + sub.id // replaces yesterday's notification for the same sub, doesn't stack
-            });
-            n.onclick = function () { window.focus(); location.href = href || '/' + id; n.close(); };
+                tag: 'dg-daily-' + sub.id, // replaces yesterday's notification for the same sub, doesn't stack
+                data: { url: href || '/' + id }
+            };
+            try {
+                var n = new Notification(title, opts);
+                n.onclick = function () { window.focus(); location.href = opts.data.url; n.close(); };
+            } catch (e) { // Chrome on Android: "Illegal constructor", only the service worker may show one
+                if (navigator.serviceWorker) navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification(title, opts); }).catch(function () {});
+            }
         }
         if (sub.type === 'search' && sub.query) {
             fetch('/search?q=' + encodeURIComponent(sub.query) + '&langs=' + uiLang())
@@ -4107,7 +4128,8 @@
     function uposathaWindows(days) {
         var load = function (src) { return new Promise(function (ok, no) { var el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); }); };
         if (!upoLib) upoLib = (window.Astronomy ? Promise.resolve() : load('/assets/js/vendor/astronomy.browser.min.js'))
-            .then(function () { return window.UposathaCore ? null : load('/assets/js/uposatha-core.js'); });
+            .then(function () { return window.UposathaCore ? null : load('/assets/js/uposatha-core.js'); })
+            .catch(function (e) { upoLib = null; throw e; }); // a failed load is tried again next time
         return upoLib.then(function () {
             var loc = null;
             try { loc = JSON.parse(localStorage.getItem('dgUposathaLoc')) || null; } catch (e) {}
@@ -4126,9 +4148,11 @@
         if (days === 'upo') return (upo || []).some(function (w) { return +at >= w[0] && +at < w[1]; });
         return Array.isArray(days) && days.indexOf(((at.getDay() + 6) % 7) + 1) !== -1;
     }
+    var remindRun = 0;
     function scheduleAppReminders() {
         var LN = nativeLN();
         if (!LN || typeof window.subGetAll !== 'function') return;
+        var run = ++remindRun; // an older run that ends later must not put its list over the newer one
         var subs = window.subGetAll().filter(function (s) { return !s.paused && s.remind && s.remind.app && s.remind.app.when === 'schedule'; });
         var HORIZON = 8; // days ahead; rebuilt on every opening and on every change of a subscription
         (subs.some(function (s) { return s.remind.app.days === 'upo'; }) ? uposathaWindows(HORIZON) : Promise.resolve([])).then(function (upo) {
@@ -4171,7 +4195,7 @@
                 });
             });
         }).then(function (list) {
-            if (!list) return;
+            if (!list || run !== remindRun) return;
             return LN.getPending().then(function (p) {
                 var ours = ((p && p.notifications) || []).filter(function (n) { return n.id >= SUB_NOTIF_SCHED && n.id < SUB_NOTIF_SCHED + 100; }).map(function (n) { return { id: n.id }; });
                 return ours.length ? LN.cancel({ notifications: ours }) : null;
@@ -4492,8 +4516,8 @@
         var ours = false, swallow = false, wasOpen = false, tmr;
         // Back arrived on a leftover overlay entry by a full page load (a link inside the overlay
         // loaded its page; coming back reloads this one): the overlay is gone, the entry is the
-        // same page as the one below it — step over it.
-        if (history.state && history.state.dgOverlay) { history.back(); return; }
+        // same page as the one below it — step over it, at the end, once the listeners are on: the step loads nothing,
+        // so stopping here left Back without its windows until the next full load.
         // The page stays where it is when the entry is taken back: the browser put back the scroll it had when the overlay
         // opened - a size changed in the menu went back to the old pixels, not the line (Cakkhu's prod check 2026-11-15)
         var prevRestoration = null;
@@ -4555,6 +4579,7 @@
             if (e.state && e.state.dgOverlay) { swallow = true; history.back(); }
             else if (/^\/(ru\/)?4as(\/\d)?\/?$/.test(location.pathname)) history.back();
         }, true);
+        if (history.state && history.state.dgOverlay) { swallow = true; history.back(); }
     })();
     dgRenderReaderSubs(); // cold load: the reader may have rendered before this deferred bundle ran
 
@@ -4632,6 +4657,7 @@
 
         function start(e) {
             var el = drag.el;
+            if (!host.contains(el)) { drag = null; return; }   // the tiles were redrawn under the finger
             var r = el.getBoundingClientRect();
             var ph = document.createElement('div');
             ph.className = 'dg-tile-placeholder';
@@ -4670,11 +4696,13 @@
             var el = drag.el;
             if (drag.timer) clearTimeout(drag.timer);
             if (drag.active) {
+                document.body.classList.remove('dg-tiles-dragging');
+                // the tiles were redrawn during the drag: this one is gone from the page, the new ones stay as they are
+                if (!host.contains(el)) { drag.placeholder.remove(); drag = null; return; }
                 drag.placeholder.parentNode.insertBefore(el, drag.placeholder);
                 drag.placeholder.remove();
                 el.classList.remove('dg-dragging');
                 el.removeAttribute('style');
-                document.body.classList.remove('dg-tiles-dragging');
                 saveTileOrder(Array.prototype.map.call(host.querySelectorAll('.dg-tile'), function (x) {
                     return x.dataset.tile;
                 }));
@@ -5320,12 +5348,15 @@
         var urlInput = document.createElement('input');
         urlInput.type = 'text';
         urlInput.className = 'dg-field-input';
-        urlInput.required = true;
+        // A built-in tile that opens a menu or a window (Dictionaries, Tools, Help) has no address: no field for one,
+        // an empty required field did not let it be renamed
+        var noHref = !isCustom && !!existing && !existing.href;
+        urlInput.required = !noHref;
         urlInput.value = existing ? (existing.href || '') : '';
         urlInput.placeholder = 'https://…';
-        form.appendChild(field(t('menu.addTileUrl', 'Адрес'), urlInput));
+        if (!noHref) form.appendChild(field(t('menu.addTileUrl', 'Адрес'), urlInput));
 
-        if (isCustom) {
+        if (noHref) { /* the hints below are about the address */ } else if (isCustom) {
             var hint = document.createElement('p');
             hint.className = 'dg-field-hint';
             var parts = String(t('menu.addTileHint',
@@ -5432,8 +5463,8 @@
             if (!label) { error.textContent = t('menu.addTileNoName', 'Впишите подпись'); error.hidden = false; return; }
 
             // Адрес теперь обязателен и проверяется одинаково для своих и встроенных кнопок.
-            var href = normalizeUrl(urlInput.value);
-            if (!href) {
+            var href = noHref ? undefined : normalizeUrl(urlInput.value);
+            if (!href && !noHref) {
                 error.textContent = t('menu.addTileBadUrl', 'Адрес должен начинаться с http://, https:// или /');
                 error.hidden = false;
                 return;
@@ -5957,7 +5988,7 @@
         if (!q) { host.innerHTML = ''; return; }
         var route = window.DgTextRouter ? window.DgTextRouter.classify(q) : { type: 'search' };
         var text = route.type === 'search'
-            ? t('home.hintSearch', 'искать «{q}»').replace('{q}', q)
+            ? t('home.hintSearch', 'искать «{q}»').replace('{q}', function () { return q; }) /* a string would read $& in q as a pattern */
             : t('home.hintText', 'похоже на ссылку на текст');
         host.innerHTML = '<span class="dg-hint">↵ ' + esc(text) + '</span>';
     }
@@ -6308,7 +6339,7 @@
             var i = t.indexOf('<svg');
             if (i < 0) throw new Error('not an SVG');
             return t.slice(i).replace(/<!--[\s\S]*?-->/g, '');
-        });
+        }).catch(function (e) { delete cache[src]; throw e; }); // a failed load is tried again next time
         return cache[src];
     }
     function paint(img, box) {

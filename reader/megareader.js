@@ -21,13 +21,13 @@ async function ensureReaderLangConfig(lang) {
     if (READER_LANG_CACHE[key] !== undefined) return READER_LANG_CACHE[key];
     try {
         var res = await fetch('/reader/lang_' + encodeURIComponent(key) + '.json');
-        if (!res.ok) throw new Error('http ' + res.status);
-        READER_LANG_CACHE[key] = await res.json();
+        if (!res.ok) READER_LANG_CACHE[key] = null;   // no such file: asked once
+        else READER_LANG_CACHE[key] = await res.json();
     } catch (e) {
+        // a network failure is not remembered: the next text asks again
         console.warn('Reader i18n config not loaded for', key, e.message);
-        READER_LANG_CACHE[key] = null;
     }
-    return READER_LANG_CACHE[key];
+    return READER_LANG_CACHE[key] || null;
 }
 // The interface's language, not the reading one (owner 2026-11-01: an English page with a Russian first translation showed
 // the warning in Russian) - the same rule as uiLang in buildSutta.
@@ -138,18 +138,20 @@ const LEGACY_MODE_ALIASES = {
     st: ['single', 'ru'], read: ['single', 'en'],
     mt: ['multi', 'ru'], ee: ['multi', 'en'], ml: ['multi', 'ru', 'ru,en'],
 };
-const legacyAlias = Object.prototype.hasOwnProperty.call(LEGACY_MODE_ALIASES, READER_MODE.modeKey)
-    && LEGACY_MODE_ALIASES[READER_MODE.modeKey];
+function legacyModeOf(key) { return Object.prototype.hasOwnProperty.call(LEGACY_MODE_ALIASES, key) && LEGACY_MODE_ALIASES[key]; }
+function applyLegacyMode(search) {   // an old key in the address: the address and READER_MODE.lang get what it stood for
+    const legacyParams = new URLSearchParams(search), alias = legacyModeOf(legacyParams.get('mode'));
+    if (!alias) return;
+    legacyParams.set('mode', alias[0]);
+    if (alias[1] && !legacyParams.has('lang')) legacyParams.set('lang', alias[1]);
+    if (alias[2] && !legacyParams.has('langs')) legacyParams.set('langs', alias[2]);
+    READER_MODE.lang = legacyParams.get('lang') || READER_MODE.lang;
+    history.replaceState(history.state, '', window.location.pathname + '?' + legacyParams.toString() + window.location.hash);
+}
+const legacyAlias = legacyModeOf(READER_MODE.modeKey);
 if (legacyAlias) {
     READER_MODE.modeKey = legacyAlias[0];
-    if (modeFromUrl) {
-        const legacyParams = new URLSearchParams(window.location.search);
-        legacyParams.set('mode', READER_MODE.modeKey);
-        if (legacyAlias[1] && !legacyParams.has('lang')) legacyParams.set('lang', legacyAlias[1]);
-        if (legacyAlias[2] && !legacyParams.has('langs')) legacyParams.set('langs', legacyAlias[2]);
-        READER_MODE.lang = legacyParams.get('lang') || READER_MODE.lang;
-        history.replaceState(history.state, '', window.location.pathname + '?' + legacyParams.toString() + window.location.hash);
-    }
+    applyLegacyMode(window.location.search);
 }
 // Same deal for lang — without this, a fresh load of e.g. ?mode=single&lang=en had no
 // READER_MODE.lang yet on the FIRST buildSutta() call (nothing sets it before then), so that
@@ -913,7 +915,9 @@ function readerShareUrl(href) {
     if (!window._currentSlug) return href;
     let u;
     try { u = new URL(href, location.origin); } catch (e) { return href; }
-    const slug = decodeURIComponent(u.pathname).replace(/\/+$/, '').split('/').pop().split(':')[0];
+    let slug = u.pathname;
+    try { slug = decodeURIComponent(slug); } catch (e) { return href; }   // a malformed escape: not a text's address
+    slug = slug.replace(/\/+$/, '').split('/').pop().split(':')[0];
     // the address may be a short Vinaya one (/bu-pj1, /pm): _currentSlug is its db key
     if (window.normalizeSlugToDbKey(slug) !== String(window._currentSlug).toLowerCase()) return href;
     const stack = READER_MODE.stack || [];
@@ -1934,7 +1938,7 @@ window.switchReaderMode = function(modeKey, event) {
     params.set('mode', modeKey);
     // a multi link's set of languages (langs=ru,en) is not for the one-language modes: Single drew both
     if (modeKey !== 'multi' && (params.get('langs') || '').includes(',')) params.delete('langs');
-    history.pushState({ page: window._currentSlug, mode: modeKey }, "", `?${params.toString()}`);
+    history.pushState({ page: window._currentSlug, mode: modeKey }, "", `?${params.toString()}${window.location.hash}`);
 
     const anchor = captureReadingAnchor();
     if (window._currentSlug) window.buildSutta(window._currentSlug).then(() => restoreReadingAnchor(anchor, true));
@@ -1979,7 +1983,7 @@ window.switchReadingLanguage = async function (lang) {
     params.set('lang', lang);
     // let it re-derive from the fresh column order below, not a stale explicit langs= (one column too: ?langs=de kept German)
     params.delete('langs');
-    history.pushState({ page: window._currentSlug, mode: READER_MODE.modeKey }, "", `?${params.toString()}`);
+    history.pushState({ page: window._currentSlug, mode: READER_MODE.modeKey }, "", `?${params.toString()}${window.location.hash}`);
     // Owner: "ссылки чтобы увидеть русские нужно перезагрузить страницу, но они должны
     // обновляться в СПА-режиме" + "warning остаётся на русском всегда". Root cause of both:
     // setSiteLanguage() (dhamma-i18n.js) is async — it awaits a config fetch before updating
@@ -3058,10 +3062,11 @@ async function initReader() {
     // Аналогично не трогаем, если явно передан ?langs= — buildSutta() всё равно шлёт его на
     // сервер напрямую (см. explicitLangs там), вывод modeKey/lang здесь только навредил бы
     // презентационным вещам, завязанным на них (панель переключения режимов и т.п.).
-    const explicitLangsParam = new URLSearchParams(window.location.search).get('langs');
     // This address's ?mode=/?lang=: the SPA calls initReader for every text, modeFromUrl/langFromUrl are the first page's
+    applyLegacyMode(window.location.search);   // an old key opened in place (from the history) brings its language too
     const urlQ = new URLSearchParams(window.location.search), urlMode = urlQ.get('mode'), urlLang = urlQ.get('lang');
-    if (urlMode) READER_MODE.modeKey = Object.prototype.hasOwnProperty.call(LEGACY_MODE_ALIASES, urlMode) ? LEGACY_MODE_ALIASES[urlMode][0] : urlMode;
+    const explicitLangsParam = urlQ.get('langs');
+    if (urlMode) READER_MODE.modeKey = urlMode;
     if (urlLang) READER_MODE.lang = urlLang;
     if (!urlMode && !(READER_MODE_EXPLICIT && !modeFromUrl) && !explicitLangsParam && window.DHAMMA_I18N_READY) {
         try { await window.DHAMMA_I18N_READY; } catch (error) {}
@@ -3089,7 +3094,8 @@ async function initReader() {
 
     // Старый формат: /?q=dn22#12.1 (segmentId — из хэша).
     // Новый чистый URL: /dn22:12.1 (segmentId — после ":" в самом слаге пути).
-    let segmentId = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : null;
+    let segmentId = window.location.hash ? window.location.hash.slice(1) : null;
+    if (segmentId) { try { segmentId = decodeURIComponent(segmentId); } catch (e) { /* a malformed escape: as it is */ } }
     if (query && !searchParam && query.includes(':')) {
         const parts = query.split(':');
         query = parts[0];
@@ -3143,7 +3149,7 @@ async function initReader() {
             const target = (typeof ScrollManager !== 'undefined' && ScrollManager.findFallbackElement)
                 ? ScrollManager.findFallbackElement(segmentId)
                 : document.getElementById(segmentId)
-                    || document.querySelector('[id^="' + segmentId.replace(/"/g, '\\"') + ':"]');
+                    || document.querySelector('[id^="' + CSS.escape(segmentId) + ':"]');
             if (target) {
                 // ?scroll=instant — тот же флаг, что уже понимает smoothScroll.js, и тот же, что
                 // openFdg.js дописывает, открывая цитату из поиска во встроенном попапе-iframe:
