@@ -2622,8 +2622,13 @@ function detachCloudListeners() {
 // Signed out, or the account deleted, in another tab of this browser: this tab lets go of the cloud. It shares the
 // localStorage and used to take the vanished session or the emptied collections for its own termination: everything
 // local was wiped (sign-out) or the history and favorites were (account deletion).
+// cloudLetGo is for a tab whose Firebase is still loading at that moment: it has no listeners to detach yet, and must
+// not attach them when the auth state arrives (Safari 2026-12-22: the account deletion emptied the history through it).
+let cloudLetGo = false;
 window.addEventListener('storage', e => {
-    if (e.key === 'dg_cloud_session' && e.newValue === null) detachCloudListeners();
+    if (e.key !== 'dg_cloud_session') return;
+    if (e.newValue === null) { cloudLetGo = true; detachCloudListeners(); }
+    else if (cloudLetGo) { cloudLetGo = false; if (db && getUid()) window.setupCloudListeners(getUid()); } // signed in again there
 });
 
 // АНОНИМНЫЙ ПАРСЕР УСТРОЙСТВА (С ПОЛНЫМ «ПАСПОРТОМ»)
@@ -2798,6 +2803,7 @@ async function initFirebaseOnce() {
         // resolved with the first auth state: from here getUid() is right and the listeners are on
         await new Promise(ready => auth.onAuthStateChanged((user) => {
             ready();
+            if (user && cloudLetGo) return;
             const phraseId = localStorage.getItem('syncPhraseId'); 
             const phraseRaw = localStorage.getItem('syncPhraseRaw'); 
             const uid = user ? user.uid : phraseId;
@@ -3409,6 +3415,7 @@ window.forceSyncNow = async function() {
 // caught the real code: auth/popup-blocked). The session that comes back from the redirect is
 // picked up by auth.onAuthStateChanged, so only the error path needs anything here.
 async function signInWithPopupOrRedirect(provider, label) {
+    cloudLetGo = false; // signing in here
     try {
         return await auth.signInWithPopup(provider);
     } catch (error) {
@@ -3473,9 +3480,9 @@ window.syncLogout = async function() {
 
     const uid = getUid();
     const localSessionId = localStorage.getItem('dg_session_id');
-    // before the session document goes: other tabs read its absence as a termination (see the storage listener)
-    localStorage.removeItem('dg_cloud_session');
-    localStorage.removeItem('dg_session_id');
+    // before the session document goes: other tabs read its absence as a termination (see the storage listener),
+    // and one still loading would sign in again by a phrase that is still here
+    ['syncPhraseId', 'syncPhraseRaw', 'dg_cloud_session', 'dg_session_id'].forEach(k => localStorage.removeItem(k));
 
     // 2. УДАЛЯЕМ СЕССИЮ ИЗ БАЗЫ при штатном выходе (чтобы не оставлять мусор)
     if (uid && db && localSessionId) {
@@ -3486,8 +3493,6 @@ window.syncLogout = async function() {
 
     // 3. Выходим из аккаунта и чистим ключи
     if (typeof auth !== 'undefined' && auth && auth.currentUser) await auth.signOut();
-    localStorage.removeItem('syncPhraseId');
-    localStorage.removeItem('syncPhraseRaw');
     localStorage.removeItem('lastSyncTime');
     localStorage.removeItem('dg_cloud_session'); // the auth listener above may have set it again meanwhile
     localStorage.removeItem('dg_cloudProgress');
@@ -3564,7 +3569,7 @@ window.syncDeleteData = async function() {
     // would drop every local entry the cloud deletion removes. Local data must stay.
     detachCloudListeners();
     const sessionKeys = {};
-    ['dg_cloud_session', 'dg_session_id'].forEach(k => { sessionKeys[k] = localStorage.getItem(k); localStorage.removeItem(k); });
+    ['syncPhraseId', 'syncPhraseRaw', 'dg_session_id', 'dg_cloud_session'].forEach(k => { sessionKeys[k] = localStorage.getItem(k); localStorage.removeItem(k); });
 
     if (uid && currentDb) {
         try {
