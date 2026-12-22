@@ -194,6 +194,9 @@ jobs:
           path: standalone-dpd/
       - name: Publish (commit to main)
         if: ${{ github.event_name == 'schedule' || inputs.publish }}
+        env:
+          # the key carries other repos' release tags: into the script only as data, never pasted into its text (Gemini review 2026-12-14)
+          KEY: ${{ needs.check.outputs.key }}
         run: |
           set -e
           DST=public/overrides/js/standalone-dpd
@@ -201,12 +204,12 @@ jobs:
           cp standalone-dpd/ru/dpd_ebts.js $DST/ru/
           if [ -f standalone-dpd/dg-glossary.json ]; then cp standalone-dpd/dg-glossary.json $DST/; fi
           # what this dictionary is built from: the next check compares against it; a rollback is a git revert of this commit
-          python3 -c "import json,sys,datetime;json.dump({'key':sys.argv[1],'built_at':datetime.datetime.utcnow().isoformat()+'Z','run':sys.argv[2]},open(sys.argv[3],'w'),indent=1)" "${{ needs.check.outputs.key }}" "${{ github.run_id }}" $DST/build-info.json
+          python3 -c "import json,sys,datetime;json.dump({'key':sys.argv[1],'built_at':datetime.datetime.utcnow().isoformat()+'Z','run':sys.argv[2]},open(sys.argv[3],'w'),indent=1)" "$KEY" "${{ github.run_id }}" $DST/build-info.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add $DST
           if git diff --cached --quiet; then echo "unchanged" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          git commit -m "DPD dictionary: ${{ needs.check.outputs.key }}"
+          git commit -m "DPD dictionary: $KEY"
           git pull -q --rebase origin main
           git push
           echo "published" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -2653,7 +2653,10 @@ window.buildSutta = async function(rawSlug, opts) {
     }
     if (suttaArea) {
         suttaArea.classList.toggle('dg-diff-on', window.dgEditionsDiff());
-        suttaArea.dataset.gridPaliOnly = trnCols.length || !edMulti ? '0' : '1';
+        // a multi-edition text with no translations has no translation columns to hide or show;
+        // marking it gridPaliOnly='1' caused toggleThePali()->setLanguage() to rebuild forever (Gemini review 2026-12-13)
+        if (edMulti && orderedEntries.length) suttaArea.dataset.gridPaliOnly = trnCols.length ? '0' : '1';
+        else delete suttaArea.dataset.gridPaliOnly;
         suttaArea.classList.toggle('dg-grid', useGrid);
         suttaArea.classList.toggle('dg-eds', edMulti);
         // Pāḷi only with several editions keeps its columns (showPali), but showPali ran before this render had marked

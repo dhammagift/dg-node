@@ -156,9 +156,10 @@ function legacyReaderRedirect(url) {
     if (page === '/old.php' || page === '/t2s.html') return '/';
     if (page === '/cse.php') return '/cse' + (queryPart ? '?' + queryPart : ''); // the Google Custom Search page, now served here
     if (page === '/pm.php' || page === '/bipm.php') return '/toc/vinaya'; // the standalone pages are gone, the TOC shows the Patimokkha
+    // /ai and /b hold nothing any more (owner 2026-12-13): every address there goes home, except /b/?q=<text> below
+    if (/^\/(ai|b)(\/|$)/.test(page) && !(page === '/b' && params.get('q'))) return '/';
     const target = LEGACY_READERS[page];
     if (!target) return null;
-    if (page === '/b' && !params.get('q')) return null;
     const q = (params.get('q') || '').trim();
     params.delete('q');
     // the old readers' lang=pli was Pali alone: the reader's own word for that is pali=pli (lang=pli opened Pali + English)
@@ -192,8 +193,8 @@ app.addHook('onRequest', (req, res, done) => {
 });
 app.addHook('onRequest', (req, res, done) => {
     const isB = /^\/b(\/|\?|$)/.test(req.url);
-    const to = (req.method === 'GET' || req.method === 'HEAD') && !(isB && hasRestrictedAuth(req)) ? legacyReaderRedirect(req.url) : null;
-    // /b to people: 302, a browser must not cache it — after logging in at /b/ the same link opens the restricted reader again
+    const to = (req.method === 'GET' || req.method === 'HEAD') ? legacyReaderRedirect(req.url) : null;
+    // /b to people: 302, as before (browsers may still hold the old answer)
     if (to) return res.redirect(to, isB && !isBot(req) ? 302 : 301);
     done();
 });
@@ -228,11 +229,11 @@ function decodedPath(url) {
 // (/assets/lbl-save.php, /assets/texts/sutta.php: PHP never runs here, the file would be read as
 // text). Only .php inside a folder: the top-level old addresses (/w.php?q=…, /s.php, /r.php,
 // /history.php) are not files, they reach the SPA or legacyReaderRedirect and keep working.
-// /ai and /b are proxied to Apache, which does run their PHP; /.well-known stays public.
+// /.well-known stays public.
 app.addHook('onRequest', (req, res, done) => {
     const p = decodedPath(req.url);
     if (/\/\.(?!well-known(\/|$))/.test(p)) return res.code(404).send('Not found');
-    if (req.method === 'GET' && /^\/[^/]+\/.*\.php$/i.test(p.replace(/^\/(ru|th|en)(?=\/)/, '')) && !/^\/(ai|b)\//.test(p)) return res.code(404).send('Not found'); // /ru/w.php, /th/r.php: a language prefix, not a folder (bots got 404 on /th/r.php?q=sn22, F1 log 23-24.11)
+    if (req.method === 'GET' && /^\/[^/]+\/.*\.php$/i.test(p.replace(/^\/(ru|th|en)(?=\/)/, ''))) return res.code(404).send('Not found'); // /ru/w.php, /th/r.php: a language prefix, not a folder (bots got 404 on /th/r.php?q=sn22, F1 log 23-24.11)
     done();
 });
 // Removed by the owner (2026-10-21): the en.dhammadana.org mirror is gone from the site; 410 makes Google drop the old URLs.
@@ -320,35 +321,6 @@ app.get('/sitemap.xml', (req, reply) => sendFile(req, reply, SITEMAP_PATH, 'appl
 app.get('/sitemaps/:name', (req, reply) => /^[a-z-]+\.xml$/.test(req.params.name)
     ? sendFile(req, reply, path.join(__dirname, 'settings', 'sitemaps', req.params.name), 'application/xml; charset=utf-8')
     : reply.callNotFound());
-
-// /ai and /b are legacy reader pages whose JS pulls its actual sutta text through PHP endpoints
-// (read/js/common.js: `/read/php/translator-lookup.php?...`), and PHP is not executed by this
-// Node process — a plain static mount (like the siteroot/ loop below gives every other legacy
-// tool) would serve the page shell only, blank where the text belongs. Apache already runs that
-// PHP correctly for the legacy site under the /old alias (same box, same files), so proxy these
-// two prefixes there instead of serving them ourselves — same behavior as old.dhamma.gift,
-// restrictedAuth above still gates them first. (/bw has no PHP dependency, stays a plain static
-// mount via the siteroot/ loop.)
-const http = require('http');
-function proxyToOld(req, reply) {
-    const target = http.request({
-        // Host stays whatever the client actually browsed (test.dhamma.gift / dhamma.gift) —
-        // that's the vhost with the working `Alias /old /var/www/html`, unlike old.dhamma.gift
-        // itself, which has NO /old prefix (its DocumentRoot already IS /var/www/html).
-        host: '127.0.0.1', port: 80, method: req.method, path: '/old' + req.url,
-        headers: req.headers,
-    }, (upstream) => {
-        reply.code(upstream.statusCode);
-        for (const [k, v] of Object.entries(upstream.headers)) if (v !== undefined) reply.header(k, v);
-        reply.send(upstream);
-    });
-    target.on('error', (e) => reply.code(502).send('Proxy to /old failed: ' + e.message));
-    req.raw.pipe(target);
-}
-for (const prefix of ['ai', 'b']) {
-    app.all(`/${prefix}`, proxyToOld);
-    app.all(`/${prefix}/*`, proxyToOld);
-}
 
 // 3000 is where production serves from (both dhamma.gift and test.dhamma.gift proxy here);
 // dg-light.js, the legacy Express server, defaults to 3001 so the two can run side by side.
@@ -2243,11 +2215,7 @@ app.register(fastifyStatic, {
 // second-translation-row vs lang-2nd — переводы молча не находились на страницах ридера,
 // см. TODO.md). The bare reader PAGES (/read, /r, /d, /memorize...) still redirect to the SPA —
 // untouched, see LEGACY_READERS above, an exact-path match that never sees a /read/js/... subpath.
-// Anything this small override set doesn't have (js/php/images the /b and /ai legacy wrapper
-// pages hardcode as absolute `/read/...` paths, now Basic-Auth-gated, see restrictedAuth above)
-// falls through to the SAME /old proxy those two use, prefix-scoped 404 handler, same pattern
-// as /spa below — not a blanket static fallback onto the whole legacy siteroot/read tree, just
-// the specific files a miss actually asks for, fetched from Apache on demand.
+// Anything else under /read/ is a 404: the proxy to Apache's PHP for the legacy /b and /ai pages is gone (owner 2026-12-13: no PHP in DG).
 app.register(async (read) => {
     read.register(fastifyStatic, {
         root: path.join(__dirname, 'public', 'overrides', 'read'),
@@ -2255,7 +2223,6 @@ app.register(async (read) => {
         setHeaders: staticCacheHeaders,
         decorateReply: false,
     });
-    read.setNotFoundHandler((req, res) => proxyToOld(req, res));
 }, { prefix: '/read' });
 // /spa — only toc.js (the contents page loads it). The 2024 SPA prototype served here for every
 // /spa/* path had no links and no visits; removed (owner 2026-10-29).
@@ -3405,6 +3372,9 @@ function loadSnTocOverrides() {
 const SN_TOC = loadSnTocOverrides();
 
 function loadBookTree(code) {
+    // book codes are plain ids (dn, sn12, pli-tv-kd): anything else is neither a path nor a cache key
+    // (Gemini review 2026-12-13: any random code was cached as null, an unbounded map)
+    if (!/^[a-z0-9.-]{1,40}$/i.test(String(code))) return null;
     if (tocTreeCache.has(code)) return tocTreeCache.get(code);
     let tree = null;
     for (const kind of TOC_TREE_KINDS) {
@@ -3414,7 +3384,7 @@ function loadBookTree(code) {
             break;
         }
     }
-    tocTreeCache.set(code, tree);
+    if (tree) tocTreeCache.set(code, tree);
     return tree;
 }
 
