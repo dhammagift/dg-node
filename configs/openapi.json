@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Dhamma.gift search API",
+    "title": "Dhamma.Gift API",
     "version": "1.0.0",
-    "description": "Поиск по палийскому канону (Sutta/Vinaya) — API для dg-light.js. Все ответы — JSON."
+    "description": "Поиск и тексты палийского канона (Sutta/Vinaya), оглавление, календарь Упосатхи, голос (TTS) и MCP-сервер. Ответы в JSON, кроме указанных: фрагмент Патимоккхи — HTML, uposatha.ics — iCalendar, /api/tts/memo — MP3."
   },
   "servers": [
     {
@@ -75,7 +75,8 @@
         "schema": {
           "type": "integer",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 10
         }
       },
       "la": {
@@ -85,7 +86,8 @@
         "schema": {
           "type": "integer",
           "default": 0,
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 10
         }
       }
     },
@@ -316,7 +318,7 @@
             "name": "q",
             "in": "query",
             "required": true,
-            "description": "Искомое слово/фраза. Минимум 3 символа — короче игнорируется (см. `tooShort` в ответе).",
+            "description": "Искомое слово/фраза. Можно и регулярное выражение (kata.*dukkha). Минимум 3 символа — короче игнорируется (см. `tooShort` в ответе).",
             "schema": {
               "type": "string"
             },
@@ -1140,7 +1142,7 @@
           "mcp"
         ],
         "summary": "MCP-сервер для ИИ-агентов (JSON-RPC, Streamable HTTP)",
-        "description": "Инструменты: search, get_text, compare_translations, list_structure. По умолчанию только пали; переводы — langs или translators. Подключение в Claude: Settings → Connectors → https://api.dhamma.gift/mcp. Нужен заголовок Accept: application/json, text/event-stream.",
+        "description": "Инструменты: search, get_text, compare_editions, compare_translations, list_structure, dictionary, uposatha, get_instructions, objections. 30 вызовов в минуту с одного IP (429). По умолчанию только пали; переводы — langs или translators. Подключение в Claude: Settings → Connectors → https://api.dhamma.gift/mcp. Нужен заголовок Accept: application/json, text/event-stream.",
         "requestBody": {
           "required": true,
           "content": {
