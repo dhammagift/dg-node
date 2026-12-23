@@ -4917,11 +4917,15 @@ app.get('/:slug', (req, res) => {
     // Якорем идёт сам запрошенный id: внутри диапазона сегменты пронумерованы по вложенной
     // сутте ("an1.9:1.1"), и megareader.js для диапазонов кладёт в id элемента ПОЛНЫЙ segment id,
     // так что "an1.9" — валидный префикс якоря (точное совпадение ищется первым, см. там же).
-    const range = findRangeContaining(suttaId);
+    // a range that is not one (/an3.157-162: the text is an3.156-162) goes by its first sutta: it was a search page,
+    // and Google reported it as a soft 404 (GSC 2026-12-22)
+    const first = suttaId.replace(/^(.*\d)-\d+$/, '$1');
+    const direct = findRangeContaining(suttaId);
+    const range = direct || (first !== suttaId ? findRangeContaining(first) : null);
     if (range) {
         const query = queryString(req); // сохраняем ?s=, ?lang= и т.п.
         // the line anchor too: /an1.9:1.1 -> /an1.1-10:an1.9:1.1 (the reader reads range:id:segment)
-        return res.redirect('/' + encodeURIComponent(range) + ':' + encodeURIComponent(suttaId) + anchorSuffix + query, 301);
+        return res.redirect('/' + encodeURIComponent(range) + ':' + encodeURIComponent(direct ? suttaId : first) + anchorSuffix + query, 301);
     }
     // "Оглавленческий" id ("mn", "sn25", "pli-tv-bu-vb-") — не текст, а узел оглавления. Раньше
     // здесь отдавалась самодельная HTML-заглушка со списком детей; теперь есть настоящий TOC —
