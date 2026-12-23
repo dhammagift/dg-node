@@ -78,6 +78,10 @@ const OPAQUE_DIR = '.opaque';
 // alternative is queries that almost fit, answering almost-right.
 const SCHEMA_VERSION = 1;
 
+// The server's numbers (configs/search/regex-limits.json). Left to the core's defaults a pattern had 1.6 s, and what it
+// found by then was given as the whole answer: dhamm.* 2310 texts of 2420 on a desktop, none at a phone's speed.
+const REGEX_LIMITS = { timeoutMs: 20000, maxRows: 80000 };
+
 function dbNameFor(buildId) { return `${DB_PREFIX}${buildId}.db`; }
 
 // Selectable packs (owner 2026-10-29): instead of one database, the main pack (root-ms: the Pali root, suttas, html,
@@ -192,6 +196,7 @@ function nodeSqliteShim(oo1db, from = ['main']) {
 // download that silently stops moving forever. STALL_MS bounds how long any single read may take;
 // past it the fetch is aborted and the whole thing is retried rather than left hanging.
 const STALL_MS = 15000;
+const ANSWER_MS = 30000;   // to the response's headers: a slow connection takes longer to answer than to go on
 const MAX_ATTEMPTS = 6;
 const MANIFEST_TIMEOUT_MS = 8000;
 // Retrying instantly into a connection that just dropped tends to hit the same dead spot again.
@@ -345,10 +350,11 @@ async function downloadArchiveThenImport(pool, url, name, expectedWireBytes, exp
             // file server answers every Range with the whole file as a 206, which would be glued on at the wrong offset. Without
             // it the answer is a 200 and the start-over branch below takes it - a local file costs nothing to read again.
             const localCopy = url.indexOf('/_capacitor_file_/') !== -1;
-            const response = await fetch(url, {
+            // a server or network that takes the request and never answers: no read to time out yet, the bar stood still for good
+            const response = await withTimeout(fetch(url, {
                 signal: controller.signal,
                 headers: have > 0 && !localCopy ? { Range: `bytes=${have}-` } : undefined,
-            });
+            }), ANSWER_MS);
             // gone from the server (an old pack, or a manifest ahead of its files): no use trying again, and named by its own
             // file - a pack's 404 was reported as "dg.db.gz", six times over (f3-ultra's review 2026-11-01)
             const fileName = String(url).split('?')[0].split('/').pop() || 'dg.db.gz';
@@ -481,10 +487,10 @@ async function downloadInto(pool, url, name, expectedWireBytes, expectedDbBytes,
             // start from zero.
             const have = (gzip || !scratch) ? 0 : scratch.getSize();
             console.log(`[dg-offline] attempt ${attempt}: ${have} bytes already on disk`);
-            const response = await fetch(url, {
+            const response = await withTimeout(fetch(url, {
                 signal: controller.signal,
                 headers: have > 0 ? { Range: `bytes=${have}-` } : undefined,
-            });
+            }), ANSWER_MS);
             if (!response.ok) throw new Error(`dg-mobile.db: HTTP ${response.status}`);
             // A 200 answering a Range request means the server ignored it, or the file changed
             // under us. The body starts at zero, so the prefix we hold is worthless — drop it
@@ -712,7 +718,7 @@ function adopt(candidate, from = ['main']) {
     schemas = from;
     openPackNames = new Set();
     openPackIds = new Set();
-    core.init({ searchDb: nodeSqliteShim(db, from), DG_OFFLINE: '/offline-data/dhammagift' });
+    core.init({ searchDb: nodeSqliteShim(db, from), DG_OFFLINE: '/offline-data/dhammagift', limits: REGEX_LIMITS });
 
     // The same in-memory sutta index initServer() builds on the server, from the same query.
     const skeleton = {};
@@ -748,7 +754,8 @@ function storageHint(plan) {
 // for gzip). There is one way to download — resume, then unpack — so when that does not fit the
 // reader is told how much to free, before anything is transferred.
 // `copyBytes` is what the partial copy holds at its largest: the whole database again for a plain
-// transfer, only the archive (~1/3 of it) for a gzip one.
+// transfer, only the archive (~1/3 of it) for a gzip one - less what of it is on disk already: that is no longer free,
+// and counting it again refused to finish a download for which there was room.
 async function storagePlanFor(dbBytes, copyBytes) {
     if (!dbBytes) return { mode: 'resume', freeBytes: null, neededBytes: null };
     let est;
@@ -756,7 +763,7 @@ async function storagePlanFor(dbBytes, copyBytes) {
     if (!est || !est.quota) return { mode: 'resume', freeBytes: null, neededBytes: null };
     const free = est.quota - (est.usage || 0);
     const headroom = 32 * 1048576;
-    const resumeNeeds = Math.ceil(dbBytes + (copyBytes || dbBytes) * 1.1) + headroom;
+    const resumeNeeds = Math.ceil(dbBytes + (copyBytes ?? dbBytes) * 1.1) + headroom;
     if (free >= resumeNeeds) {
         if (await roomIsReal(resumeNeeds)) return { mode: 'resume', freeBytes: free, neededBytes: resumeNeeds };
         throw new Error(`not enough storage for the offline library: this browser reports ` +
@@ -867,7 +874,8 @@ async function fetchCurrent(pool, distBase, args) {
     const expectedWireBytes = gzip ? manifest.bytes_gz : (manifest && manifest.bytes);
 
     // storagePlanFor() throws before anything is transferred when the download does not fit.
-    const plan = await storagePlanFor(manifest && manifest.bytes, expectedWireBytes);
+    const copyBytes = expectedWireBytes || (manifest && manifest.bytes);
+    const plan = await storagePlanFor(manifest && manifest.bytes, copyBytes && Math.max(0, copyBytes - await partialBytes(scratchName)));
 
     // One attempt, from the transfer to an opened library. On failure the downloaded archive stays
     // on disk: the next attempt continues or re-unpacks it instead of downloading it again.
@@ -1061,11 +1069,15 @@ async function applyPacks(pool, packsBase, want, fileBase) {
     const { wanted, missing, stored } = await planPacks(pool, fileBase || packsBase, want);
     const scratchOf = p => scratchNameFor(packNameFor(p.id, p.build_id), true);
     await cleanScratchExcept(missing.map(scratchOf));
-    await storagePlanFor(missing.reduce((a, p) => a + (p.bytes || 0), 0), Math.max(0, ...missing.map(p => p.bytes_gz || 0)));
+    const toFetch = await Promise.all(missing.map(async p => (p.bytes_gz || p.bytes || 0) - await partialBytes(scratchOf(p))));
+    await storagePlanFor(missing.reduce((a, p) => a + (p.bytes || 0), 0), Math.max(0, ...toFetch));
     await pool.reserveMinimumCapacity(Object.values(stored).flat().length + missing.length + 4);
 
     const total = missing.reduce((a, p) => a + (p.bytes_gz || p.bytes || 0), 0);
     let done = 0;
+    // Cancelled: the packs this run has already unpacked go too. Left behind, a first download kept 277 MB that Settings
+    // calls "not downloaded", and a pack the reader had just refused was opened on the next visit.
+    const dropFetched = () => { for (const p of missing) { const n = packNameFor(p.id, p.build_id); if (!openPackNames.has(n)) { try { pool.unlink(n); } catch (_) {} } } };
     for (const [i, p] of missing.entries()) {
         const target = packNameFor(p.id, p.build_id), scratchName = scratchOf(p), share = p.bytes_gz || p.bytes || 0;
         const step = { pack: p.id, index: i + 1, count: missing.length };
@@ -1081,7 +1093,7 @@ async function applyPacks(pool, packsBase, want, fileBase) {
         try {
             await downloadInto(pool, new URL(p.url || p.file, new URL(`${fileBase || packsBase}/`, self.location.href)).href, target, p.bytes_gz, p.bytes, true, scratchName, true);
         } catch (e) {
-            if (e && e.cancelled) { try { pool.unlink(target); } catch (_) {} await dropScratchAfterCancel(scratchName); }
+            if (e && e.cancelled) { dropFetched(); await dropScratchAfterCancel(scratchName); }
             throw e;
         } finally {
             progressView = null;
@@ -1096,7 +1108,7 @@ async function applyPacks(pool, packsBase, want, fileBase) {
     }
 
     // A delete (or cancel) that came in while this was awaiting: opening the removed names would create empty files.
-    if (cancelRequested) throw cancelledError();
+    if (cancelRequested) { dropFetched(); throw cancelledError(); }
     // The new set opens first; only then the old files go. If it does not open, whatever is on disk is opened again.
     const wasOpen = new Set(openPackNames);
     if (db) { try { db.close(); } catch (_) {} db = null; }
@@ -1459,6 +1471,16 @@ function nativeHas(endpoint) {
     return (id, build) => files.some(f => f.id === id && f.build === build);
 }
 
+// The server's search job (core runRegexJob, dg-fastify.js searchJob/regexSearch): a pattern's answer says when it is only
+// a part - a scan that ran out of time too, which on the server is an error - and the page shows its note.
+async function searchJob(kind, job) {
+    const regex = core.isRegexKeyword(job.keyword);
+    const result = await core.runRegexJob({ kind, plain: !regex, ...job });
+    const scan = result && result.metadata && result.metadata.regex;
+    if (scan && scan.timedOut) scan.truncated = true;
+    return result;
+}
+
 // One operation per endpoint the shim intercepts. Each is the few lines dg-fastify.js's route
 // does around the core — parameter defaults and nothing else. Response building stays in the
 // core, which is the point.
@@ -1475,15 +1497,10 @@ const OPS = {
                 data: {}, wordReport: [], variantSegments: [],
             };
         }
-        return fast
-            ? core.buildFastResponse(keyword, scope, exact, targetLangs, lb, la)
-            : core.buildSearchResponse(keyword, scope, exact, targetLangs, lb, la);
+        return searchJob(fast ? 'fast' : 'full', { keyword, scope, exact, langs: targetLangs, lb, la });
     },
 
-    // Mirrors dg-fastify.js's /search/enrich route step for step. It is more than "enrich the
-    // ids": the skeleton is rebuilt restricted to those ids first, because that is what decides
-    // which segments matched, and the word report is the slow, exact one — by this point
-    // unique_words are already computed, so it costs nothing and agrees with the full /search.
+    // dg-fastify.js's /search/enrich route: the core's enrichResponse, as there.
     async enrich({ q, ids, langs = 'ru,en', scope = 'default', exact = false, lb = 0, la = 0 }) {
         const keyword = core.stripSearchPunctuation(q || '');
         const targetLangs = langs.split(',').map(l => l.trim());
@@ -1492,26 +1509,7 @@ const OPS = {
         if (!requestedIds.length) return { __status: 400, error: 'Parameter "ids" is mandatory.' };
         if (keyword.length < 3) return { data: {}, variantSegments: [] };
 
-        const { searchResults, empty } = await core.buildMatchSkeleton(
-            keyword, scope, exact, targetLangs, lb, la, requestedIds);
-        const suttaIds = Object.keys(searchResults);
-        if (empty || suttaIds.length === 0) return { data: {}, variantSegments: [] };
-
-        await core.enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, scope, lb, la);
-        const sortedData = core.sortSuttaResults(searchResults);
-        let totalMatches = 0;
-        for (const id of suttaIds) totalMatches += sortedData[id].count;
-        const variantSegments = [];   // they come with fast=1 (core/search-core.js enrichResponse)
-        return {
-            data: sortedData,
-            wordReport: core.buildWordReport(searchResults),
-            metadata: {
-                query: keyword, scope, resolvedPrefixes: core.resolveAllowedPrefixes(scope),
-                langs: targetLangs, lb, la, exactMatch: exact,
-                totalFiles: suttaIds.length, totalMatches, hasVariantMatch: variantSegments.length > 0,
-            },
-            variantSegments,
-        };
+        return searchJob('enrich', { keyword, scope, exact, langs: targetLangs, lb, la, ids: requestedIds });
     },
 
     // Mirrors dg-fastify.js's /api/text route. Two things here are easy to get wrong and were:
@@ -1523,7 +1521,7 @@ const OPS = {
         const targetLangs = langs ? langs.split(',').map(l => l.trim())
             : lang ? [lang]
             // Same as dg-fastify.js: a real ?mode= with no lang is one language, not "ru,en".
-            : mode && core.MODE_TABLE[mode] ? ['ru']
+            : mode && core.MODE_TABLE[mode] ? core.translatorLangsFallback(translators) || ['ru']
             // Same as dg-fastify.js: a bare ?translators= names its languages in the keys.
             : core.translatorLangsFallback(translators) || ['ru', 'en'];
         const explicitTranslators = translators ? translators.split(',').map(t => t.trim()) : null;
@@ -1552,10 +1550,17 @@ const OPS = {
         // time). What it means here is "in the offline slice": the server reads the whole corpus and
         // can name more (dn22 has sr and de as well), those are languages this library does not
         // have, and app.js sends a request for them to the server whenever there is a connection.
-        const roster = db.selectObjects(
+        const found = db.selectObjects(
             "SELECT DISTINCT lang, translator FROM texts WHERE sutta_id = ? AND kind = 'translation' AND translator <> 'ai'",
             [suttaId]
         );
+        // the project's order of translators, Sujato last, as dg-fastify.js textRoster (offline he came first)
+        const order = [...new Set(found.map(r => r.lang))];
+        const rank = r => {
+            const k = `${r.lang}_${r.translator}`, i = (core.TRANSLATOR_PRIORITY[r.lang] || []).indexOf(k);
+            return order.indexOf(r.lang) * 10000 + (i >= 0 ? i : k === 'en_sujato' ? 1001 : 1000);
+        };
+        const roster = found.sort((a, b) => rank(a) - rank(b));
         data.availableLangs = [...new Set(roster.map(r => r.lang))];
         data.availableTranslators = roster.map(r => `${r.lang}_${r.translator}`);
         // The single published database holds every edition, so the corpus list is the site's (dg-fastify.js textRoster); with
@@ -1584,7 +1589,11 @@ for (const op of ['search', 'enrich', 'text']) {
     OPS[op] = async function (args) {
         const key = await scriptKey(args && args.script);
         if (args && args.script && !key) return { __needsServer: 'script' };
-        let result = await plain.call(OPS, args);
+        let result;
+        try { result = await plain.call(OPS, args); } catch (e) {
+            if (!e.badRequest) throw e;
+            result = { __status: 400, error: e.message };   // a pattern that cannot be searched: said in the server's words
+        }
         if (key && result && !result.__status) {
             result = op === 'text' ? convertTextResult(result, key, args.mode) : convertSearchResult(result, key);
         }
@@ -1704,9 +1713,13 @@ self.onmessage = async (event) => {
             // Packs: the open library keeps answering until applyPacks swaps it, in one synchronous step. No selection
             // saved (default packs, or a private window): the packs on disk are the selection — never the defaults,
             // which would add packs the reader did not pick (Cakkhu).
-            post({ id, ok: true, result: await (await packsMode(args)
+            const result = await (await packsMode(args)
                 ? applyPacks(pool, args.packsBase || args.distBase, args.packs || Object.keys(storedPacks(pool)), args.packsFileBase)
-                : fetchCurrent(pool, args.distBase)) });
+                : fetchCurrent(pool, args.distBase));
+            // Settings' button goes straight to the update, with no 'open' before it: without this every later request
+            // failed with "database not opened" while the page took the library for ready.
+            ready = Promise.resolve(result);
+            post({ id, ok: true, result });
         } catch (e) { post({ id, ok: false, error: e.message }); }
         return;
     }

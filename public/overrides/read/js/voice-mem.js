@@ -411,7 +411,7 @@ for (let i = state.playlist.length - 1; i >= 0; i--) {
             }
 
             if (memState.pickMode) {
-                const textEl = e.target.closest(".pli-lang, .rus-lang, .eng-lang, .tha-lang");
+                const textEl = e.target.closest('.pli-lang, .rus-lang, .eng-lang, .tha-lang, span[lang][class*="-lang"]');
                 if (textEl) {
                     e.preventDefault();
                     e.stopPropagation(); 
@@ -562,7 +562,7 @@ for (let i = state.playlist.length - 1; i >= 0; i--) {
         if (!memState.lineA) return;
         
         let targetB = memState.lineB || memState.lineA; 
-        const elements = Array.from(document.querySelectorAll('.pli-lang, .rus-lang, .eng-lang, .tha-lang'));
+        const elements = Array.from(document.querySelectorAll('.pli-lang, .rus-lang, .eng-lang, .tha-lang, span[lang][class*="-lang"]'));
         let inRange = false;
         
         elements.forEach(el => {

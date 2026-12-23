@@ -233,13 +233,16 @@ const ttsState = {
   gen: 0,  // bumped by every playCurrentSegment/stopPlayback: an answer that arrives after it is stale
   endIndex: undefined,
   startIndex: undefined, 
-  isNavigating: false 
+  isNavigating: false,
+  starting: null  // { slug } while a start still waits for its text: closing the player or another sutta drops it
 };
 
 // Восстанавливаем сохраненную задержку (в миллисекундах)
 window.TTS_SEGMENT_DELAY = (parseFloat(localStorage.getItem(SEGMENT_DELAY_KEY)) || 0) * 1000;
 
-const synth = window.speechSynthesis;
+// No Web Speech at all (Android WebView: Telegram's and other in-app browsers): a stand-in with no voices. Without it
+// every synth call threw, the first one while this file loads, and nothing played although the DG voice and Google need no Web Speech.
+const synth = window.speechSynthesis || { getVoices: () => [], speak() {}, cancel() {}, addEventListener() {}, removeEventListener() {} };
 
 // playBrowserTTS() only sets utterance.voice when the user picked a custom native voice —
 // otherwise it sets utterance.lang and lets the engine pick a default voice for that tag.
@@ -402,6 +405,7 @@ function toggleSilence(enable) {
                         document.querySelector('.play-main-button')?.click();
                     });
                     navigator.mediaSession.setActionHandler('pause', () => {
+                        if (ttsState.paused) return;  // already (headphones out: the system may have paused the sound itself), not "go on"
                         document.querySelector('.play-main-button')?.click();
                     });
                     navigator.mediaSession.setActionHandler('previoustrack', () => {
@@ -751,7 +755,8 @@ async function fetchSegmentsData(slug) {
   try {
     // The edition the reader chose (owner: TTS reads it, megareader.js dgReadEdition); a line it lacks is read from MS.
     const ed = window.dgReadEdition ? window.dgReadEdition() : 'ms';
-    const response = await fetch(makeJsonUrl(slug) + (ed && ed !== 'ms' ? `?editions=${encodeURIComponent(ed)}` : ''));
+    const response = await fetch(makeJsonUrl(slug) + (ed && ed !== 'ms' ? `?editions=${encodeURIComponent(ed)}` : ''),
+      { signal: AbortSignal.timeout?.(15000) });  // a network that neither answers nor fails: the page's own text is read
     if (!response.ok) return null;
     const data = await response.json();
     // { segments: [{segment, root_text, ...}] } -> { "sn1.8:1.1": "root text" }, the shape the
@@ -873,7 +878,7 @@ async function loadGoogleVoices(apiKey) {
     if (googleVoicesList.length > 0) return googleVoicesList; 
 
     try {
-        const response = await fetch(`https://texttospeech.googleapis.com/v1/voices?key=${apiKey}`);
+        const response = await fetch(`https://texttospeech.googleapis.com/v1/voices?key=${apiKey}`, { signal: AbortSignal.timeout?.(20000) });
         const data = await response.json();
         if (data.voices) {
             // --- ФИЛЬТР БЕЗОПАСНОСТИ ---
@@ -895,7 +900,7 @@ async function loadGoogleVoices(apiKey) {
 
 function setupVoiceSelectors(voices, langSelectId, voiceSelectId, storageKey, defaultConfig) {
     const langSelect = document.getElementById(langSelectId);
-    const voiceSelect = document.getElementById(voiceSelectId);
+    let voiceSelect = document.getElementById(voiceSelectId);
     
     if (!langSelect || !voiceSelect) return;
 
@@ -981,6 +986,7 @@ function setupVoiceSelectors(voices, langSelectId, voiceSelectId, storageKey, de
     
     const newVoiceSelect = voiceSelect.cloneNode(true);
     voiceSelect.parentNode.replaceChild(newVoiceSelect, voiceSelect);
+    voiceSelect = newVoiceSelect;  // renderVoices fills the list on the page, not the replaced one
 
     newLangSelect.onchange = () => {
         const newLang = newLangSelect.value;
@@ -1503,7 +1509,8 @@ async function fetchGoogleAudio(text, lang, rate, apiKey) {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout?.(20000)  // as for the DG voice: a dead network left the reading waiting for good
     });
 
     const data = await response.json();
@@ -1718,14 +1725,24 @@ async function prepareTextData(slug) {
     });
   };
 
+  // Each segment's elements, gathered once: looking through all of them for every segment took seconds on a long sutta
+  // (dn16: 1590 segments), on every start, mode switch and A-B pass.
+  const byId = (list) => {
+    const map = new Map();
+    list.forEach(el => { const id = getElementId(el); if (map.has(id)) map.get(id).push(el); else map.set(id, [el]); });
+    return map;
+  };
+  const nodesById = byId(allNodesInOrder), paliById = byId(paliElements), trnById = byId(translationElements);
+  const jsonIndex = new Map(jsonKeys.map((key, i) => [key, i]));
+
   allIds.forEach(id => {
     if (resultRows) {
-      const row = allNodesInOrder.find(el => getElementId(el) === id)?.closest('tr');
+      const row = nodesById.get(id)?.[0].closest('tr');
       if (row && row !== lastRow) { lastRow = row; pushTitle(row); }
     }
-    const segPali = Array.from(paliElements).filter(el => getElementId(el) === id);
+    const segPali = paliById.get(id) || [];
     const paliElement = segPali[paliCol] || segPali[0] || null;
-    const segTranslations = Array.from(translationElements).filter(el => getElementId(el) === id);
+    const segTranslations = trnById.get(id) || [];
     const trnEl1 = segTranslations[trnCol] || segTranslations[0] || null;
     const trnEl2 = segTranslations.length > 1 ? segTranslations[segTranslations.length - 1] : null;
     
@@ -1737,8 +1754,8 @@ async function prepareTextData(slug) {
     if (cleanJsonMap[id] && paliCol === 0) {
       paliDev = cleanJsonMap[id];
       paliIast = iastJsonMap[id];
-      const currentIndex = jsonKeys.indexOf(id);
-      if (currentIndex !== -1) {
+      const currentIndex = jsonIndex.get(id);
+      if (currentIndex !== undefined) {
         let lookAheadIndex = currentIndex + 1;
         while (lookAheadIndex < jsonKeys.length) {
           const nextKey = jsonKeys[lookAheadIndex];
@@ -2034,6 +2051,7 @@ async function playCurrentSegment() {
  const gen = ++ttsState.gen;
  await dgVoicesReady();  // resolved after the first line: no delay then
  if (gen !== ttsState.gen) return;  // a newer line, sutta or a stop came in meanwhile
+ if (!ttsState.speaking) return;  // closed right after Play, before the first line: it asked for the audio and kept the screen on
  
  if (window.ttsDelayTimeout) clearMediaTimeout(window.ttsDelayTimeout);
  console.log('[dg-voice] phrase', ttsState.currentIndex, Date.now());  // progress in logcat with the screen off (Test Lab)
@@ -2073,7 +2091,7 @@ async function playCurrentSegment() {
        clearTtsStorage(); 
     } else {
        localStorage.setItem(LAST_SLUG_KEY, getSavedSlugName(ttsState.currentSlug));
-       localStorage.setItem(LAST_INDEX_KEY, ttsState.currentIndex);
+       localStorage.setItem(LAST_INDEX_KEY, ttsState.currentIndex + '|' + item.id);  // the line too: the index is another line in another mode
     }
   }
   
@@ -2248,7 +2266,19 @@ async function playCurrentSegment() {
                   }
               };
 
+              // Something outside the player stopped the sound, or let it go on (a call, another app, headphones pulled out):
+              // the button, the lock screen and the wake lock follow, or the first press of Play only "paused".
+              audio.onpause = audio.onplay = () => {
+                  if (ttsState.googleAudio !== audio || !ttsState.speaking || audio.ended || audio.paused === ttsState.paused) return;
+                  ttsState.paused = audio.paused;
+                  setButtonIcon(audio.paused ? 'play' : 'pause');
+                  if (audio.paused) releaseWakeLock(); else requestWakeLock();
+                  toggleSilence(!audio.paused);
+                  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+              };
+
               audio.onerror = (err) => {
+                  if (gen !== ttsState.gen) return;
                   console.error("Google Audio playback error", err);
                   playBrowserTTS(item.text, targetLang, audioRateBrowser, isPali); 
               };
@@ -2257,6 +2287,9 @@ async function playCurrentSegment() {
                   const playPromise = audio.play();
                   if (playPromise !== undefined) {
                       playPromise.catch(e => {
+                          // AbortError: a quick Next, a speed change or Pause took the clip off before it began - the
+                          // reading stopped there. A clip that cannot be decoded goes to onerror.
+                          if (e.name !== 'NotAllowedError') return;
                           console.warn("Autoplay blocked or failed", e);
                           ttsState.paused = true; 
                           setButtonIcon('play');
@@ -2276,6 +2309,12 @@ async function playCurrentSegment() {
 }
 
 function playBrowserTTS(text, langKey, rate, isPali) {
+  if (!window.speechSynthesis) {  // nothing here can read the line: the player stops on it, Play tries again
+    ttsState.paused = true;
+    setButtonIcon('play');
+    releaseWakeLock();
+    return;
+  }
   if (!wakeLock && !ttsState.paused) {
     requestWakeLock();
   }
@@ -2293,6 +2332,10 @@ function playBrowserTTS(text, langKey, rate, isPali) {
           const savedConfig = JSON.parse(savedConfigRaw);
           const voices = synth.getVoices();
           nativeVoiceSelected = voices.find(v => v.name === savedConfig.name);
+          // One saved voice for every translation: chosen on a Russian page, it read the English text too. A voice of
+          // another language stays only where the device has none of this one.
+          const ofLang = v => v.lang.replace('_', '-').toLowerCase().split('-')[0] === langKey;
+          if (!isPali && nativeVoiceSelected && !ofLang(nativeVoiceSelected) && voices.some(ofLang)) nativeVoiceSelected = null;
       } catch(e) {}
   }
 
@@ -2459,7 +2502,8 @@ async function handleSuttaClick(e) {
 
   // ВАЖНО: Запрашиваем экран мгновенно при любом клике, связанном с воспроизведением.
   // Это синхронный перехват жеста пользователя, который требует iOS Safari.
-  if (dynamicBtn || voiceLink || (playBtn && !e.target.classList.contains('voice-link')) || navBtn) {
+  // Not for a step while paused or stopped: nothing plays, and nothing would let the screen go off again.
+  if (dynamicBtn || voiceLink || (playBtn && !e.target.classList.contains('voice-link')) || (navBtn && ttsState.speaking && !ttsState.paused)) {
       requestWakeLock();
   }
 
@@ -2584,7 +2628,9 @@ async function handleSuttaClick(e) {
     // in a pause the index has already moved on while the highlight is still on the line just read: Pause there
     // restarted that line instead of pausing
     const inPauseAfter = window.ttsDelayTimeout && !window.ttsDelayTimeout.done && activeId === ttsState.playlist[ttsState.currentIndex - 1]?.id;
-    const shouldJump = activeId && (!ttsState.speaking || (activeId !== currentId && !inPauseAfter));
+    // (a search result's name has no id of its own: Pause on it started the list over)
+    const onCurrent = activeId === currentId || (currentItem && activeWordElement === currentItem.element);
+    const shouldJump = activeId && (!ttsState.speaking || (!onCurrent && !inPauseAfter));
 
     if (shouldJump) {
       let globalMode = localStorage.getItem(MODE_STORAGE_KEY) || 'trn';
@@ -2664,9 +2710,9 @@ async function handleSuttaClick(e) {
 // player stays open, and Play starts the sutta now on screen. A re-render of the same text
 // (mode or language switch) is not a change of sutta: rebuildActivePlaylist handles that.
 window.addEventListener('suttaLoaded', e => {
-  if ((e.detail && e.detail.inPlace) || !ttsState.speaking) return;
+  if ((e.detail && e.detail.inPlace) || !(ttsState.speaking || ttsState.starting)) return;
   const now = String(window._currentSlug || '').toLowerCase();
-  const was = String(ttsState.currentSlug || '').split('/').pop().toLowerCase();
+  const was = String((ttsState.starting ? ttsState.starting.slug : ttsState.currentSlug) || '').split('/').pop().toLowerCase();
   if (!now || !was || now === was) return;
   const player = document.getElementById('voice-player-container');
   const open = player && player.classList.contains('active');
@@ -2708,6 +2754,7 @@ function stopPlayback() {
   ttsState.speaking = false;
   ttsState.paused = false;
   ttsState.isNavigating = false;
+  ttsState.starting = null;
   ttsState.currentSlug = null;  // the next Play names its sutta from the page, not from this session
   ttsState.gen++;
   releaseWakeLock();
@@ -2778,9 +2825,21 @@ async function rebuildActivePlaylist(newMode, fromStart) {
   }
 
   const textData = await prepareTextData(ttsState.currentSlug);
+  if (!(ttsState.speaking || ttsState.paused)) return false;  // closed meanwhile
   const newPlaylist = createPlaylistFromData(textData, newMode);
 
-  if (!newPlaylist.length) return false;
+  if (!newPlaylist.length) {  // e.g. Translation where there is none: the reading goes on as it was
+    const modeSelect = document.getElementById('tts-mode-select');
+    if (modeSelect && ttsState.langSettings) { modeSelect.value = ttsState.langSettings.replace('trn2', 'trn'); paintModeChip(); }
+    if (!wasPaused) playCurrentSegment();
+    return false;
+  }
+  // An A-B range is kept by its lines: the same indexes are other lines in the new list
+  if (ttsState.startIndex !== undefined && ttsState.endIndex !== undefined) {
+    const a = ttsState.playlist[ttsState.startIndex]?.id, b = ttsState.playlist[ttsState.endIndex]?.id;
+    const from = newPlaylist.findIndex(item => item.id === a), to = newPlaylist.findLastIndex(item => item.id === b);
+    if (from !== -1 && to !== -1) { ttsState.startIndex = from; ttsState.endIndex = to; }
+  }
 
   let newIndex = 0;
   if (currentId) {
@@ -2850,17 +2909,26 @@ window.refreshTtsLanguage = function () {
 async function startPlayback(container, mode, slug, startIndex = 0) {
   // The chip names what is read: a line tap picks the mode without a change event (or before the player was built
   // from the saved one), and the chip said «Trn» over Pali being read (owner 2026-11-01, app, MS | BJT).
-  const modeSelect = document.getElementById('tts-mode-select'), shown = mode.replace('trn2', 'trn');
-  if (modeSelect && [...modeSelect.options].some(o => o.value === shown)) modeSelect.value = shown;
-  paintModeChip();
+  const showMode = () => {
+    const modeSelect = document.getElementById('tts-mode-select'), shown = mode.replace('trn2', 'trn');
+    if (modeSelect && [...modeSelect.options].some(o => o.value === shown)) modeSelect.value = shown;
+    paintModeChip();
+  };
+  showMode();
+  const start = ttsState.starting = { slug };
   const textData = await prepareTextData(slug);
-  if (!textData.length) {
-    console.warn('Нет данных для воспроизведения');
-    return;
+  if (ttsState.starting !== start) return;  // closed, or another sutta opened, while the text was loading
+  ttsState.starting = null;
+  let playlist = createPlaylistFromData(textData, mode);
+  if (!playlist.length && textData.length) {
+    // Only the other half is here: Pali with no translation (bv1), an article with no Pali. Play did nothing at all.
+    mode = mode === 'pi' ? 'trn' : 'pi';
+    playlist = createPlaylistFromData(textData, mode);
+    showMode();
   }
-  const playlist = createPlaylistFromData(textData, mode);
   if (!playlist.length) {
-    console.warn('Плейлист пуст для режима:', mode);
+    console.warn('Nothing to read here in mode:', mode);
+    if (!ttsState.speaking) releaseWakeLock();  // the click took it
     return;
   }
   
@@ -2890,7 +2958,9 @@ async function startPlayback(container, mode, slug, startIndex = 0) {
   } else {
     if (actualStartIndex === 0 && slug) {
       const lastSlug = localStorage.getItem(LAST_SLUG_KEY);
-      const lastIndex = parseInt(localStorage.getItem(LAST_INDEX_KEY) || '0');
+      const [savedIndex, lastId] = (localStorage.getItem(LAST_INDEX_KEY) || '0').split('|');
+      const lastLine = lastId ? playlist.findIndex(item => item.id === lastId) : -1;
+      const lastIndex = lastLine !== -1 && playlist[savedIndex]?.id !== lastId ? lastLine : parseInt(savedIndex);
       // Оборачиваем текущий слаг в наш хелпер для проверки
       if (lastSlug === getSavedSlugName(slug) && lastIndex < playlist.length) {
         actualStartIndex = lastIndex;
@@ -2899,6 +2969,9 @@ async function startPlayback(container, mode, slug, startIndex = 0) {
 
   }
   
+  // The line read before must not answer any more: its cancelled utterance reports 'interrupted' (that paused the new
+  // reading at once), and the clip set below ends or fails with that line's handlers still on the element.
+  if (ttsState.utterance) ttsState.utterance.onend = ttsState.utterance.onerror = null;
   synth.cancel();
   if (ttsState.googleAudio) {
       ttsState.googleAudio.pause();
@@ -2910,6 +2983,7 @@ async function startPlayback(container, mode, slug, startIndex = 0) {
   if (!window.sharedGoogleAudio) {
       window.sharedGoogleAudio = new Audio();
   }
+  window.sharedGoogleAudio.onended = window.sharedGoogleAudio.onerror = null;
   // Пустой короткий MP3 для снятия блокировки автоплей при клике
   window.sharedGoogleAudio.src = 'data:audio/mp3;base64,//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq';
   window.sharedGoogleAudio.play().catch(e => console.warn('Unlock failed', e));
@@ -4333,7 +4407,10 @@ window.ttsAPI = {
         // the page's own slug: the path mangled to '_sn56_11' was a 404 on every A-B pass (prepareTextData then read the DOM)
         let slug = ttsState.currentSlug || pageVoiceSlug(document.querySelector('.active-word')) || window.location.pathname.replace(/[^a-zA-Z0-9]/g, '_');
         
+        const start = ttsState.starting = { slug };
         const textData = await prepareTextData(slug);
+        if (ttsState.starting !== start) return;  // see startPlayback
+        ttsState.starting = null;
         const playlist = createPlaylistFromData(textData, mode);
         
         if (!playlist.length) return;
