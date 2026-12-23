@@ -506,6 +506,7 @@ function buildVersionedHtml(absHtmlPath) {
     catch { return null; }
     html = html.replace('<div id="dg-announce" hidden></div>', () => `<div id="dg-announce" hidden data-items="${announceItemsAttr()}"></div>`);
     html = stripHtmlComments(html);
+    html = dropElementById(html, 'SearchResultHelp');
     const rewritten = stripInlineComments(html.replace(
         // Also stamps the lazy loadScript('/reader/megareader.js') / ('/spa/toc.js') calls in
         // search/index.html, `s.src = '/spa/toc.js'` (ensureTocAssets) and `css.href = '/assets/...'`
@@ -609,6 +610,23 @@ function buildSlimDataTables() {
     return true;
 }
 const DT_SLIM_OK = (() => { try { return buildSlimDataTables(); } catch (e) { console.warn('DataTables cut failed:', e.message); return false; } })();
+// The old #SearchResultHelp modal: nothing opens it (the Help/Docs portal replaced it), yet its ~1,700 characters of hidden
+// Russian sat in every served page - on a short sutta more than the sutta itself, and Google folded ~80 such text pages
+// into the home page as duplicates (GSC 2026-12-22). Dropped from what the server sends; search/index.html keeps it
+// (dg-app-full builds from it). The element is cut by counting <div> depth from its opening tag.
+function dropElementById(html, id) {
+    const start = html.indexOf(`id="${id}"`);
+    if (start < 0) return html;
+    const open = html.lastIndexOf('<div', start);
+    const re = /<\/?div\b/g;
+    re.lastIndex = open;
+    let depth = 0, m;
+    while ((m = re.exec(html))) {
+        depth += m[0] === '<div' ? 1 : -1;
+        if (depth === 0) return html.slice(0, open) + html.slice(html.indexOf('>', m.index) + 1);
+    }
+    return html;
+}
 function slimDataTables(html) {
     if (!DT_SLIM_OK) return html;
     return html.replace(/\/assets\/js\/datatables\/datatables\.min\.js(\?v=\w+)?/g, `${DT_SLIM_URL}?v=${getAssetVersion(DT_SLIM_PATH)}`);
