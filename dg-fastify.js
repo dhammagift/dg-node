@@ -4806,7 +4806,12 @@ function searchSsrList(q, lang, result, term) {
         ? [['/ru/docs/sutta/', 'Принципы по Суттам'], ['/ru/docs/rationale/', 'Обоснование'], ['/ru/docs/glossary/', 'Глоссарий']]
         : [['/docs/sutta/', 'Principles by the Suttas'], ['/docs/rationale/', 'Rationale'], ['/docs/glossary/', 'Glossary']])
         .map(([h, t]) => `<a href="${SITE}${h}">${t}</a>`).join(' · ');
-    const about = (rendering ? `<p>${esc(term.pali)}: ${ru ? 'перевод Dhamma.Gift' : 'Dhamma.Gift rendering'} — ${esc(rendering)}.</p>` : '') + `<p>${docs}</p>`;
+    // the other key terms of the same group as plain links: nothing else on the site linked to the 133 term pages, Google
+    // knew them from the sitemap alone (audit 2026-12-22)
+    const related = term ? [...SEO_TERMS.values()].filter(x => x.group === term.group && x !== term)
+        .map(x => `<a href="${termPath(x)}${ru ? '?lang=ru' : ''}">${esc(x.pali)}</a>`).join(' · ') : '';
+    const about = (rendering ? `<p>${esc(term.pali)}: ${ru ? 'перевод Dhamma.Gift' : 'Dhamma.Gift rendering'} — ${esc(rendering)}.</p>` : '') + `<p>${docs}</p>` +
+        (related ? `<p>${ru ? 'Связанные термины' : 'Related terms'}: ${related}</p>` : '');
     return `<main class="dg-ssr-results" lang="${ru ? 'ru' : 'en'}"><h1>${head}</h1>${about}${note}<ol>${kept.map(item).join('')}${others.map(item).join('')}</ol></main>`;
 }
 async function sendTextHtml(req, res, dataId, urlId, ref) {
