@@ -3229,7 +3229,7 @@ function ttsUiText() {
     trn: ru ? "Перевод" : "Translation",
     apiKeyTitle: ru ? "Ключ Google Cloud Text-to-Speech" : "Google Cloud Text-to-Speech API key",
     refreshVoices: ru ? "Обновить список голосов" : "Refresh the voice list",
-    resetTts: ru ? "Полный сброс: убрать ключ и скачанные голоса, вернуть системные голоса" : "Full reset: remove the key and downloaded voices, back to system voices",
+    resetTts: ru ? "Полный сброс: убрать ключ и скачанные голоса, вернуть голоса по умолчанию" : "Full reset: remove the key and downloaded voices, back to the default voices",
     engine: ru ? "Голос" : "Voice",
     engineDg: "DG Voice",
     engineNative: ru ? "Системные" : "System",
@@ -3331,8 +3331,8 @@ async function handleTTSSettingChange(e) {
       e.preventDefault();
 
       const resetMessage = window.isRu
-        ? 'Сбросить настройки голоса: отключить Google TTS, удалить API-ключ, удалить скачанные голоса и включить системные голоса?'
-        : 'Reset voice settings: disable Google TTS, remove the API key, delete the downloaded voices, and use system voices?';
+        ? 'Сбросить настройки голоса: отключить Google TTS, удалить API-ключ, удалить скачанные голоса и вернуть голоса по умолчанию?'
+        : 'Reset voice settings: disable Google TTS, remove the API key, delete the downloaded voices, and go back to the default voices?';
         
       if (confirm(resetMessage)) {
           // 1. Список ключей для удаления (чистим старое)
