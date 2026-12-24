@@ -1911,6 +1911,8 @@ body:not(.dg-state-home) #dg-announce { display: none; }
    затемнять весь экран ради маленького меню — перебор, а закрывать по клику мимо нужно. */
 #dg-sheet-backdrop.dg-transparent { background: transparent; }
 
+/* the window takes the focus when it opens (home.js openQuick), for a screen reader; no ring round all of it */
+.dg-sheet:focus { outline: none; }
 .dg-sheet {
     position: fixed;
     left: 0;

@@ -1310,6 +1310,7 @@
 
         var select = document.createElement('select');
         select.className = 'dg-field-input dg-dict-select';
+        select.setAttribute('aria-label', menuLang() === 'ru' ? 'Словарь' : 'Dictionary');
         var current = localStorage.getItem('selectedDict') || 'standalone';
         var split = DictModeShared.splitValue(dictModeGroups, current);
         var ru = menuLang() === 'ru';
@@ -1372,6 +1373,8 @@
         sheet.className = 'dg-sheet';
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
+        sheet.setAttribute('aria-labelledby', 'dg-quick-title');
+        sheet.tabIndex = -1;
         sheet.hidden = true;
         sheet.innerHTML =
             '<div class="dg-sheet-handle"></div>' +
@@ -1401,6 +1404,7 @@
         if (backdrop && !currentSheetKey) backdrop.classList.remove('show');
         if (backdrop) backdrop.classList.remove('dg-above-quick-modal');
         if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (btn && sheet.contains(document.activeElement)) btn.focus({ preventScroll: true });
         setTimeout(function () {
             if (isQuickOpen()) return;
             sheet.hidden = true;
@@ -1437,6 +1441,7 @@
             var label = document.createElement('label');
             label.className = 'dg-scope-label';
             label.textContent = t(g.label, g.fallback);
+            parent.setAttribute('aria-label', label.textContent); // the label is not tied to it (its click is ours below)
             // Клик по подписи бьёт по родительской галке, а не разворачивает список.
             label.addEventListener('click', function () { parent.click(); });
 
@@ -3253,6 +3258,8 @@
 
         if (btn) btn.setAttribute('aria-expanded', 'true');
         showLater(sheet, backdrop, anchored);
+        // the keyboard and a screen reader go into the window (it stayed on the button, the window unheard)
+        sheet.focus({ preventScroll: true });
     }
 
     // ======================================================================

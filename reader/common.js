@@ -143,6 +143,14 @@ function addIconsTo01() {
             }
         };
         playBtn.addEventListener('click', (e) => { e.stopPropagation(); play(); });
+        // a button for the keyboard and screen readers too: it was a bare span, out of the Tab order
+        playBtn.setAttribute('role', 'button');
+        playBtn.tabIndex = 0;
+        playBtn.setAttribute('aria-label', playBtn.title);
+        playBtn.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault(); e.stopPropagation(); play();
+        });
         // Tapped while it was only the server's drawing (search/index.html dgEarlyPlay): the tap is carried out now
         playBtn.dgReady = true;
         const early = window.dgEarlyPlay;

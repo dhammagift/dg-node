@@ -885,6 +885,9 @@ function createPopup() {
     const popup = document.createElement('div');
     popup.classList.add('popup');
     popup.id = 'dg-dict-popup'; // home.js: a phone's Back closes it like the other windows
+    // a named window for screen readers (it was a bare div); the page's language as the rest of this file reads it
+    popup.setAttribute('role', 'dialog');
+    popup.setAttribute('aria-label', window.isRu ? 'Словарь' : 'Dictionary');
     popup.style.position = 'fixed';
     popup.style.maxWidth = '100%';
     popup.style.maxHeight = '1200px';
@@ -909,6 +912,7 @@ function createPopup() {
     const closeBtn = document.createElement('button');
     closeBtn.classList.add('close-btn');
     closeBtn.title = '(Esc)';
+    closeBtn.setAttribute('aria-label', (window.isRu ? 'Закрыть' : 'Close') + ' (Esc)');
     closeBtn.innerHTML = `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" width="17" height="17" fill="currentColor">
             <path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/>
@@ -918,6 +922,7 @@ function createPopup() {
     const openBtn = document.createElement('a');
     openBtn.className = 'open-btn popup-action-btn popup-open-btn';
     openBtn.target = '_blank';
+    openBtn.setAttribute('aria-label', window.isRu ? 'Искать слово' : 'Search for the word');
     openBtn.innerHTML = `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="16" height="16" fill="white" style="transform: scaleX(-1);">
             <path d="M505 442.7l-99.7-99.7c28.4-35.3 45.7-79.8 45.7-128C451 98.8 352.2 0 224 0S-3 98.8-3 224s98.8 224 224 224c48.2 0 92.7-17.3 128-45.7l99.7 99.7c6.2 6.2 14.4 9.4 22.6 9.4s16.4-3.1 22.6-9.4c12.5-12.5 12.5-32.8 0-45.3zM224 384c-88.4 0-160-71.6-160-160S135.6 64 224 64s160 71.6 160 160-71.6 160-160 160z"/>
@@ -957,6 +962,7 @@ function createPopup() {
 
     const iframe = document.createElement('iframe');
     iframe.className = 'popup-iframe';
+    iframe.title = window.isRu ? 'Словарная статья' : 'Dictionary entry';
     iframe.src = '';
 
     const header = document.createElement('div');

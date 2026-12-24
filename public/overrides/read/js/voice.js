@@ -493,7 +493,7 @@ function ensureRatePop() {
   const t = ttsUiText();
   document.body.insertAdjacentHTML('beforeend', `
     <div id="tts-rate-pop" class="tts-win tts-rate-select" role="dialog" aria-label="${t.speed}">
-      <div class="tts-wh"><span class="t"><span data-t="speed">${t.speed}</span> <small id="tts-rate-kind"></small></span><button type="button" class="tts-ib close-tts-win" title="Esc">×</button></div>
+      <div class="tts-wh"><span class="t"><span data-t="speed">${t.speed}</span> <small id="tts-rate-kind"></small></span><button type="button" class="tts-ib close-tts-win" title="Esc" aria-label="${t.close} (Esc)">×</button></div>
       <div id="tts-rate-title" class="tts-rv"></div>
       <div class="tts-rm" data-t="speedSep">${t.speedSep}</div>
       <div class="tts-rl">
@@ -3136,13 +3136,13 @@ function getPlayerHtml() {
   return `
     <div class="tts-container-inner">
       <div class="tts-main-row tts-top">
-        <a href="javascript:void(0)" id="tts-settings-toggle" class="tts-ib" aria-expanded="false" title="${t.settings}">${gi('gear.svg')}</a>
+        <a href="javascript:void(0)" role="button" id="tts-settings-toggle" class="tts-ib" aria-expanded="false" title="${t.settings}">${gi('gear.svg')}</a>
         <div class="tts-controls-row tts-tr">
-          <a href="javascript:void(0)" title="← ↑" class="prev-main-button tts-ib">${gi('backward-step.svg')}</a>
-          <a href="javascript:void(0)" title="Space" class="play-main-button tts-play"><svg class="pp" viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path class="pp-l" d="M7.7 4.5L14.2 8.25L14.2 15.75L7.7 19.5Z"/><path class="pp-r" d="M14.2 8.25L20.7 12L20.7 12L14.2 15.75Z"/></svg></a>
-          <a href="javascript:void(0)" title="→ ↓" class="next-main-button tts-ib">${gi('forward-step.svg')}</a>
+          <a href="javascript:void(0)" role="button" title="← ↑" aria-label="${t.prev} (← ↑)" class="prev-main-button tts-ib">${gi('backward-step.svg')}</a>
+          <a href="javascript:void(0)" role="button" title="Space" aria-label="${t.playPause} (Space)" class="play-main-button tts-play"><svg class="pp" viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true"><path class="pp-l" d="M7.7 4.5L14.2 8.25L14.2 15.75L7.7 19.5Z"/><path class="pp-r" d="M14.2 8.25L20.7 12L20.7 12L14.2 15.75Z"/></svg></a>
+          <a href="javascript:void(0)" role="button" title="→ ↓" aria-label="${t.next} (→ ↓)" class="next-main-button tts-ib">${gi('forward-step.svg')}</a>
         </div>
-        <a href="javascript:void(0)" title="Esc" class="tts-ib close-tts-btn">&times;</a>
+        <a href="javascript:void(0)" role="button" title="Esc" aria-label="${t.close} (Esc)" class="tts-ib close-tts-btn">&times;</a>
       </div>
 
       <div class="tts-chips">
@@ -3204,6 +3204,9 @@ function ttsUiText() {
     offStaleT: () => ru ? "Есть обновление" : "Update available",
     offNonetT: ru ? "Нет сети: читает голос устройства" : "No network: the device's voice reads",
     close: ru ? "Закрыть" : "Close",
+    prev: ru ? "Предыдущая строка" : "Previous line",
+    playPause: ru ? "Пуск / пауза" : "Play / pause",
+    next: ru ? "Следующая строка" : "Next line",
     offGet: ru ? "Скачать" : "Download",
     offDel: ru ? "Удалить" : "Remove",
     offUpd: ru ? "Обновить" : "Update",
@@ -3699,7 +3702,7 @@ function renderVoiceWin() {
   const panel = document.getElementById('tts-advanced-settings');
   const key = panel?.querySelector('.api-key-block') || win.querySelector('.api-key-block');
   if (key && panel && key.parentNode !== panel) panel.appendChild(key);
-  const x = '<button type="button" class="tts-ib close-tts-win" title="Esc">×</button>';
+  const x = `<button type="button" class="tts-ib close-tts-win" title="Esc" aria-label="${t.close} (Esc)">×</button>`;
   const step = (label, to) => `<button type="button" class="cr" data-vto="${to}">${label}</button><span class="sep">›</span>`;
   let html;
   if (!l) {

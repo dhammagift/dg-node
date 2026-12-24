@@ -2873,6 +2873,8 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
      staying empty until the real header lands (or hidden entirely in reader state) reads as a
      normal loading gap, not as wrong content flashing before the right one. -->
 <h3 class="pl-2 resultheader ml-2" id="dynamicHeader"></h3>
+<!-- read out by screen readers once the results are in (renderResultHeader) -->
+<div id="dg-results-live" class="visually-hidden" role="status"></div>
 
 </div>
 <!-- /.table-wrapper -->
@@ -4521,6 +4523,9 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         var newTitle = qStr + ' · ' + stats;
 
         document.title = newTitle + " - Dhamma.gift";
+        // a screen reader hears the counts when the results come; the same text again (the enrich's redraw) is not repeated
+        var live = document.getElementById('dg-results-live');
+        if (live && live.textContent !== newTitle) live.textContent = newTitle;
         // Заголовок собирается из пользовательского запроса — только через DOM/textContent,
         // никакой разметки из строки.
         var $head = $('.resultheader');

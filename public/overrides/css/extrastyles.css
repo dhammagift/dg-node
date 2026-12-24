@@ -1350,6 +1350,7 @@ p .quoteLink-start {
 a.quoteLink::before,
 a.quoteLink-start::before {
   content: '✦';
+  content: '✦' / ''; /* screen readers skip the star: it marks an invisible link, not text */
 }
 
 

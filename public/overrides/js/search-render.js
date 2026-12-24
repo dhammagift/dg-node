@@ -1223,7 +1223,7 @@ window.DgSearchRender = (function () {
                             titleHtml = '';
                         }
 
-                        return '<strong class="' + paliClass + '">' + titlePali + '</strong> ' + titleHtml;
+                        return '<strong class="' + paliClass + '" lang="pi">' + titlePali + '</strong> ' + titleHtml;
                     }
                 },
                 // 3: Words
@@ -1234,7 +1234,7 @@ window.DgSearchRender = (function () {
                         if (data && data.length) {
                             // a word met only in the variant lines leaves with them (the eye, body.dg-novar)
                             var varWords = row.variant_words || [];
-                            return '<span class="pli-lang inputscript-ISOPali text-muted">' + data.map(function (w) {
+                            return '<span class="pli-lang inputscript-ISOPali text-muted" lang="pi">' + data.map(function (w) {
                                 var h = highlightText(w, activeState.highlightWord);
                                 return varWords.indexOf(w) === -1 ? h : '<span class="dg-var-word">' + h + '</span>';
                             }).join(' ') + '</span>';
@@ -1246,7 +1246,7 @@ window.DgSearchRender = (function () {
                         // output uses (not text-muted) — coloring it only after the real data
                         // lands was a visible re-color flicker on every row for no reason.
                         if (row.__enriched === false && activeState.highlightWord) {
-                            return '<span class="pli-lang inputscript-ISOPali"><b class="match finder">' + escapeHtml(activeState.highlightWord) + '</b></span>';
+                            return '<span class="pli-lang inputscript-ISOPali" lang="pi"><b class="match finder">' + escapeHtml(activeState.highlightWord) + '</b></span>';
                         }
                         return '';
                     }
@@ -1342,8 +1342,10 @@ window.DgSearchRender = (function () {
                             var urlwithanchor = row.sutta_id + (seg.segment.includes(':') ? ':' + seg.segment.split(':')[1] : '');
                             var textUrl = buildSuttaUrl(row.sutta_id, seg.segment, highlightWord);
 
-                            var unhiddenlink = '<a target="_blank" class="fdgLink quoteLink-start text-reset text-decoration-none" href="' + textUrl + '" data-slug="' + urlwithanchor + '"></a>';
-                            var hiddenlink = '<a target="_blank" class="fdgLink quoteLink text-white text-decoration-none" href="' + textUrl + '" data-slug="' + urlwithanchor + '"></a>';
+                            // a screen reader names the start link by its line and skips the end one (same target): it heard "link" twice a line
+                            var linkName = (window.siteLanguage === 'ru' ? 'Открыть ' : 'Open ') + urlwithanchor;
+                            var unhiddenlink = '<a target="_blank" class="fdgLink quoteLink-start text-reset text-decoration-none" href="' + textUrl + '" data-slug="' + urlwithanchor + '" aria-label="' + linkName + '"></a>';
+                            var hiddenlink = '<a target="_blank" class="fdgLink quoteLink text-white text-decoration-none" href="' + textUrl + '" data-slug="' + urlwithanchor + '" aria-hidden="true" tabindex="-1"></a>';
 
                             if (paliText) {
                                 var contextClass = isContext ? "opacity-90" : "";

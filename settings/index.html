@@ -1805,5 +1805,22 @@ applyLang();
 <script>try { var dgPinchHost = window.parent !== window ? window.parent : window;
   var dgPinchOn = sessionStorage.getItem('dgPinchDemo') === '1' || ((dgPinchHost.document.documentElement.classList.contains('dg-app')) && sessionStorage.getItem('dgPinchDemo') !== '0');
   if (dgPinchOn) { var dgPs = document.createElement('script'); dgPs.src = '/assets/js/pinch-size-demo.js'; document.head.appendChild(dgPs); } } catch (e) {}</script>
+<script>
+// Screen readers: each row's switch or list is named by the row's title and described by its note - the title is a <p>,
+// not a <label>, so a control was read as a bare "checkbox". Rows drawn later (books, voices) are caught as they come.
+(function () {
+  function name() {
+    document.querySelectorAll('.row').forEach(function (r) {
+      var c = r.querySelector('.row-control input, .row-control select');
+      var t = r.querySelector('.row-title'), d = r.querySelector('.row-desc');
+      if (!c || !t || !t.id || c.hasAttribute('aria-labelledby') || c.hasAttribute('aria-label') || (c.labels && c.labels.length)) return;
+      c.setAttribute('aria-labelledby', t.id);
+      if (d && d.id) c.setAttribute('aria-describedby', d.id);
+    });
+  }
+  name();
+  new MutationObserver(name).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
