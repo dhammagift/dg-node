@@ -313,6 +313,10 @@ function composeCensus(all, query, limit) {
             defines: definesTerm(segs),
         };
     });
+    // A word of a translation ("черепаха", "tortoise") occurs in no Pali line: every count was 0 and the order fell back
+    // to ids (Gemini review 2026-12-13). The matched lines are counted then, as for a pattern.
+    const notInPali = !isPattern && scored.length > 0 && !scored.some(x => x.hits > 0);
+    if (notInPali) for (const x of scored) x.hits = x.segs.length;
     // Sort for an agent, most useful first. A sutta that DEFINES the term comes before one
     // merely NAMED after it: an agent that reads only the top of the list should get the
     // canon's own definition ("Katamā ca, bhikkhave, taṇhā? … ayaṃ vuccati taṇhā") rather than
@@ -380,7 +384,7 @@ function composeCensus(all, query, limit) {
             + ` — ${scored.length - kept.length} more matched and are not listed. `
             + `totalFiles is the true count: pass a larger limit, or limit: "all", for more.`;
     }
-    return { scored, kept, truncated };
+    return { scored, kept, truncated, notInPali };
 }
 
 // list_structure without a prefix scans every translation row (0.7 s); dg.db changes only with a restart.
@@ -422,7 +426,7 @@ function getServer() {
         if (answer.error) return asText({ error: answer.error }, true);
         const r = answer.result || {};
         const all = r.data && typeof r.data === 'object' ? r.data : {};
-        const { scored, kept, truncated } = composeCensus(all, query, limit);
+        const { scored, kept, truncated, notInPali } = composeCensus(all, query, limit);
 
         const metadata = {
             query,
@@ -436,8 +440,8 @@ function getServer() {
         if (truncated) metadata.truncated = truncated;
         // Found, but the words occur in no Pali line: the hits are in translations only (an English or Russian query).
         // Say so instead of a list of zeros ordered by nothing (owner 2026-12-14: the agent must know it has left the Pali).
-        if (scored.length && !isRegexKeyword(query) && !scored.some(x => x.hits > 0)) {
-            metadata.not_in_pali = 'These words occur in translations only, in no Pali line: "matches" is 0 throughout and the order means nothing. '
+        if (notInPali) {
+            metadata.not_in_pali = 'These words occur in translations only, in no Pali line: "matches" counts the matched lines, not the word in the Pali. '
                 + 'A translator\'s wording is not the Pali. Search again with the Pali term (e.g. dukkha, not "suffering"; the dictionary tool gives it), '
                 + 'or pass include_translations: true with langs to see the translated lines.';
         }
