@@ -211,7 +211,10 @@ window.DgSearchRender = (function () {
     // обновлении данных, так что всегда отражает текущий язык независимо от гонки с i18n.
     function applyHeaderTitles(tableApi, titles) {
         titles.forEach(function (title, idx) {
-            $(tableApi.column(idx).header()).text(title);
+            // only the title's own span: the sort arrows (and their button for the keyboard) stand beside it in the
+            // same cell, and .text() on the cell wiped them on every second render
+            var $th = $(tableApi.column(idx).header()), $title = $th.find('.dt-column-title');
+            ($title.length ? $title : $th).text(title);
         });
     }
 
