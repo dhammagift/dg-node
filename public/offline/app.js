@@ -448,8 +448,32 @@
     // A platform that transfers the archive itself (the Android/iOS app: dgPlatform.prepareArchive) is told too: the worker
     // is not the one downloading then, and without this the native transfer finished and the cancelled library was imported.
     var cancels = 0;
+    // One line for everything this site downloads: the library waits for a voice on the way, a voice for the library
+    // (read/js/voice-offline.js takes the same lock; in every tab, first come first served).
+    var leaveLine = null;
+    function inLine(job) {
+        if (!navigator.locks || typeof AbortController !== 'function') return job();
+        var ctl = new AbortController();
+        leaveLine = function () { ctl.abort(); };
+        var tell = function () {   // not its turn yet: the card says why nothing moves
+            window.dispatchEvent(new CustomEvent('dg:dl-progress', { detail: { loaded: 0, total: 0, phase: 'download', done: false,
+                titleRu: 'Библиотека — в очереди, после голоса', titleEn: 'The library is queued, after the voice' } }));
+        };
+        var told = setTimeout(tell, 500);
+        return navigator.locks.request('dg-download', { signal: ctl.signal }, function () {
+            clearTimeout(told);
+            leaveLine = null;
+            // the apps' downloader has a line of its own, and the voices are in it already
+            try { if (platform.preparePacks && /"vid"/.test((localStorage.getItem('dg_voice_queue') || '').replace(/{[^}]*"err"[^}]*}/g, ''))) tell(); } catch (e) { /* no storage */ }
+            return job();
+        }).catch(function (e) {
+            clearTimeout(told);
+            throw ctl.signal.aborted ? Object.assign(new Error('download cancelled'), { cancelled: true }) : e;
+        });
+    }
     window.dgCancelOfflineDownload = function () {
         cancels++;
+        if (leaveLine) leaveLine();
         if (platform.cancelArchive) {
             try { Promise.resolve(platform.cancelArchive()).catch(function () { /* the worker's abort below still runs */ }); } catch (e) { /* same */ }
         }
@@ -822,21 +846,20 @@
             if (!ok) throw new Error('offline-data-download-declined');
             try { localStorage.setItem(STARTED_KEY, '1'); } catch (e) { /* private mode */ }
             var cancelsBefore = cancels;
-            return prepareArchive(kind).then(function () {
+            return inLine(function () { return prepareArchive(kind).then(function () {
                 // The x while the platform was transferring: whatever it got (or the worker would fetch next) is not imported.
                 if (cancels !== cancelsBefore) throw Object.assign(new Error('download cancelled'), { cancelled: true });
-            });
-        }).then(function () {
-            // 'update' replaces a copy that is already there; 'open' adopts an existing one or
-            // downloads when there is none. Both leave a working copy in place until the new file
-            // is proven (db-worker.js's fetchCurrent).
-            var opts = workerOpts();
-            // only a hint: where no packs are published the worker downloads the single library as before
-            var first = PACKS_ON && firstPacks(kind);
-            if (first) opts.firstPacks = first;
-            return kind === 'update'
-                ? call('update', opts)
-                : call('open', Object.assign({ download: true }, opts));
+                // 'update' replaces a copy that is already there; 'open' adopts an existing one or
+                // downloads when there is none. Both leave a working copy in place until the new file
+                // is proven (db-worker.js's fetchCurrent).
+                var opts = workerOpts();
+                // only a hint: where no packs are published the worker downloads the single library as before
+                var first = PACKS_ON && firstPacks(kind);
+                if (first) opts.firstPacks = first;
+                return kind === 'update'
+                    ? call('update', opts)
+                    : call('open', Object.assign({ download: true }, opts));
+            }); });
         }).then(function (result) {
             markLocal(result);
             cacheDictionary();   // background: the library is usable, the dictionary can follow
@@ -1633,6 +1656,13 @@
     // ---------------------------------------------------------------------------------------
 
     installFetchShim();
+
+    // Offline voices asked for and not here yet: this page goes on with them (read/js/voice-offline.js)
+    try {
+        if (!inOwnFrame && localStorage.getItem('dg_voice_queue')) setTimeout(function () {
+            import('/read/js/voice-offline.js').then(function (m) { m.resume(); }).catch(function (e) { log('the voice queue could not go on:', e && e.message); });
+        }, 3000);
+    } catch (e) { /* no storage */ }
 
     if (inOwnFrame) {
         probeSettled = true;

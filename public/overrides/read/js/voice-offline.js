@@ -7,12 +7,19 @@
 // deletes every cache but its own on each deploy). Synthesis runs in a worker, so the page does not freeze.
 // Same code in the browser, the PWA and the apps (Capacitor WebView).
 // voice.js imports this only once a voice is downloaded (localStorage dg_voice_offline: ids, comma-separated) or on a
-// download / the offline voices window.
+// download / the offline voices window; Settings to go on with the queue below.
+//
+// Downloads go through the offline library's downloader and stand in one queue with it (owner 2026-11-30): in the apps the
+// native one (DgDownload, goes on with the app minimised), elsewhere public/offline/db-worker.js. The voices asked for are in
+// localStorage dg_voice_queue ([{vid, name, p: share done, err}]), so that every page shows them, any page can cancel one (it
+// is taken off the list) and the next page goes on with them.
 const APIS = [...(self.DG_TTS_URL ? [self.DG_TTS_URL.replace(/\/pali$/, '/offline/')] : []),  // as voice.js's DG_TTS_URLS
               'https://api.dhamma.gift/api/tts/offline/', 'https://api2.dhamma.gift/api/tts/offline/', '/api/tts/offline/'];
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
 export const WASM_BYTES = 14239897;  // ort-wasm-simd-threaded.wasm of 1.30.0: sizes and progress only
-const KEY = 'dg_voice_offline', STALE = 'dg_voice_offline_stale';
+const WASM_SHA = '3398c10d07d229bd91b364548e130e0e51a8e5704b88c7c083ebbeb78842dee2';
+const KEY = 'dg_voice_offline', STALE = 'dg_voice_offline_stale', QUEUE = 'dg_voice_queue';
+const OPFS = 'dg-voice.';  // the files on the way, in OPFS: not the library's prefix, which is swept with the library
 
 export const ids = () => (localStorage.getItem(KEY) || '').split(',').filter(Boolean);
 const notStale = vid => localStorage.setItem(STALE, (localStorage.getItem(STALE) || '').split(',').filter(x => x && x !== vid).join(','));
@@ -40,17 +47,18 @@ const migrated = get('meta').then(async m => {
 }).catch(() => {});
 
 // ms: a time limit for each server on its own - one for all of them was used up by the first that hangs
-async function fetchAny(name, init, ms) {
+async function fetchList(urls, init, ms) {
   let err;
-  for (const base of name.startsWith('http') ? [''] : APIS) {
+  for (const url of urls) {
     try {
-      const r = await fetch(base + name, ms ? { ...init, signal: AbortSignal.timeout(ms) } : init);
+      const r = await fetch(url, ms ? { ...init, signal: AbortSignal.timeout(ms) } : init);
       if (r.ok) return r;
-      err = new Error(base + name + ' HTTP ' + r.status);
+      err = new Error(url + ' HTTP ' + r.status);
     } catch (e) { err = e; }
   }
   throw err;
 }
+const fetchAny = (name, init, ms) => fetchList(name.startsWith('http') ? [name] : APIS.map(base => base + name), init, ms);
 
 // What the service offers: {rules, data, voices: {id: {label, bytes, tag}}}
 export const offer = () => fetchAny('pali-ipa.json', {}, 8000).then(r => r.json());
@@ -88,44 +96,226 @@ async function missing(o, v) {
   return want;
 }
 
-// onProgress(share 0..1, bytes done, bytes total); signal: an AbortSignal to cancel. Nothing is stored until all is in.
-export async function download(vid, onProgress = () => {}, signal) {
+// --- The queue ---
+
+export const queue = () => { try { return JSON.parse(localStorage.getItem(QUEUE)) || []; } catch (e) { return []; } };
+function setQueue(list) {
+  if (list.length) localStorage.setItem(QUEUE, JSON.stringify(list)); else localStorage.removeItem(QUEUE);
+  window.dispatchEvent(new CustomEvent('dg:voice-queue', { detail: list }));  // (other pages get the storage event)
+}
+const waiting = vid => queue().find(j => j.vid === vid && !j.err);
+const coming = () => queue().filter(j => !j.err || j.err === 'net');
+const note = (vid, patch) => setQueue(queue().map(j => j.vid === vid ? { ...j, ...patch } : j));
+const running = new Map();  // vid -> AbortController: the ones this page has taken on
+const names = new Map();    // vid -> its prepared job: the files that are its own while it is running
+
+export function enqueue(vid, name) {
+  const rest = queue().filter(j => j.vid !== vid || !j.err);  // one that failed starts over at the end
+  if (!rest.some(j => j.vid === vid)) rest.push({ vid, name, p: 0 });
+  setQueue(rest);
+  run();
+}
+// No vid: all of them
+export async function cancel(vid) {
+  setQueue(queue().filter(j => vid && j.vid !== vid));
+  stopCancelled();
   await migrated;
-  const o = await offer();
+  await tidy();
+}
+// Another page took it off the list, or this one did
+function stopCancelled() {
+  let any = false;
+  for (const [vid, ctrl] of running) if (!queue().some(j => j.vid === vid)) { ctrl.abort(); running.delete(vid); any = true; }
+  return any;
+}
+window.addEventListener('storage', e => { if ((e.key === QUEUE || e.key === null) && stopCancelled()) tidy().catch(() => {}); });
+// A page opened, or the network came back: on with what was cut off
+export function resume() {
+  if (window.top !== window) return;  // (Settings in its sheet: the page around it does)
+  if (queue().some(j => j.err === 'net')) setQueue(queue().map(j => j.err === 'net' ? { ...j, err: undefined } : j));
+  run();
+}
+window.addEventListener('online', resume);
+
+// The one line everything this site downloads stands in: a Web Lock, first come first served, in all tabs. The library's
+// transfer takes the same one (public/offline/app.js). Without locks, one after another on this page.
+let line = Promise.resolve();
+const inLine = (job, signal) => navigator.locks ? navigator.locks.request('dg-download', { signal }, job) : (line = line.then(job, job));
+
+let retryAt;
+async function run() {
+  await migrated;
+  for (const { vid, err } of queue()) {
+    if (err || running.has(vid)) continue;
+    const ctrl = new AbortController(), { signal } = ctrl;
+    running.set(vid, ctrl);
+    // (its turn has come: another tab may have fetched it meanwhile)
+    const job = async () => { if (!signal.aborted && waiting(vid)) await download(vid, signal); };
+    // the native downloader has its own line, and must have them all before the app leaves the screen
+    (native() ? job() : inLine(job, signal)).catch(e => {
+      if (signal.aborted) return;
+      const err = why(e);
+      console.warn('[dg-voice] ' + vid + ' was not downloaded (' + err + '):', e);
+      note(vid, { err });
+      clearTimeout(retryAt);
+      if (queue().some(j => j.err === 'net')) retryAt = setTimeout(resume, 60000);
+    }).then(() => {
+      if (running.get(vid) === ctrl) running.delete(vid);
+      return tidy();
+    }).then(run, () => {});
+  }
+}
+// space / server: said, and left to the person; net: goes on by itself
+function why(e) {
+  const text = `${e?.name} ${e?.message || e}`;
+  if (/space|quota/i.test(text)) return 'space';
+  return !navigator.onLine || /fetch|load failed|network|stalled|time|no data|HTTP 5|ended|resolve|connect|stream|reset|reach|lost/i.test(text) ? 'net' : 'server';
+}
+
+// Nothing stays behind: the half and whole files, and the prepared parts, of voices that are not on the way any more
+async function tidy() {
+  const jobs = await Promise.all(coming().map(j => get('job:' + j.vid)));
+  const vids = jobs.map(j => j?.vid);
+  const old = ((await idb('readonly', s => s.getAllKeys())) || []).filter(k => String(k).startsWith('job:') && !vids.includes(k.slice(4)));
+  if (old.length) await idb('readwrite', s => old.forEach(k => s.delete(k)));
+  await dropShared();
+  // (counted at the last moment: a voice taken on while this was reading is on the list too)
+  const keep = [...jobs, ...[...running.keys()].map(vid => names.get(vid))].flatMap(j => j ? j.files.map(f => f.name) : []);
+  if (native()) await native().voiceClear({ keep: JSON.stringify(keep) }).catch(() => {});
+  try {
+    const root = await navigator.storage.getDirectory();
+    for await (const name of root.keys()) {
+      if (name.startsWith(OPFS) && !keep.includes(name.slice(OPFS.length))) await root.removeEntry(name).catch(() => {});
+    }
+  } catch (e) {}  // no OPFS here: nothing was put there
+}
+
+// --- One voice ---
+
+// Everything small is fetched now, the files are named with their servers. Kept until the voice is stored: the native
+// downloader may end with the page asleep and the network gone by the time it wakes.
+async function prepare(vid) {
+  const kept = await get('job:' + vid);
+  let o;
+  try { o = await offer(); } catch (e) { if (kept) return kept; throw e; }
   const v = o.voices[vid];
   if (!v) throw new Error('voice ' + vid + ' is not offered offline');
-  const want = await missing(o, v), shared = want.some(w => w[0] === 'wasm');
-  const total = v.bytes + want.reduce((n, w) => n + w[2], 0);
-  const est = await navigator.storage?.estimate?.().catch(() => null);
-  if (est && est.quota - est.usage < total * 1.1) throw new Error('no space');
-  let done = 0;
-  const tick = n => { done += n; onProgress(Math.min(done / total, 1), done, total); };
-  const extra = want.filter(w => w[1]);
-  const [model, json, engine, wasm, ort, esJs, ...esFiles] = await Promise.all([
-    fetchAny(vid + '.onnx', { signal }).then(r => bytes(r, tick)),
-    fetchAny(vid + '.onnx.json', { signal }).then(r => r.json()),
-    fetchAny('pali-tts.js', { signal }).then(r => r.text()),
-    shared ? fetchAny(ORT + 'ort-wasm-simd-threaded.wasm', { signal }).then(r => bytes(r, tick)) : null,
-    shared ? fetchAny(ORT + 'ort.wasm.bundle.min.mjs', { signal }).then(r => r.text()) : null,
-    extra.length ? fetchAny('espeak.mjs', { signal }).then(r => r.text()) : null,
-    ...extra.map(w => fetchAny(w[1], { signal }).then(r => bytes(r, tick))),
+  const want = (await missing(o, v)).map(w => w[0]), es = want.some(k => k.startsWith('espeak'));
+  const at = file => APIS.map(base => new URL(base + file, window.dgPlatform?.onlineBase || location.origin).href);
+  const files = [{ key: 'model:' + vid, name: `${vid}.${(v.sha256 || v.tag).slice(0, 12)}.onnx`, bytes: v.bytes, sha256: v.sha256, urls: at(vid + '.onnx') }];
+  if (want.includes('wasm')) files.push({ key: 'wasm', name: 'ort-1.30.0.wasm', bytes: WASM_BYTES, sha256: WASM_SHA, urls: [ORT + 'ort-wasm-simd-threaded.wasm'] });
+  for (const pack of ['core', v.lang]) {
+    if (want.includes('espeak:' + pack)) files.push({ key: 'espeak:' + pack, name: `espeak-${pack}.${o.espeak.tag}.bin`, bytes: o.espeak[pack], urls: at(`espeak-${pack}.bin`) });
+  }
+  const text = r => r.text(), ms = 30000;
+  const [json, engine, ort, esJs, esWasm] = await Promise.all([
+    fetchAny(vid + '.onnx.json', {}, ms).then(r => r.json()),
+    fetchAny('pali-tts.js', {}, ms).then(text),
+    want.includes('wasm') ? fetchAny(ORT + 'ort.wasm.bundle.min.mjs', {}, ms).then(text) : null,
+    es ? fetchAny('espeak.mjs', {}, ms).then(text) : null,
+    es ? fetchAny('espeak.wasm', {}, ms).then(r => r.blob()) : null,
   ]);
-  if (signal?.aborted) throw new DOMException('cancelled', 'AbortError');
-  await idb('readwrite', s => {
-    s.put({ vid, label: v.label, lang: v.lang || 'pi', gain: v.gain || 1, tag: v.tag, json }, 'meta:' + vid);
-    s.put(model, 'model:' + vid);
-    s.put({ rules: o.rules, data: o.data, respell: o.respell }, 'rules');
-    s.put(engine, 'engine');
-    s.put(o.engine, 'engine-tag');
-    if (shared) { s.put(wasm, 'wasm'); s.put(ort, 'ort'); }
-    if (esJs) { s.put(esJs, 'espeak-js'); s.put(o.espeak.tag, 'espeak-tag'); }
-    extra.forEach((w, i) => s.put(esFiles[i], w[0]));
+  const job = { vid, files, commas: o.commas, put: {
+    ['meta:' + vid]: { vid, label: v.label, lang: v.lang || 'pi', gain: v.gain || 1, tag: v.tag, json },
+    rules: { rules: o.rules, data: o.data, respell: o.respell }, engine, 'engine-tag': o.engine,
+    ...(ort && { ort }), ...(es && { 'espeak-js': esJs, 'espeak-wasm': esWasm, 'espeak-tag': o.espeak.tag }) } };
+  if (waiting(vid)) await idb('readwrite', s => s.put(job, 'job:' + vid));
+  return job;
+}
+
+// Nothing is stored until all is in.
+async function download(vid, signal) {
+  const job = await prepare(vid);
+  signal.throwIfAborted();
+  names.set(vid, job);
+  let shown = 0;
+  const onProgress = (done, total) => {
+    const p = Math.min(done / total, 1);
+    if (signal.aborted || Math.abs(p - shown) < 0.01) return;
+    note(vid, { p: shown = p });
+  };
+  await transfer(job, onProgress, signal, async blobs => {
+    signal.throwIfAborted();
+    await idb('readwrite', s => {
+      job.files.forEach((f, i) => s.put(blobs[i], f.key));
+      for (const [key, value] of Object.entries(job.put)) s.put(value, key);
+      s.delete('job:' + vid);
+    });
   });
-  await syncCommas(o);
+  await syncCommas(job).catch(() => {});
   try { await navigator.storage?.persist?.(); } catch (e) {}  // ask the browser not to evict it
   setIds([...new Set([...ids(), vid])]);
   notStale(vid);
   stopWorker();
+  setQueue(queue().filter(j => j.vid !== vid));
+  window.dispatchEvent(new CustomEvent('dg:voice-done', { detail: vid }));
+}
+
+// The apps' downloader, where it takes voices: an app from the store gets this file from the site before it gets that
+// downloader, and goes the page's way then.
+let noNative = false;
+function native() {
+  const D = window.Capacitor?.Plugins?.DgDownload;
+  return !noNative && typeof D?.voice === 'function' ? D : null;
+}
+
+// Gets the files and hands them to `store` as Blobs, in the order of job.files; they may be removed once it is done
+async function transfer(job, onProgress, signal, store) {
+  const { vid, files } = job, total = files.reduce((n, f) => n + f.bytes, 0), D = native();
+  const est = await navigator.storage?.estimate?.().catch(() => null);
+  const room = need => { if (est?.quota && est.quota - est.usage < need) throw new Error('no space'); };
+  if (D) {
+    room(total * 1.1);
+    const ru = (localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage')) === 'ru', name = queue().find(j => j.vid === vid)?.name || vid;
+    const heard = await D.addListener('voice', e => { if (e.id === vid) onProgress(e.loaded, total); });
+    try {
+      const { path } = await D.voice({ id: vid,
+        files: JSON.stringify(files.map(f => ({ path: f.name, bytes: f.bytes, sha256: f.sha256 || '', urls: f.urls }))),
+        text: ru ? 'Скачивание голоса ' + name : 'Downloading the voice ' + name,
+        done: ru ? 'Голос ' + name + ' скачан. Откройте приложение, чтобы закончить.' : 'The voice ' + name + ' is downloaded. Open the app to finish.' });
+      // as files, one voice at a time: three of them at once are 200 MB of an iPhone's memory
+      return await (line = line.catch(() => {}).then(async () => store(await Promise.all(files.map(async f => {
+        const blob = await (await fetch(window.Capacitor.convertFileSrc(path + '/' + f.name))).blob();
+        if (blob.size !== f.bytes) throw new Error(f.name + ' came back damaged');
+        return blob;
+      })))));
+    } catch (e) {
+      if (e?.code !== 'UNIMPLEMENTED') throw e;
+      noNative = true;
+    } finally { heard?.remove?.(); }
+  }
+  let root;
+  try {
+    root = await navigator.storage.getDirectory();
+    let here = 0;  // what of it is on the disk already
+    for (const f of files) here += await root.getFileHandle(OPFS + f.name).then(h => h.getFile()).then(x => x.size, () => 0);
+    room(total * 2.1 - here);  // on the way and in its place, for a moment both
+    signal.throwIfAborted();
+    await inWorker(files, onProgress, signal);
+  } catch (e) {
+    if (root && !e.noWorker) throw e;
+    // a browser without OPFS (a private window), or an older db-worker.js: in memory, from the start each time
+    let done = 0;
+    return store(await Promise.all(files.map(f => fetchList(f.urls, { signal }).then(r => bytes(r, n => onProgress(done += n, total))))));
+  }
+  // Copied, not the File itself: Safari's IndexedDB keeps on reading it from OPFS, where tidy() has removed it (NotFoundError)
+  return store(await Promise.all(files.map(async f => new Blob([await (await (await root.getFileHandle(OPFS + f.name)).getFile()).arrayBuffer()]))));
+}
+
+// db-worker.js, in a worker of its own: the library's one may be answering searches, and its cancel is not ours
+function inWorker(files, onProgress, signal) {
+  const w = new Worker('/offline/db-worker.js', { type: 'module' });
+  return new Promise((resolve, reject) => {
+    const noWorker = message => reject(Object.assign(new Error(message), { noWorker: true }));
+    w.onerror = e => noWorker(e.message || 'the download worker failed');
+    w.onmessage = ({ data }) => {
+      if (data.type === 'progress') onProgress(data.loaded, data.total);
+      else if (data.id === 1 && data.ok) resolve();
+      else if (data.id === 1) /^no OPFS|not opened|unknown op/.test(data.error) ? noWorker(data.error) : reject(new Error(data.error));
+    };
+    signal.addEventListener('abort', () => w.postMessage({ id: 2, op: 'abort' }));
+    w.postMessage({ id: 1, op: 'files', args: { files: files.map(f => ({ ...f, name: OPFS + f.name })) } });
+  }).finally(() => w.terminate());
 }
 
 // Pauses by meaning (pali-tts commas/commas4n.json, ~0.5 MB gzipped): the service's own table, kept apart from the
@@ -140,18 +330,22 @@ async function syncCommas(o) {
 
 export async function remove(vid) {
   await migrated;
-  const left = ids().filter(x => x !== vid);
-  const langs = (await Promise.all(left.map(x => get('meta:' + x)))).map(m => m?.lang);
-  await idb('readwrite', s => {
-    if (!left.length) return s.clear();  // the last voice: onnxruntime and the engine go too
-    s.delete('meta:' + vid);
-    s.delete('model:' + vid);
-    for (const lang of ['en', 'ru']) if (!langs.includes(lang)) s.delete('espeak:' + lang);  // a language's dictionary
-    if (!langs.some(l => l === 'en' || l === 'ru')) ['espeak-js', 'espeak-wasm', 'espeak:core', 'espeak-tag'].forEach(k => s.delete(k));
-  });
-  setIds(left);
+  await idb('readwrite', s => { s.delete('meta:' + vid); s.delete('model:' + vid); });
+  setIds(ids().filter(x => x !== vid));
   notStale(vid);
   stopWorker();
+  await dropShared();
+}
+// What no voice here needs any more: with the last voice onnxruntime and the engine go too, a language's dictionary with the
+// last voice of it. Not while a voice is on the way: it counts on what is here.
+async function dropShared() {
+  if (coming().length) return;
+  const langs = (await Promise.all(ids().map(x => get('meta:' + x)))).map(m => m?.lang);
+  await idb('readwrite', s => {
+    if (!langs.length) return void s.clear();
+    for (const lang of ['en', 'ru']) if (!langs.includes(lang)) s.delete('espeak:' + lang);
+    if (!langs.some(l => l === 'en' || l === 'ru')) ['espeak-js', 'espeak-wasm', 'espeak:core', 'espeak-tag'].forEach(k => s.delete(k));
+  });
 }
 
 // When online: newer rules come in silently (a few KB); a newer model only marks the voice stale (an update icon in the

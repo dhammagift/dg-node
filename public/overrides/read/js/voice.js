@@ -1224,18 +1224,20 @@ async function fetchPaliVoiceAudio(text, uiRate, voice) {
   if (local) return local();
   throw lastError;
 }
-const dgOffline = () => import('/read/js/voice-offline.js?v=2026-10-11two');
+const dgOffline = () => import('/read/js/voice-offline.js');  // (the same address in public/offline/app.js: one copy of it on a page)
 const dgOffIds = () => (localStorage.getItem('dg_voice_offline') || '').split(',').filter(Boolean);
 if (dgOffIds().length && navigator.onLine) {  // newer rules for the downloaded voices, quietly
   setTimeout(() => dgOffline().then(m => m.refresh()).then(dgOfflineRender).catch(() => {}), 5000);
 }
+// The voices on the way, [{vid, name, p, err}] (voice-offline.js keeps the list): a page opened in the middle goes on with them
+const dgOffQueue = () => { try { return JSON.parse(localStorage.getItem('dg_voice_queue')) || []; } catch (e) { return []; } };
+if (dgOffQueue().length && window.top === window) setTimeout(() => dgOffline().then(m => m.resume()).catch(() => {}), 3000);
 
 // Offline voices. Managed in the DG voice list itself (owner: a download icon next to each Pali voice, then a delete
 // one); offered on a card above the player (dgOffCard); a settings row that names what is downloaded and opens that
 // list. The full reset removes them too.
 let dgOffKnown = null, dgOffAsk = null;  // the service's offline voices {id: {label, lang, bytes, tag}}, fetched once
 let dgOffEspeak = null;  // sizes of espeak's code and packs {code, core, en, ru} (the en/ru voices)
-let dgOffBusy = null;  // {vid, p} while a voice downloads
 function dgOffVoices() {
   dgOffAsk = dgOffAsk || dgOffline().then(m => m.list().then(() => m.offer())).then(o => (dgOffEspeak = o.espeak, dgOffKnown = o.voices))
     .catch(e => { dgOffAsk = null; throw e; });
@@ -1244,7 +1246,7 @@ function dgOffVoices() {
 // MB to download: the model, plus onnxruntime and the engine with the first voice, plus for en/ru espeak's code and
 // common data with the first of them and the language's dictionary with its first voice
 function dgOffMb(v) {
-  const ids = dgOffIds(), langs = ids.map(id => dgOffKnown?.[id]?.lang);
+  const ids = [...dgOffIds(), ...dgOffQueue().map(j => j.vid)].filter(id => dgOffKnown?.[id] !== v), langs = ids.map(id => dgOffKnown?.[id]?.lang);
   let b = v.bytes + (ids.length ? 0 : 14239897);
   if ((v.lang === 'en' || v.lang === 'ru') && dgOffEspeak) {
     const wire = pack => dgOffEspeak.gz?.[pack] ?? dgOffEspeak[pack];  // the packs travel gzipped (ru 9 MB -> 5 MB)
@@ -1262,13 +1264,20 @@ function dgOffIcon(vid) {
   }
   const v = dgOffKnown[vid], t = ttsUiText();
   if (!v) return '';  // not offered offline (the own voice)
-  if (dgOffBusy?.vid === vid) return `<span class="tts-offic busy">${Math.round(dgOffBusy.p * 100)}%</span>`;
+  const busy = dgOffQueue().find(j => j.vid === vid && (!j.err || j.err === 'net'));
+  if (busy) return `<button type="button" class="tts-ib tts-offic" data-offstop="${vid}" title="${t.offCancel}"><small>${dgOffState(busy)}</small>&times;</button>`;
   const stale = (localStorage.getItem('dg_voice_offline_stale') || '').split(',').includes(vid);
   if (dgOffIds().includes(vid) && !stale) {
     return `<button type="button" class="tts-ib tts-offic on" data-offdel="${vid}" title="${t.offHave} · ${t.offDel}"><i class="tts-gi" style="--u:url('/assets/svg/trash-can-regular-full.svg')"></i></button>`;
   }
   // (the owner's own voices: CC BY-NC-SA 4.0)
   return `<button type="button" class="tts-ib tts-offic" data-offvid="${vid}" title="${stale ? t.offUpd : t.offGet} · ${dgOffMb(v)} ${t.mb}${v.license ? ' · ' + v.license : ''}">${DG_OFF_DOWN}<small>${dgOffMb(v)} ${t.mb}</small></button>`;
+}
+
+// How a voice on the way is: 45% / in the queue / no network
+function dgOffState(j) {
+  const t = ttsUiText();
+  return (!navigator.onLine || j.err ? t.offNoNet + (j.p ? ' · ' : '') : j.p ? '' : t.offWaits) + (j.p ? Math.round(j.p * 100) + '%' : '');
 }
 
 // The card above the player (owner: a separate plate in the player's style, informative, with retry and a way to
@@ -1285,7 +1294,7 @@ let dgOffCardState = null;
 function dgOffCardReplace() {
   if (dgOffCardState && document.getElementById('tts-off-card')?.classList.contains('on')) dgOffCard(dgOffCardState.kind, dgOffCardState);
 }
-function dgOffName(vid) { return (dgOffKnown?.[vid]?.label || vid || '').split(' ')[0]; }
+function dgOffName(vid) { return (dgOffKnown?.[vid]?.label || vid || '').split(/ [♂♀·]/)[0]; }
 
 function dgOffCard(kind, info = {}) {
   let card = document.getElementById('tts-off-card');
@@ -1311,7 +1320,7 @@ function dgOffCard(kind, info = {}) {
     close = x('data-offcard="later"', t.offLater);
   } else if (kind === 'loading') {
     pct = Math.round((info.p || 0) * 100);
-    text = `${t.offLoadT} · ${pct}%`;
+    text = `${t.offLoadT} ${name} · ${dgOffState(info)}${info.more ? ' · ' + t.offMore(info.more) : ''}`;
     close = x('data-offcard="cancel"', t.offCancel);
   } else if (kind === 'done') {  // where the downloaded voices are managed: the DG Pali voice list
     text = t.offDoneT;
@@ -1347,7 +1356,7 @@ function abovePlayer(w, h) {
 let dgOffLines = 0;  // Pali lines the DG voice read on this page: the offer waits for the 3rd (owner: not at once)
 async function dgOfflineOffer() {
   const vid = dgPaliVoice();
-  if (++dgOffLines < 3 || dgOffCardState || dgOffBusy) return;
+  if (++dgOffLines < 3 || dgOffCardState || dgOffQueue().length) return;
   try { await dgOffVoices(); } catch (e) { return; }
   if (!dgOffKnown[vid]) return;  // not offered offline (the own voice)
   const later = Date.now() - (+localStorage.getItem('dg_voice_offline_later') || 0) < 30 * 864e5;  // "×": a month
@@ -1375,40 +1384,27 @@ function dgOfflineRender() {
 }
 
 async function dgOfflineDownload(vid) {
-  if (dgOffBusy) return;
-  const ctrl = new AbortController();
-  dgOffBusy = { vid, p: 0, ctrl };
-  dgOffCard('loading', { vid });
-  dgOfflineRender();
-  let shown = 0;
-  try {
-    await dgOffVoices();
-    await (await dgOffline()).download(vid, (p, done, total) => {
-      dgOffBusy.p = p;
-      if (p - shown >= 0.01) {
-        shown = p;
-        if (dgOffCardState?.kind === 'loading') dgOffCard('loading', { vid, p, done, total });
-        dgOfflineRender();
-      }
-    }, ctrl.signal);
-    dgOffBusy = null;
-    dgOffCard('done', { vid });
-  } catch (err) {
-    dgOffBusy = null;
-    if (ctrl.signal.aborted) dgOffCard(null);
-    else {
-      console.warn('Offline voice download failed', err);
-      const why = err?.name === 'QuotaExceededError' || err?.message === 'no space' ? 'space'
-        : !navigator.onLine || err instanceof TypeError || err?.name === 'TimeoutError' ? 'net' : 'server';
-      dgOffCard('error', { vid, why });
-    }
+  await dgOffVoices().catch(() => {});  // its name; with no network the queue says so
+  (await dgOffline()).enqueue(vid, dgOffName(vid));
+}
+// The list of the voices on the way changed, here or in another tab: the card and the voice list follow it
+function dgOffFollow() {
+  const list = dgOffQueue(), way = list.filter(j => !j.err), now = way.find(j => j.p) || way[0], kind = dgOffCardState?.kind;
+  if (now) dgOffCard('loading', { ...now, more: way.length - 1 });
+  else if (kind === 'loading') {
+    const bad = list.find(j => j.err);
+    bad ? dgOffCard('error', { vid: bad.vid, why: bad.err }) : dgOffCard(null);
   }
   dgOfflineRender();
 }
+window.addEventListener('dg:voice-queue', dgOffFollow);
+window.addEventListener('storage', e => { if (e.key === 'dg_voice_queue') dgOffFollow(); });
+['online', 'offline'].forEach(n => window.addEventListener(n, () => { if (dgOffQueue().length) dgOffFollow(); }));
+window.addEventListener('dg:voice-done', e => { if (!dgOffQueue().some(j => !j.err)) dgOffCard('done', { vid: e.detail }); });
 
 document.addEventListener('click', async e => {
   if (e.target.closest('.close-tts-btn')) { dgOffCard(null); return; }  // the player closes: the card goes too
-  const b = e.target.closest('[data-offvid], [data-offdel], [data-offno], [data-offcard]');
+  const b = e.target.closest('[data-offvid], [data-offdel], [data-offstop], [data-offno], [data-offcard]');
   if (b?.dataset.offcard === 'voices') dgOffCard(null);
   if (!b) return;
   if (b.dataset.offno) {
@@ -1418,9 +1414,13 @@ document.addEventListener('click', async e => {
     localStorage.setItem('dg_voice_offline_later', String(Date.now()));
     dgOffCard(null);
   } else if (b.dataset.offcard === 'cancel') {
-    dgOffBusy?.ctrl.abort();
+    if (dgOffCardState?.vid) (await dgOffline()).cancel(dgOffCardState.vid);
   } else if (b.dataset.offcard === 'close') {
+    const { kind, why, vid } = dgOffCardState || {};
     dgOffCard(null);
+    if (kind === 'error' && why !== 'net') (await dgOffline()).cancel(vid);  // read, and off the list
+  } else if (b.dataset.offstop) {
+    (await dgOffline()).cancel(b.dataset.offstop);
   } else if (b.dataset.offcard === 'voices') {  // the DG Pali voice list, where the icons are
     document.querySelector('.tts-vrow[data-l="pi"] .tts-vbtn')?.click();
     await new Promise(r => setTimeout(r, 60));
@@ -3199,12 +3199,15 @@ function ttsUiText() {
     settings: ru ? "Настройки" : "Settings",
     offOffer: ru ? "Слушать без интернета" : "Listen offline",
     offLater: ru ? "Позже" : "Later",
-    offLoadT: ru ? "Скачивание голоса" : "Downloading the voice",
+    offLoadT: ru ? "Голос" : "Voice",
+    offWaits: ru ? "в очереди" : "queued",
+    offNoNet: ru ? "нет сети" : "no network",
+    offMore: n => ru ? `ещё ${n}` : `${n} more`,
     offCancel: ru ? "Отмена" : "Cancel",
     offDoneT: ru ? "Голос скачан" : "Voice downloaded",
     offSettings: ru ? "Настройки" : "Settings",
     offErr: {
-      net: ru ? "Не скачалось: нет сети." : "Not downloaded: no network.",
+      net: ru ? "Нет сети: продолжится само." : "No network: it will go on by itself.",
       space: mb => ru ? `Нет места: нужно ${mb} МБ.` : `No space: ${mb} MB needed.`,
       server: ru ? "Не скачалось: сервер недоступен." : "Not downloaded: server unavailable.",
     },
@@ -3366,7 +3369,8 @@ async function handleTTSSettingChange(e) {
           ];
           
           keysToRemove.forEach(k => localStorage.removeItem(k));
-          // the voices downloaded for offline (voice-offline.js) go too
+          // the voices downloaded for offline (voice-offline.js) go too, and those on the way
+          if (dgOffQueue().length) await dgOffline().then(m => m.cancel()).catch(() => {});
           ['dg_voice_offline', 'dg_voice_offline_no', 'dg_voice_offline_stale', 'dg_voice_offline_later'].forEach(k => localStorage.removeItem(k));
           await new Promise(r => {
             const q = indexedDB.deleteDatabase('dg-voice-offline');

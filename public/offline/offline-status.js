@@ -456,6 +456,10 @@
     ['dg:offline-cancelled', 'dg:offline-invalid', 'dg:offline-deleted', 'dg:download-declined']
         .forEach(function (name) { window.addEventListener(name, releaseWakeLock); });
     window.addEventListener('pagehide', releaseWakeLock);
+    // An offline voice on the way (read/js/voice-offline.js) needs the screen for the same reason
+    window.addEventListener('dg:voice-queue', function (e) {
+        if ((e.detail || []).some(function (j) { return !j.err; })) { if (!wantWakeLock) { wantWakeLock = true; acquireWakeLock(); } } else releaseWakeLock();
+    });
 
     var dlHideTimer = null;
     var lastSubText = null;   // last "X of Y MB" actually worth showing (see the done event above)
@@ -518,7 +522,7 @@
             : total
                 ? (ru ? formatMb(loaded) + ' МБ из ' + formatMb(total) + ' МБ'
                       : formatMb(loaded) + ' MB of ' + formatMb(total) + ' MB')
-                : (ru ? formatMb(loaded) + ' МБ' : formatMb(loaded) + ' MB');
+                : loaded ? (ru ? formatMb(loaded) + ' МБ' : formatMb(loaded) + ' MB') : '';
         if (realNumbers) lastSubText = subText;
         card.querySelector('.dgdl-sub').textContent = (detail.done && !realNumbers && lastSubText)
             ? lastSubText : subText;

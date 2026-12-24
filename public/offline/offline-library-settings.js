@@ -70,6 +70,65 @@
 
     titleEl.textContent = isRu ? 'Офлайн-библиотека' : 'Offline library';
 
+    // What is on its way, under the row, each with its own ×: the library and the offline voices stand in one queue
+    // (read/js/voice-offline.js keeps the voices' list in localStorage). `page`: the one that downloads the library.
+    (function showQueue() {
+        var page = window;
+        try { if (window.parent.location.origin === location.origin) page = window.parent; } catch (e) { /* a foreign parent */ }
+        var box = document.createElement('div'), lib = null;
+        box.style.cssText = 'flex:1 0 100%';   // under the text and the buttons, the whole width
+        (document.getElementById('dgOfflineLibRow') || descEl.parentNode).appendChild(box);
+        function line(text, cancel) {
+            var row = document.createElement('p'), x = document.createElement('button');
+            row.className = 'row-desc';
+            row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin:0';
+            row.appendChild(document.createElement('span')).textContent = text;
+            x.type = 'button';
+            x.textContent = '×';
+            x.setAttribute('aria-label', (isRu ? 'Отменить: ' : 'Cancel: ') + text);
+            x.style.cssText = 'border:0;background:none;color:inherit;font-size:20px;line-height:1;padding:8px 12px';
+            x.onclick = cancel;
+            row.appendChild(x);
+            box.appendChild(row);
+        }
+        function draw() {
+            var voices = [];
+            try { voices = JSON.parse(localStorage.getItem('dg_voice_queue')) || []; } catch (e) { /* none */ }
+            box.textContent = '';
+            box.style.display = lib || voices.length ? '' : 'none';
+            var pct = function (p) { return Math.round(p * 100) + '%'; };
+            if (lib) line((isRu ? 'Библиотека — ' : 'Library — ') + (lib.total ? pct(lib.loaded / lib.total) : isRu ? 'в очереди' : 'queued'), function () {
+                lib = null; draw();
+                if (page.dgCancelOfflineDownload) page.dgCancelOfflineDownload();
+            });
+            voices.forEach(function (j) {
+                var bad = j.err === 'space' ? (isRu ? 'не хватает места' : 'not enough space')
+                    : j.err === 'server' ? (isRu ? 'сервер недоступен' : 'server unavailable')
+                    : j.err || navigator.onLine === false ? (isRu ? 'нет сети' : 'no network') : '';
+                line((isRu ? 'Голос ' : 'Voice ') + (j.name || j.vid) + ' — ' + ([bad, j.p ? pct(j.p) : ''].filter(Boolean).join(', ') || (isRu ? 'в очереди' : 'queued')), function () {
+                    import('/read/js/voice-offline.js').then(function (m) { return m.cancel(j.vid); });
+                });
+            });
+        }
+        function onLibrary(e) {
+            var d = e.detail || {};
+            lib = d.done ? null : d.phase === 'import' ? lib : d;
+            draw();
+        }
+        function onStop() { lib = null; draw(); }
+        page.addEventListener('dg:dl-progress', onLibrary);
+        page.addEventListener('dg:download-declined', onStop);
+        window.addEventListener('pagehide', function () {
+            page.removeEventListener('dg:dl-progress', onLibrary);
+            page.removeEventListener('dg:download-declined', onStop);
+        });
+        window.addEventListener('dg:voice-queue', draw);
+        window.addEventListener('storage', function (e) { if (e.key === 'dg_voice_queue' || e.key === null) draw(); });
+        window.addEventListener('online', draw);
+        window.addEventListener('offline', draw);
+        draw();
+    })();
+
     var state = readState();
     var update = state && state.update;
 

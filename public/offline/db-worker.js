@@ -324,23 +324,21 @@ async function cleanScratchExcept(keepName) {
     } catch (e) { /* no OPFS enumeration — nothing to clean */ }
 }
 
-// The gzip archive, in two phases like any download manager (owner: "скачиваешь архив, докачиваешь
-// когда надо, останавливаешь когда не надо, а когда он полностью лежит — разархивируешь"):
-//   1. the archive itself lands in OPFS (scratchName). Any interruption — a closed tab, a dropped
-//      connection, a later visit — continues with a Range request from the byte it stopped at;
-//   2. once it is complete, it is unpacked from disk into the pool. No network in this phase.
-// Unpacking on the fly while downloading (what this worker did before) left nothing to resume from:
-// the compressed bytes were never kept, so every interruption restarted the whole archive.
-async function downloadArchiveThenImport(pool, url, name, expectedWireBytes, expectedDbBytes, scratchName) {
+// Phase 1 of downloadArchiveThenImport below, for any file; also the offline voices' transfer (op 'files'). `urls`: the servers
+// that have it, the next one tried when one fails. `resume`: may a cut file be continued - not one that nothing can check at the
+// end, it may go on from another server than it began on. Returns with the whole file in `scratch`, left open; a throw closes it.
+async function fetchToScratch(urls, scratch, scratchName, expectedWireBytes, resume) {
     const MB = n => Math.round(n / 1048576);
-    const scratch = await openScratch(scratchName);
-
-    // Phase 1: the archive.
+    let server = 0, unanswered = 0;
+    const gone = new Set();
     for (let attempt = 1; ; attempt++) {
         if (cancelRequested) { try { scratch.close(); } catch (_) {} throw cancelledError(); }
         let have = scratch.getSize();
         if (expectedWireBytes && have > expectedWireBytes) { scratch.truncate(0); have = 0; } // not this archive
         if (expectedWireBytes && have === expectedWireBytes) break; // already all here from an earlier visit
+        if (have && !resume) { scratch.truncate(0); have = 0; }
+        const url = urls[server % urls.length];
+        const fileName = String(url).split('?')[0].split('/').pop() || 'dg.db.gz';
         const controller = new AbortController();
         activeAbort = controller;
         let reader = null;
@@ -350,21 +348,27 @@ async function downloadArchiveThenImport(pool, url, name, expectedWireBytes, exp
             // file server answers every Range with the whole file as a 206, which would be glued on at the wrong offset. Without
             // it the answer is a 200 and the start-over branch below takes it - a local file costs nothing to read again.
             const localCopy = url.indexOf('/_capacitor_file_/') !== -1;
+            // An older browser asks a foreign server's leave to send Range (CORS), and one that never heard of it refuses: no
+            // server answered at all, so once more without it - a whole answer starts the file over, no answer costs nothing.
+            const plain = urls.length > 1 && unanswered >= urls.length;
             // a server or network that takes the request and never answers: no read to time out yet, the bar stood still for good
             const response = await withTimeout(fetch(url, {
                 signal: controller.signal,
-                headers: have > 0 && !localCopy ? { Range: `bytes=${have}-` } : undefined,
+                headers: have > 0 && !localCopy && !plain ? { Range: `bytes=${have}-` } : undefined,
             }), ANSWER_MS);
+            unanswered = -Infinity;
             // gone from the server (an old pack, or a manifest ahead of its files): no use trying again, and named by its own
             // file - a pack's 404 was reported as "dg.db.gz", six times over (f3-ultra's review 2026-11-01)
-            const fileName = String(url).split('?')[0].split('/').pop() || 'dg.db.gz';
-            if ([403, 404, 410].includes(response.status)) throw Object.assign(new Error(`${fileName}: HTTP ${response.status}`), { mismatch: true });
+            if ([403, 404, 410].includes(response.status)) {
+                gone.add(url);
+                throw Object.assign(new Error(`${fileName}: HTTP ${response.status}`), { mismatch: gone.size === urls.length });
+            }
             if (!response.ok) throw new Error(`${fileName}: HTTP ${response.status}`);
             // 200 to a Range request: the server ignored it or the file changed — start over.
             if (have > 0 && response.status === 200) { scratch.truncate(0); have = 0; }
             const total = expectedWireBytes || (have + (Number(response.headers.get('Content-Length')) || 0));
             if (expectedWireBytes && have + (Number(response.headers.get('Content-Length')) || 0) > expectedWireBytes * OVERSHOOT_FACTOR) {
-                throw Object.assign(new Error(`dg.db.gz: server offered more than the ${MB(expectedWireBytes)}MB ` +
+                throw Object.assign(new Error(`${fileName}: server offered more than the ${MB(expectedWireBytes)}MB ` +
                     `the manifest promised — check mobile-data on the server, it may point at the wrong file`), { mismatch: true });
             }
             reader = response.body.getReader();
@@ -374,7 +378,7 @@ async function downloadArchiveThenImport(pool, url, name, expectedWireBytes, exp
                 if (done) break;
                 const wrote = scratch.write(value, { at });
                 if (wrote !== value.byteLength) {
-                    throw new Error('dg.db.gz: the browser storage did not accept the archive bytes (out of space?)');
+                    throw new Error(`${fileName}: the browser storage did not accept the archive bytes (out of space?)`);
                 }
                 at += wrote;
                 const now = Date.now();
@@ -385,11 +389,16 @@ async function downloadArchiveThenImport(pool, url, name, expectedWireBytes, exp
             }
             scratch.flush();
             if (expectedWireBytes && at !== expectedWireBytes) {
-                throw new Error(`dg.db.gz: stream ended after ${MB(at)}MB of ${MB(expectedWireBytes)}MB — connection likely dropped mid-transfer`);
+                throw new Error(`${fileName}: stream ended after ${MB(at)}MB of ${MB(expectedWireBytes)}MB — connection likely dropped mid-transfer`);
             }
             activeAbort = null;
             break;
         } catch (e) {
+            unanswered++;
+            // the next server, unless this one was on the way and the rest can be asked of it
+            if (!(resume && scratch.getSize() > have)) server++;
+            // a full disk does not get better by trying again: said at once
+            if (e && (e.name === 'QuotaExceededError' || /out of space/.test(e.message))) e = Object.assign(new Error(`${fileName}: out of space`), { mismatch: true });
             if (cancelRequested) {
                 controller.abort();
                 if (reader) reader.cancel().catch(() => {});
@@ -406,14 +415,29 @@ async function downloadArchiveThenImport(pool, url, name, expectedWireBytes, exp
                 // itself, see app.js) asks only for the rest.
                 activeAbort = null;
                 try { scratch.close(); } catch (_) {}
-                throw stalled ? new Error(`dg.db.gz: stalled (no data for ${STALL_MS / 1000}s), gave up after ${MAX_ATTEMPTS} attempts`) : e;
+                throw stalled ? new Error(`${fileName}: stalled (no data for ${STALL_MS / 1000}s), gave up after ${MAX_ATTEMPTS} attempts`) : e;
             }
             post({ type: 'progress', loaded: 0, total: 0, phase: 'download', retrying: attempt + 1, resumed: scratch.getSize() });
             await new Promise(resolve => setTimeout(resolve, RETRY_BACKOFF_MS(attempt)));
         }
     }
+}
+
+// The gzip archive, in two phases like any download manager (owner: "скачиваешь архив, докачиваешь
+// когда надо, останавливаешь когда не надо, а когда он полностью лежит — разархивируешь"):
+//   1. the archive itself lands in OPFS (scratchName). Any interruption — a closed tab, a dropped
+//      connection, a later visit — continues with a Range request from the byte it stopped at;
+//   2. once it is complete, it is unpacked from disk into the pool. No network in this phase.
+// Unpacking on the fly while downloading (what this worker did before) left nothing to resume from:
+// the compressed bytes were never kept, so every interruption restarted the whole archive.
+async function downloadArchiveThenImport(pool, url, name, expectedWireBytes, expectedDbBytes, scratchName) {
+    const scratch = await openScratch(scratchName);
+
+    // Phase 1: the archive.
+    await fetchToScratch([url], scratch, scratchName, expectedWireBytes, true);
 
     // Phase 2: unpack the complete archive from disk into the pool.
+    const MB = n => Math.round(n / 1048576);
     post({ type: 'progress', loaded: 0, total: 0, phase: 'import' });
     const size = scratch.getSize();
     let readAt = 0;
@@ -1749,6 +1773,40 @@ self.onmessage = async (event) => {
         ready = ready || opener(true);
         try { post({ id, ok: true, result: await ready }); }
         catch (e) { ready = null; post({ id, ok: false, error: e.message }); }
+        return;
+    }
+
+    // The files of an offline voice (read/js/voice-offline.js, in a worker of its own): the library's transfer, but each file stays
+    // in OPFS under its name, whole and checked; the page puts it where the voices live and removes it. A file already here is not
+    // fetched again. args.files: [{ name, bytes, sha256, urls }].
+    if (op === 'files') {
+        let scratch = null;
+        try {
+            cancelRequested = false;
+            const total = args.files.reduce((a, f) => a + f.bytes, 0);
+            let done = 0;
+            for (const f of args.files) {
+                scratch = await openScratch(f.name).catch(e => { throw new Error(`no OPFS: ${e.message}`); });
+                progressView = msg => Object.assign({}, msg, { loaded: done + (msg.loaded || msg.resumed || 0), total });
+                for (let again = false; ; again = true) {
+                    await fetchToScratch(f.urls, scratch, f.name, f.bytes, !!f.sha256);
+                    if (!f.sha256) break;
+                    const all = new Uint8Array(f.bytes);
+                    scratch.read(all, { at: 0 });
+                    const sum = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', all)), b => b.toString(16).padStart(2, '0')).join('');
+                    if (sum === f.sha256) break;
+                    scratch.truncate(0);   // glued from two versions, or damaged: once more from the start
+                    if (again) throw new Error(`${f.name}: the downloaded file is damaged (checksum)`);
+                }
+                scratch.close();
+                done += f.bytes;
+            }
+            if (cancelRequested) throw cancelledError();
+            post({ id, ok: true, result: true });
+        } catch (e) {
+            try { scratch.close(); } catch (_) { /* closed, or never opened */ }
+            post({ id, ok: false, error: e.message });
+        }
         return;
     }
 
