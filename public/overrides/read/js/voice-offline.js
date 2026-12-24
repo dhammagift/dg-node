@@ -31,9 +31,13 @@ function idb(mode, fn) {
     open.onupgradeneeded = () => open.result.createObjectStore('files');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
-      const tx = open.result.transaction('files', mode), req = fn(tx.objectStore('files'));
-      tx.oncomplete = () => { open.result.close(); resolve(req && req.result); };
-      tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error); };
+      const cut = e => { open.result.close(); reject(e || new Error('the storage was cut off')); };
+      try {
+        const tx = open.result.transaction('files', mode);
+        tx.onerror = tx.onabort = () => cut(tx.error);
+        const req = fn(tx.objectStore('files'));
+        tx.oncomplete = () => { open.result.close(); resolve(req && req.result); };
+      } catch (e) { cut(e); }   // thrown in here, nobody would hear of it and the voice stood at 100% for good
     };
   });
 }
@@ -168,6 +172,7 @@ async function run() {
 // space / server: said, and left to the person; net: goes on by itself
 function why(e) {
   const text = `${e?.name} ${e?.message || e}`;
+  if (e?.later && !/space|quota/i.test(text)) return 'net';
   if (/space|quota/i.test(text)) return 'space';
   return !navigator.onLine || /fetch|load failed|network|stalled|time|no data|HTTP 5|ended|resolve|connect|stream|reset|reach|lost/i.test(text) ? 'net' : 'server';
 }
@@ -259,6 +264,26 @@ function native() {
   return !noNative && typeof D?.voice === 'function' ? D : null;
 }
 
+// Puts what has arrived in its place - with the page on the screen: the phone wakes the app when a download ends and puts it to
+// sleep again at once, the storage cut off in the middle (iPhone 16 Pro, Test Lab 2026-12-24: both voices were thrown away at
+// 99%). Tried again then; what is downloaded stays for the next start.
+async function whenShown(job, signal) {
+  for (let n = 1; ; n++) {
+    while (document.visibilityState === 'hidden' && !signal.aborted) {
+      await new Promise(go => { for (const on of ['visibilitychange', 'resume']) document.addEventListener(on, go, { once: true }); setTimeout(go, 5000); });
+    }
+    signal.throwIfAborted();
+    let late;
+    const limit = new Promise((_, no) => { late = setTimeout(() => no(new Error('the storage does not answer')), 90000); });
+    try { return await Promise.race([job(), limit]); } catch (e) {
+      if (signal.aborted || /space|quota/i.test(`${e?.name} ${e?.message}`)) throw e;
+      console.warn('[dg-voice] not stored, try ' + n + ':', String(e));
+      if (n >= 6) throw Object.assign(new Error('not stored: ' + e), { later: true });
+      await new Promise(go => setTimeout(go, 1000 * n));
+    } finally { clearTimeout(late); }
+  }
+}
+
 // Gets the files and hands them to `store` as Blobs, in the order of job.files; they may be removed once it is done
 async function transfer(job, onProgress, signal, store) {
   const { vid, files } = job, total = files.reduce((n, f) => n + f.bytes, 0), D = native();
@@ -274,11 +299,11 @@ async function transfer(job, onProgress, signal, store) {
         text: ru ? 'Скачивание голоса ' + name : 'Downloading the voice ' + name,
         done: ru ? 'Голос ' + name + ' скачан. Откройте приложение, чтобы закончить.' : 'The voice ' + name + ' is downloaded. Open the app to finish.' });
       // as files, one voice at a time: three of them at once are 200 MB of an iPhone's memory
-      return await (line = line.catch(() => {}).then(async () => store(await Promise.all(files.map(async f => {
+      return await (line = line.catch(() => {}).then(() => whenShown(async () => store(await Promise.all(files.map(async f => {
         const blob = await (await fetch(window.Capacitor.convertFileSrc(path + '/' + f.name))).blob();
         if (blob.size !== f.bytes) throw new Error(f.name + ' came back damaged');
         return blob;
-      })))));
+      }))), signal)));
     } catch (e) {
       if (e?.code !== 'UNIMPLEMENTED') throw e;
       noNative = true;
@@ -299,7 +324,7 @@ async function transfer(job, onProgress, signal, store) {
     return store(await Promise.all(files.map(f => fetchList(f.urls, { signal }).then(r => bytes(r, n => onProgress(done += n, total))))));
   }
   // Copied, not the File itself: Safari's IndexedDB keeps on reading it from OPFS, where tidy() has removed it (NotFoundError)
-  return store(await Promise.all(files.map(async f => new Blob([await (await (await root.getFileHandle(OPFS + f.name)).getFile()).arrayBuffer()]))));
+  return whenShown(async () => store(await Promise.all(files.map(async f => new Blob([await (await (await root.getFileHandle(OPFS + f.name)).getFile()).arrayBuffer()])))), signal);
 }
 
 // db-worker.js, in a worker of its own: the library's one may be answering searches, and its cancel is not ours
