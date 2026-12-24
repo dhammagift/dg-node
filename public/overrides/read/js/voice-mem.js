@@ -714,8 +714,7 @@ for (let i = state.playlist.length - 1; i >= 0; i--) {
         memState.pauseStartedAt = Date.now();
         memState.targetTimestamp = memState.pauseStartedAt + msInterval;
         
-        // Удерживаем экран и звуковой фон активными на время паузы таймера
-        if (window.ttsAPI.requestWakeLock) window.ttsAPI.requestWakeLock();
+        // The sound goes on under the pause; the screen is the player's business (voice.js: only the system voice keeps it on)
         if (window.ttsAPI.keepSilenceAlive) window.ttsAPI.keepSilenceAlive(true);
 
         if (memState.countdownId) clearInterval(memState.countdownId);

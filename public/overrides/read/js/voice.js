@@ -1895,12 +1895,6 @@ function createPlaylistFromData(textData, mode) {
 
 
 
-// The screen stays on while the player plays, its pauses included, until the reader turns it off (owner 2026-11-02:
-// with the screen left to its timeout the phone went to sleep in a pause and the loop never came back). It used to be
-// let go for the DG voice and Google, which play through an <audio>.
-function shouldRequestWakeLockForItem(item) {
-  return true;
-}
 
 // --- Ядро TTS ---
 // --- DG voice prefetch: while a line plays, the next two lines read by the DG voice are fetched, so
@@ -2081,12 +2075,6 @@ async function playCurrentSegment() {
 
   const item = ttsState.playlist[ttsState.currentIndex];
 
-  if (!shouldRequestWakeLockForItem(item)) {
-    releaseWakeLock();  // the click took one for iOS; DG/Google audio plays with the screen off
-  } else if (!wakeLock && !ttsState.paused) {
-    requestWakeLock();
-  }
-
   if (ttsState.utterance) {
     ttsState.utterance.onend = null;
     ttsState.utterance.onerror = null;
@@ -2231,6 +2219,10 @@ async function playCurrentSegment() {
               setSrc(audioContent, !dgRest.length);
               
               ttsState.googleAudio = audio;
+              // The DG voice and Google play with the screen off, pauses and loops too: the hum (SILENCE_URL) keeps the page
+              // alive, so the phone may sleep (owner 2026-11-03, 2026-12-24). The click took the lock for iOS; the system voice
+              // stops with the screen and keeps it (playBrowserTTS).
+              releaseWakeLock();
               
               audio.onended = async () => {
                   // the line's next piece; one that failed ends the line here
@@ -2278,12 +2270,11 @@ async function playCurrentSegment() {
               };
 
               // Something outside the player stopped the sound, or let it go on (a call, another app, headphones pulled out):
-              // the button, the lock screen and the wake lock follow, or the first press of Play only "paused".
+              // the button and the lock screen follow, or the first press of Play only "paused".
               audio.onpause = audio.onplay = () => {
                   if (ttsState.googleAudio !== audio || !ttsState.speaking || audio.ended || audio.paused === ttsState.paused) return;
                   ttsState.paused = audio.paused;
                   setButtonIcon(audio.paused ? 'play' : 'pause');
-                  if (audio.paused) releaseWakeLock(); else requestWakeLock();
                   toggleSilence(!audio.paused);
                   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
               };
@@ -2676,9 +2667,6 @@ async function handleSuttaClick(e) {
           setButtonIcon('pause');
           toggleSilence(true);
 
-          if (shouldRequestWakeLockForItem(ttsState.playlist[ttsState.currentIndex])) {
-            requestWakeLock();
-          }
           if (ttsState.googleAudio) {
               ttsState.googleAudio.play();
           } else {
