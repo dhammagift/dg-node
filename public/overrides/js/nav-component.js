@@ -59,7 +59,7 @@ customElements.define('top-nav-icons', TopNavIcons);
 // app's next start, as the main page does in smoothScroll.js resumeLastPlace:
 // only when opened as an app (the installed site or the store apps); a browser tab is left alone (owner 2026-11-12).
 (function () {
-    if (/^\/(ru\/)?(login|settings)\//.test(location.pathname)) return;
+    if (window.top !== window || /^\/(ru\/)?(login|settings)\//.test(location.pathname)) return;   // (not opened over another page)
     const appMode = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true
         || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     if (!appMode) return;

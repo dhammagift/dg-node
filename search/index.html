@@ -221,9 +221,15 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
       // when it was not there yet (Firefox: «SN v 421» marked only after the reader's build - Cakkhu's review 2026-11-30)
       var markSeg = mark ? seg : (hold && !hold.stopped && hold.markSeg) || null;
       if (hold) hold.stop();
-      var me = { seg: seg, markSeg: markSeg, stopped: false, isReady: false, quiet: 0 }, ro = null, mo = null, inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+      var me = { seg: seg, markSeg: markSeg, stopped: false, isReady: false, quiet: 0 }, shown = null, ro = null, mo = null, inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
       var put = function () {
         var el = find(); if (!el) return false;
+        // The line's paragraph is laid out for good: Safari keeps an old place for a line in a paragraph it skips
+        // (content-visibility: auto), and the hold took that for the line being where it should - a few paragraphs off
+        if (el !== shown) {
+          shown = el;
+          for (var n = el.nodeType === 1 ? el : el.startContainer ? el.startContainer.parentElement : null; n && n.id !== 'sutta' && n !== document.body; n = n.parentElement) if (getComputedStyle(n).contentVisibility === 'auto') n.style.contentVisibility = 'visible';
+        }
         // mark: a link to a line - the line is marked the moment it exists (the server's text), not once the reader has built
         // its own text ~1.5 s later (owner 2026-11-29); the element activateSegmentForTTS marks after the build, the row's
         // first line; the line itself only: while the page is still arriving the finder falls back to the line before it
@@ -1720,6 +1726,34 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
      Ниже — «Интересные запросы»: тот же набор, что крутится на боевой главной легаси-сайта
      (config/translate.php, $slides), перенесён в /nodejs/res/slides.json. -->
 <div id="home-pane">
+  <!-- «Continue: MN 10»: the text read last, at its line (smoothScroll.js keepLastPlace keeps dgLastText; owner 2026-12-24).
+       Filled here, before the first paint, so the tiles do not move; no id: older apps refuse a page with ids they lack. -->
+  <a class="dg-continue" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM17 8h2v12"/></svg><span></span></a>
+  <script>
+  window.dgContinueRow = function (lang) {
+    var row = document.querySelector('.dg-continue'), last = null;
+    try {
+      last = JSON.parse(localStorage.getItem('dgLastText') || 'null');
+      // no history (cleared, signed out, switched off) = nothing to continue
+      if (!JSON.parse(localStorage.getItem('localSearchHistory') || '[]').length) last = null;
+    } catch (e) { /* no storage */ }
+    row.hidden = !(last && last.slug && last.route);
+    if (row.hidden) return;
+    lang = lang || (/^\/(ru|r|ml|mt)(\/|$)/.test(location.pathname) ? 'ru' : (location.search.match(/[?&]lang=(ru|en)(&|$)/) || [])[1]
+      || localStorage.getItem('dhammaLanguage') || localStorage.getItem('siteLanguage') || 'en');
+    var book = /^(dn|mn|sn|an)(\d.*)$/.exec(last.slug), ru = { dn: 'ДН', mn: 'МН', sn: 'СН', an: 'АН' };
+    var ref = book ? (lang === 'ru' ? ru[book[1]] : book[1].toUpperCase()) + ' ' + book[2] : last.slug;
+    row.lastChild.textContent = (lang === 'ru' ? 'Продолжить: ' : 'Continue: ') + ref + (last.name ? ' · ' + last.name : '');
+    row.href = last.route;
+    row.onclick = function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || typeof window.dgNavigateInternal !== 'function') return;
+      e.preventDefault();
+      try { sessionStorage.setItem('dgResumeJump', JSON.stringify(Object.assign({ slug: last.slug }, last.place))); } catch (x) { /* its top then */ }
+      window.dgNavigateInternal(last.route);
+    };
+  };
+  try { dgContinueRow(); } catch (e) { /* the row stays hidden */ }
+  </script>
   <div class="dg-tiles" id="home-tiles"></div>
   <div id="home-slides" hidden></div>
 
@@ -4637,6 +4671,7 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
             var paliautoEl = document.getElementById('paliauto');
             if (paliautoEl && document.activeElement === paliautoEl) paliautoEl.blur();
         }
+        if (name === 'home' && window.dgContinueRow) window.dgContinueRow((window.DHAMMA_I18N || {}).language);
         if (name !== 'home' && window.DgHome) window.DgHome.closeSheet();
         // Автоскрытие шапки (см. autoHideHeader() выше) — новое состояние всегда стартует с
         // видимой панелью, не с той, что случайно была спрятана в предыдущем состоянии/скролле.

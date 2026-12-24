@@ -1777,6 +1777,25 @@ body:not(.dg-state-home) #dg-announce { display: none; }
 /* ============================================================================
    Плитки
    ============================================================================ */
+/* «Continue: MN 10» over the tiles (search/index.html dgContinueRow) */
+#home-pane a.dg-continue {   /* (.dark a colours links later in the cascade) */
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 880px;
+    margin: 0 auto 10px;
+    padding: 11px 14px;
+    border: 1px solid var(--dg-border);
+    border-radius: 10px;
+    background: var(--dg-surface);
+    color: var(--dg-text);
+    font: 500 14px/1.35 var(--dg-font);
+    text-decoration: none;
+}
+#home-pane a.dg-continue[hidden] { display: none; }
+#home-pane a.dg-continue:hover { border-color: var(--dg-border-strong); color: var(--dg-text); }
+.dg-continue svg { flex: none; color: var(--dg-accent-ink); }
+.dg-continue span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Reference nav: the full 880px content column, 4 × 1fr, 10px gaps, 24px above / 10px below. */
 .dg-tiles {
     display: grid;

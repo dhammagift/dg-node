@@ -192,6 +192,18 @@ const ScrollManager = {
         // Same text re-rendered in place (settings side panel, megareader.js buildSutta opts):
         // the caller keeps the reading place itself — no hash jump, no "Continue reading".
         if (event && event.detail && event.detail.inPlace) return;
+        // Back at the last place (keepLastPlace below; the start page's «Continue»): the very line, whatever the address says
+        // (?s= of a search it was opened from), and with the offer switched off too
+        const back = takeResume(this.normalizeSlug(this.getRawSlugFromUrl(new URLSearchParams(window.location.search))));
+        if (back) {
+            this.hideProgressNotification();
+            this.hasScrolledDeep = !!back.id;
+            window.isRestoringProgress = !!back.id;
+            const el = back.id && await this.waitForElement(back.id);
+            if (el) this.executeScroll(el, back.offset, true);
+            else window.isRestoringProgress = false;
+            return;
+        }
         if (localStorage.getItem('dg_progressEnabled') === 'false') {
             window.isRestoringProgress = false;
             this.scrollToHash();
@@ -453,6 +465,24 @@ const ScrollManager = {
         window.dgScrollToElement(element, offsetData, isInstant || restoring, () => { window.isRestoringProgress = false; });
     },
 
+    // The line at eye level (an element of the text with an id), or null. Asked of the screen, not of every line's box: Safari
+    // gives lines it has not laid out (content-visibility) places that are not theirs, and the wrong one was kept.
+    lineBeingRead() {
+        const suttaContainer = document.getElementById('sutta');
+        if (!suttaContainer) return null;
+        const box = suttaContainer.getBoundingClientRect();
+        for (let y = this.config.eyeLevel; y < window.innerHeight; y += 16) {
+            for (const x of [0.5, 0.25, 0.75]) {
+                for (const hit of document.elementsFromPoint(box.left + box.width * x, y)) {
+                    const el = suttaContainer.contains(hit) && hit.closest('[id]');
+                    if (el && el !== suttaContainer && suttaContainer.contains(el) && !el.querySelector('[id]')   // a line, not the text round the gap between two
+                        && !el.closest('#top-links-container, #bottom-links-container, .byline, .warning-container')) return el; // the text only
+                }
+            }
+        }
+        return null;
+    },
+
     saveReadingProgress() {
         if (localStorage.getItem('dg_progressEnabled') === 'false') return;
 
@@ -471,31 +501,7 @@ const ScrollManager = {
             return; 
         }
 
-        const suttaContainer = document.getElementById('sutta');
-        if (!suttaContainer) return;
-
-        // --- ИСПРАВЛЕНИЕ: Фильтруем технические блоки, ссылки и метаданные ---
-        const elements = Array.from(suttaContainer.querySelectorAll('[id]')).filter(el => {
-            return !el.closest('#top-links-container, #bottom-links-container, .byline, .warning-container');
-        });
-
-        if (elements.length === 0) return;
-
-        let bestElement = null;
-        let minDistance = Infinity;
-
-        for (const el of elements) {
-            const rectTop = el.getBoundingClientRect().top;
-            const distance = Math.abs(rectTop - this.config.eyeLevel);
-
-            if (distance < minDistance) {
-                minDistance = distance;
-                bestElement = el;
-            } else if (rectTop > this.config.eyeLevel) {
-                break;
-            }
-        }
-
+        const bestElement = this.lineBeingRead();
         if (bestElement) {
             this.dropLeftAnchor();
             let progressData = {};
@@ -648,45 +654,88 @@ const ScrollManager = {
 
 ScrollManager.init();
 
+// Where to put the text that opens next: { slug, id, offset } from keepLastPlace or the start page's «Continue» (no id = its top).
+function takeResume(slug) {
+    if (!slug) return null;   // the start page: the text is still to come
+    let back = null;
+    try { back = JSON.parse(sessionStorage.getItem('dgResumeJump')); } catch (e) { /* none */ }
+    if (!back || !back.slug) return null;   // 1: no line is known, the saved progress is used (handleInitialScroll)
+    try { sessionStorage.removeItem('dgResumeJump'); } catch (e) { /* none */ }
+    return back.slug === slug ? back : null;
+}
+
 // Opened as an app - the installed site (PWA, TWA) or the store apps - it starts where the reader left it, as a browser tab does
 // (owner 2026-11-12, Trello keqnW7iC: «открывается с главной, и приходится проделывать весь путь заново»). A browser tab is left
-// alone: dhamma.gift typed in it means the home page. The route is kept when the app goes to the background; a start on the bare
-// home page (a shortcut or a link brings its own route) goes back to it, and ScrollManager above takes the reader to the line.
-// Left on the home page = home next time. This file is one the apps refresh from the site, so it reaches them without a build.
-(function resumeLastPlace() {
+// alone: dhamma.gift typed in it means the home page; its start page offers the last text (dgLastText, search/index.html). A start
+// on the bare home page (a shortcut or a link brings its own route) goes back to the last place. Left on the home page = home next
+// time. This file is one the apps refresh from the site, so it reaches them without a build.
+(function keepLastPlace() {
+    if (window.top !== window) return;   // a preview of another text over the page shares its storage, and is not the place
     const appMode = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true
         || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    if (!appMode) return;
-    const KEY = 'dgLastRoute', RUN = 'dgResumeRun', MAX_AGE = 30 * 24 * 3600 * 1000;
+    const KEY = 'dgLastRoute', TEXT = 'dgLastText', RUN = 'dgResumeRun', MAX_AGE = 30 * 24 * 3600 * 1000;
+    const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
+    const slugNow = () => ScrollManager.normalizeSlug(ScrollManager.getRawSlugFromUrl(new URLSearchParams(location.search)));
     const isHome = () => /^\/(ru\/?)?$/.test(location.pathname) && !/[?&]q=/.test(location.search) && !location.hash;
+    let text = read(TEXT);   // the last text: { route, slug, place: { id, offset } | null = its top, name, at }
+    let drawn = '';          // the text on screen; the address changes before it is drawn
+    let passing = false, stayTimer = 0;
+    window.addEventListener('suttaLoaded', () => { drawn = slugNow(); });
+
     const save = () => {
-        if (/^\/(assets|settings|login)\//.test(location.pathname)) return;   // a page of its own, not the reader's place
+        if (passing || /^\/(assets|settings|login)\//.test(location.pathname)) return;   // a page of its own, not the reader's place
         if (/[?&]_(nativeRoute|deepLink)=/.test(location.search)) return;   // the app's hand-off address, not a place
-        // a text without the line it was opened at (/mn77:1.1 -> /mn77): the reading progress takes the reader to where they
-        // read to, not to the line of the link they came by (owner 2026-11-12); other places keep their address as it is
+        // a text without the line it was opened at (/mn77:1.1 -> /mn77): the reader goes back to the line they read to, not to
+        // the line of the link they came by (owner 2026-11-12); other places keep their address as it is
         let route = location.pathname + location.search + location.hash;
-        const text = /^(\/(?:ru\/)?[a-z][a-z.-]*\d[\w.-]*):[^?#]*/i.exec(location.pathname);
-        if (text) route = text[1] + location.search;
-        else if (/^\/(ru\/)?[a-z][a-z.-]*\d[\w.-]*$/i.test(location.pathname)) route = location.pathname + location.search;
-        try { localStorage.setItem(KEY, JSON.stringify({ route: isHome() ? '' : route, at: Date.now() })); } catch (e) { /* private mode */ }
+        const m = /^(\/(?:ru\/)?[a-z][a-z.-]*\d[\w.-]*)(:[^?#]*)?$/i.exec(location.pathname);
+        if (m) route = m[1] + location.search;
+        try {
+            if (appMode) localStorage.setItem(KEY, JSON.stringify({ route: isHome() ? '' : route, at: Date.now() }));
+            if (!m) return;
+            const slug = slugNow(), same = text && text.slug === slug;
+            let place = same ? text.place : null, name = same ? text.name : '';
+            if (drawn === slug && !window.isRestoringProgress) {   // else it is still on its way to the place kept before
+                const el = window.scrollY > 0 ? ScrollManager.lineBeingRead() : null;
+                place = el ? { id: el.id, offset: Math.round(el.getBoundingClientRect().top) } : null;
+                const h1 = document.querySelector('#sutta h1 .pli-lang') || document.querySelector('#sutta h1');
+                name = h1 ? h1.innerText.trim().slice(0, 80) : '';
+            }
+            text = { route, slug, place, name, at: Date.now() };
+            localStorage.setItem(TEXT, JSON.stringify(text));
+        } catch (e) { /* private mode */ }
     };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
-    window.addEventListener('pagehide', save);
     // The store apps (Capacitor) tell the page it goes to the background with a 'pause' event and need not fire visibilitychange:
     // on Android only a full page change (pagehide) kept the place, so a search was lost while a text was not (owner 2026-11-14:
-    // «последний поиск не сохраняется»). Kept on every move inside the page too - a search, a text, the contents
+    // «последний поиск не сохраняется»). Kept on every move inside the page too - a search, a text, the contents - and as the
+    // text is read: the system may end the app with no word at all
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+    window.addEventListener('pagehide', save);
     document.addEventListener('pause', save);
+    let scrollTimer = 0;
+    window.addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(() => { if (drawn) save(); }, 300); }, { passive: true });
+    // A page come to by Back is not the place yet: on Android people leave the app by Back, through the search and the start
+    // page to the way out, and the text they were reading was forgotten (owner 2026-12-24). It is once they touch it or stay.
+    const stay = () => { if (!passing) return; clearTimeout(stayTimer); passing = false; save(); };
+    window.addEventListener('popstate', () => {
+        if (text && text.slug === slugNow()) { save(); return; }
+        passing = true;
+        clearTimeout(stayTimer);
+        stayTimer = setTimeout(stay, 5000);
+    });
+    document.addEventListener('click', stay, true);
+    document.addEventListener('keydown', stay, true);
     for (const k of ['pushState', 'replaceState']) {
         const orig = history[k];
-        history[k] = function () { const r = orig.apply(this, arguments); save(); return r; };
+        history[k] = function () { const r = orig.apply(this, arguments); if (k === 'pushState') passing = false; save(); return r; };
     }
-    window.addEventListener('popstate', save);
+
+    if (!appMode) return;
     try {
         if (sessionStorage.getItem(RUN)) { save(); return; }   // only the first page of a run; a later one is the place now
         sessionStorage.setItem(RUN, '1');
     } catch (e) { return; }
-    let last = null;
-    try { last = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* none */ }
+    const last = read(KEY);
     let home = false;
     try { home = localStorage.getItem('dgStartPage') === 'home'; } catch (e) { /* default: the last place */ }   // Settings: «При запуске открывать»
     if (home || !last || !last.route || Date.now() - last.at > MAX_AGE || !isHome()) return;
@@ -695,8 +744,12 @@ ScrollManager.init();
         if (!isHome()) return;   // a link or a shortcut got there first
         // a page of its own (Memo, the tools, history...: their place is kept by nav-component.js) is a real navigation
         if (/^\/(memo|hatthipada|assets)\/|\.html(\?|#|$)/.test(last.route)) { location.href = last.route; return; }
-        try { sessionStorage.setItem('dgResumeJump', '1'); } catch (e) { /* the offer then */ }   // straight to the progress, no offer
-        if (typeof window.dgNavigateInternal === 'function') { window.dgNavigateInternal(last.route); return; }
-        if (++tries < 50) setTimeout(go, 100);
+        if (typeof window.dgNavigateInternal === 'function') {
+            const known = text && text.route.split('?')[0] === last.route.split(/[?#:]/)[0];
+            try { sessionStorage.setItem('dgResumeJump', known ? JSON.stringify({ slug: text.slug, ...text.place }) : '1'); } catch (e) { /* the offer then */ }
+            window.dgNavigateInternal(last.route);
+            return;
+        }
+        if (++tries < 600) setTimeout(go, 100);   // a minute: an old phone takes its time to start
     })();
 })();

@@ -6006,6 +6006,7 @@
         var goLabel = document.querySelector('.dg-shell-go-label');
         if (goLabel) goLabel.textContent = t('home.searchBtn', 'Искать');
         renderScopeSummary();
+        if (window.dgContinueRow) window.dgContinueRow((window.DHAMMA_I18N || {}).language);
         renderTiles();
         renderSlides();
         paintDrawerIcons();

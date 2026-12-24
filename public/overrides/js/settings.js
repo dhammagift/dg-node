@@ -3757,6 +3757,8 @@ window.dg_pendingSettingsUpdates = {}; // Очередь атомарных из
 const DG_SYNC_IGNORE = ['DataTables_', 'localSearchHistory', 'lastSyncTime', 'syncPhrase', 'dg_', 'firebase_', 'firestore_', 'dgUposathaLoc', 'dgUposathaTz', 'dgUposathaHemisphere',
     // a personal API key is a secret, not a preference: it stays on the device it was typed on (owner 2026-10-31)
     'tts_google_key',
+    // where the reader is on this device (smoothScroll.js keepLastPlace): from the cloud another device's place came instead
+    'dgLastRoute', 'dgLastText',
     // the home page's own tiles stay on this device (owner, home.js USER_STARS_KEY): order, emoji, overrides, stars
     'dgTileOrder', 'dgCustomTiles', 'dgTileOverrides', 'dgUserStars'];
 let isObserverInitialized = false;
