@@ -3988,9 +3988,6 @@ function paliToCyrillic(word) {
 }
 const paliCyr = name => { const c = name.split(' ').map(paliToCyrillic).join(' '); return c.charAt(0).toUpperCase() + c.slice(1); };
 const paliAscii = name => name.normalize('NFD').replace(/[̀-ͯ]/g, '');
-// a traditional name people search that no edition we hold writes (GSC 2026-12-23: "upajjhatthana sutta", 464 impressions
-// in 90 days at 4-6, all on other texts): beside the Pali name, never instead of it
-const KNOWN_AS = { 'an5.57': 'Upajjhatthana Sutta' };
 const cleanTitle = s => (s || '').replace(/^\s*[\dIVXLC]+\.\s*/, '').replace(/[\s.]+$/, '').trim();
 const textHeadCache = new Map(); // `${id}|${lang}` -> head data
 // a text's framing lines (its root, leading quotes dropped), skipped at the start of its description
@@ -4026,8 +4023,7 @@ async function textHead(dataId, urlId, reqLang) {
     // two pages then had one title (SEO audit 2026-10-30)
     let endonym = '';
     if (lang !== 'en' && lang !== 'ru') try { endonym = new Intl.DisplayNames([lang], { type: 'language' }).of(lang); } catch { /* unknown code */ }
-    const aka = KNOWN_AS[dataId] || '';
-    const title = [name, aka, local && local.replace(/\s+/g, '').toLowerCase() !== pali.toLowerCase() ? local : ''].filter(Boolean).join(' — ') +
+    const title = [name, local && local.replace(/\s+/g, '').toLowerCase() !== pali.toLowerCase() ? local : ''].filter(Boolean).join(' — ') +
         (endonym && endonym !== lang ? ' · ' + endonym : '') + ' | Dhamma.Gift';
     let description = '';
     // the translation's own words; Pali only when this text has no translation in this language
@@ -4072,7 +4068,7 @@ async function textHead(dataId, urlId, reqLang) {
     if (description.length > room) description = description.slice(0, description.lastIndexOf(' ', room - 3)) + '…';
     description += compareNote + edNote;
     // Cyrillic only for the Russian page: nobody reading the English one types it
-    const names = [...new Set([split, paliAscii(split), paliAscii(pali), aka, lang === 'ru' ? cyr : ''])].filter(n => n && n !== pali);
+    const names = [...new Set([split, paliAscii(split), paliAscii(pali), lang === 'ru' ? cyr : ''])].filter(n => n && n !== pali);
     const url = id => SITE + '/' + encodeURIComponent(urlId) + (id === 'en' ? '' : '?lang=' + id);
     const collection = cleanTitle((header[0] && (tr(header[0]) || header[0].root_text) || '').replace(/[\d.\s–-]+$/, ''));
     const prefix = (/^([a-z]+)\d/.exec(urlId) || [])[1];
