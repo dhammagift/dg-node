@@ -66,6 +66,17 @@ assert.deepStrictEqual(showW(['bhagavā kho etadavoca', 'bhagavā etadavoca', 'b
     ['bhagavā kho etadavoca', 'bhagavā[ ]etadavoca', 'bhagavā kho etadavoca', 'bhagavā[ ]etadavoca', 'bhagavā[ ]etadavoca', 'bhagavā kho etadavoca']);
 // one voter shown: the others are marked where they differ from it, it never is
 assert.deepStrictEqual(showW(['sāvatthiyaṁ', 'sāvatthiṃ', 'sāvatthiṃ'], [1, 0, 0]), ['sāvatthiyaṁ', 'sāvatthi[ṃ]', 'sāvatthi[ṃ]']);
+// the canons' own weights (owner 2026-12-25): SR over BJT over VRI, two of them over the third, KM turns none of these
+const E = vm.runInNewContext('(' + src.match(/const EDITION_WEIGHTS = (\{.*?\});/)[1] + ')'), showE = o => showW(Object.values(o), Object.keys(o).map(e => E[e] || 0));
+const a = 'sāvatthiyaṁ', b = 'sāvatthiṃ', B = 'sāvatthi[ṃ]', A = 'sāvatthi[ya]ṁ';
+assert.deepStrictEqual(showE({ th: a, bjt: b }), [a, B]);
+assert.deepStrictEqual(showE({ bjt: b, my: a }), [b, A]);
+assert.deepStrictEqual(showE({ th: a, my: b, ms: b, mso: b, pts: b }), [a, B, B, B, B]);
+assert.deepStrictEqual(showE({ th: a, bjt: b, my: b }), [A, b, b]);
+assert.deepStrictEqual(showE({ th: a, bjt: b, my: b, km: a }), [A, b, b, A]);
+assert.deepStrictEqual(showE({ th: a, bjt: b, km: b }), [a, B, B]);
+assert.deepStrictEqual(showE({ km: a, ms: b, pts: b }), [a, B, B]);
+assert.deepStrictEqual(showE({ th: 'rūpa', bjt: 'rūpe', my: 'rūpo' }), ['rūp[a]', 'rūp[e]', 'rūp[o]']);
 // no voter shown (MS and PTS only): every text votes, as before
 assert.deepStrictEqual(showW(['rūpupādāna', 'rūpūpādāna'], [0, 0]), ['rūp[u]pādāna', 'rūp[ū]pādāna']);
 // one text or none: nothing to compare
