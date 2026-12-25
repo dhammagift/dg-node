@@ -299,6 +299,26 @@ const DAY = {
     },
     'windows of a text': windowsOf('reader', '/sn56.11?lang=ru'),
     'windows of the results': windowsOf('results', '/kacchapa?lang=ru'),
+    // two columns: the Pāḷi stays left and the translation right, also after a line without a translation or without the Pāḷi
+    async columns(h) {
+        await h.p.addInitScript(() => localStorage.setItem('viewMode', 'columns'));
+        for (const path of ['/sn1.34?lang=ru', '/sn1.34?lang=en', '/sn40.10?lang=ru', '/dn32?lang=en']) {
+            await h.text(path);
+            const r = await h.ev(() => {
+                const box = document.querySelector('#sutta').getBoundingClientRect(), mid = box.left + box.width / 2, bad = []; let end = -1e9, gaps = 0;
+                for (const e of document.querySelectorAll('#sutta.column-view article span[id]')) {
+                    const [p, t] = ['.pli-lang', '.right-column'].map(c => { const x = e.querySelector(':scope > ' + c), b = x && x.getBoundingClientRect(); return b && b.height ? b : null; });
+                    if (!p && !t) continue;
+                    if (!p || !t) gaps++;
+                    if ((p && p.left > mid - 20) || (t && t.left < mid - 60) || (p || t).top < end - 10) bad.push(e.id);
+                    end = Math.max(p ? p.bottom : 0, t ? t.bottom : 0);
+                }
+                return { bad, gaps, on: !!document.querySelector('#sutta.column-view') };
+            });
+            h.ok(r.on, path + ': not in columns'); h.ok(r.gaps || /en$/.test(path), path + ': no line without a translation, nothing is checked');
+            h.ok(!r.bad.length, `${path}: ${r.bad.length} lines out of their column: ${r.bad.slice(0, 6).join(', ')}`);
+        }
+    },
     // what was open over a page goes with it
     async leaving(h) {
         for (const [n, open] of [['preview', openPreview], ['find', h => h.find()], ['tooltip', h => h.press('.scope-info-star')]]) {

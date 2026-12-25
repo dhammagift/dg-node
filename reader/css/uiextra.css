@@ -406,6 +406,12 @@
     display: none; /* Либо удалите <br> из HTML, если он не нужен */
   }
 
+  /* Every line is a row of its own: a line without a translation (sn1.34:7.2 in Russian) left the right half free, the
+     next line's Pāḷi took it and its translation fell to the left (owner 2026-12-25). A line without the Pāḷi keeps
+     its translation on the right. The grid of three texts and more has its own rows below. */
+  #sutta.column-view:not(.dg-grid) span[id] { display: block; }
+  #sutta.column-view:not(.dg-grid) span[id] > .right-column:first-child { margin-left: 48%; }
+
   /* Скрытие пустых */
   .column-view [class*="-lang"]:empty {
     display: none;
