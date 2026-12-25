@@ -72,7 +72,15 @@
     // The index stays valid until the DOM under a container changes (an SPA navigation, a lazily
     // filled outline). Our own <mark> fallback changes it too, which only costs a rebuild there.
     this._observer = typeof MutationObserver === 'function'
-      ? new MutationObserver(function () { self.containers.forEach(function (c) { c._idx = null; }); })
+      ? new MutationObserver(function () {
+          self.containers.forEach(function (c) { c._idx = null; });
+          // The text drawn anew, in another mode: the matches pointed into the text that is gone, the count stayed "2/2"
+          // and "next" did nothing (2026-12-25). Collected again, the page left where it is. Not with the <mark> fallback,
+          // whose own marks are such a change.
+          if (!HIGHLIGHTS) return;
+          clearTimeout(self._again);
+          self._again = setTimeout(function () { if (self.query) self._rebuild(true); }, 200);
+        })
       : null;
     if (this._observer) {
       this.containers.forEach(function (c) {
@@ -184,7 +192,8 @@
     this._rebuild();
   };
 
-  DGPageFind.prototype._rebuild = function () {
+  DGPageFind.prototype._rebuild = function (stay) {
+    var was = this.matches[this.active], at = was && was._start;
     this.clearMarks();
     this.matches = [];
     this.total = 0;
@@ -241,8 +250,13 @@
     this.matches.forEach(function (m) { m.id = self.segmentIdOf(m._start.node); });
 
     this._paint();
-    this.active = this.matches.length ? Math.min(Math.max(this.active, 0), this.matches.length - 1) : -1;
-    this._applyActive();
+    // From where the reader stands, like the browsers' own find: the first match at or after the one that was active. The
+    // old one kept its NUMBER, so another word typed after four "next" opened at its fourth match (2026-12-25).
+    this.active = this.matches.length ? Math.max(0, at && at.node.isConnected ? this.matches.findIndex(function (m) {
+      return m._start.node === at.node ? m._start.offset >= at.offset
+        : !!(at.node.compareDocumentPosition(m._start.node) & 4);   // 4: DOCUMENT_POSITION_FOLLOWING
+    }) : 0) : -1;
+    this._applyActive(stay);
     this.onUpdate(this);
   };
 
@@ -345,7 +359,7 @@
   DGPageFind.prototype.next = function () { this.goTo(this.active + 1); };
   DGPageFind.prototype.prev = function () { this.goTo(this.active - 1); };
 
-  DGPageFind.prototype._applyActive = function () {
+  DGPageFind.prototype._applyActive = function (stay) {
     var self = this;
     var m = this.matches[this.active];
     var box = null;
@@ -368,7 +382,7 @@
       });
       if (m && m.el) box = m.el.getBoundingClientRect();
     }
-    if (!box || (!box.width && !box.height)) return;
+    if (stay || !box || (!box.width && !box.height)) return;
     var target = window.scrollY + box.top - window.innerHeight * 0.35;
     // Instant, like the browsers' own find: a smooth scroll across a long sutta (tens of thousands
     // of px) was still travelling when the reader looked, and the match was nowhere on screen.
@@ -394,6 +408,7 @@
   DGPageFind.prototype.destroy = function () {
     this.clearMarks();
     if (this._observer) this._observer.disconnect();
+    clearTimeout(this._again);
     this.containers.forEach(function (c) { c._idx = null; });
     this.matches = [];
     this.total = 0;

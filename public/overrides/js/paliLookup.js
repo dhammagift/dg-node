@@ -1317,7 +1317,7 @@ document.addEventListener('click', (e) => {
         }
         
         if (typeof showBubbleNotification !== 'undefined') {
-            showBubbleNotification(isMultiSelectMode ? "Multi-select On" : "Multi-select Off");
+            showBubbleNotification((window.dgUiRu ? window.dgUiRu() : window.isRu) ? (isMultiSelectMode ? "Выделение нескольких слов: вкл." : "Выделение нескольких слов: выкл.") : (isMultiSelectMode ? "Multi-select On" : "Multi-select Off"));
         }
     }
 });

@@ -193,19 +193,21 @@
         document.head.appendChild(fallback);
     }
 
+    // The interface language at the moment (settings.js dgUiRu; the dictionary's pages have only <html lang>). The panel
+    // was in English everywhere, its options in Russian everywhere (2026-12-25).
+    function T(ru, en) { return (window.dgUiRu ? window.dgUiRu() : /^ru/.test(document.documentElement.lang)) ? ru : en; }
+
     // ---------------------------------------------------------------
-    // Panel DOM (built once)
+    // Panel DOM (built once; the words are set in paintWords, on every opening)
     // ---------------------------------------------------------------
     var panel = document.createElement('div');
     panel.className = 'dg-find-panel';
     panel.hidden = true;
 
-    function iconBtn(svgSrc, title, extraClass) {
+    function iconBtn(svgSrc, extraClass) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'dg-icon-btn' + (extraClass ? ' ' + extraClass : '');
-        b.title = title;
-        b.setAttribute('aria-label', title);
         var img = document.createElement('img');
         img.src = ASSET_ORIGIN + svgSrc;
         img.alt = '';
@@ -218,12 +220,10 @@
     // mode would then need a second invert to undo in dark mode. A plain glyph sidesteps the
     // color mismatch entirely: color:inherit already matches the panel's text color in both
     // themes, same as every other text in it.
-    function glyphBtn(glyph, title, extraClass) {
+    function glyphBtn(glyph, extraClass) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'dg-icon-btn dg-find-glyph-btn' + (extraClass ? ' ' + extraClass : '');
-        b.title = title;
-        b.setAttribute('aria-label', title);
         b.textContent = glyph;
         return b;
     }
@@ -232,14 +232,11 @@
     field.className = 'dg-find-field';
     var input = document.createElement('input');
     input.type = 'search';
-    input.placeholder = 'Find on page…';
-    input.setAttribute('aria-label', 'Find on page');
     var count = document.createElement('span');
     count.className = 'dg-find-count';
     var clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'dg-find-clear';
-    clearBtn.title = 'Clear';
     // Owner: two identical ✕ glyphs (this one clears the text, the toolbar's closes the whole
     // panel) read as a duplicate/glitch even a row apart — lighter "×" (multiplication sign,
     // the conventional inline-clear glyph) instead of the toolbar's heavier "✕" tells them apart
@@ -251,13 +248,23 @@
 
     var toolbar = document.createElement('div');
     toolbar.className = 'dg-find-toolbar';
-    var settingsBtn = iconBtn('/assets/svg/gear.svg', 'Options');
-    var listBtn = iconBtn('/assets/svg/list-ul-solid-full.svg', 'Matches');
+    var settingsBtn = iconBtn('/assets/svg/gear.svg');
+    var listBtn = iconBtn('/assets/svg/list-ul-solid-full.svg');
     var spacer = document.createElement('span');
     spacer.className = 'dg-find-spacer';
-    var prevBtn = iconBtn('/assets/svg/arrow-up-dark.svg', 'Previous (Shift+Enter)', 'dg-find-prev');
-    var nextBtn = iconBtn('/assets/svg/arrow-up-dark.svg', 'Next (Enter)', 'dg-find-next');
-    var closeBtn = glyphBtn('✕', 'Close (Esc)');
+    var prevBtn = iconBtn('/assets/svg/arrow-up-dark.svg', 'dg-find-prev');
+    var nextBtn = iconBtn('/assets/svg/arrow-up-dark.svg', 'dg-find-next');
+    var closeBtn = glyphBtn('✕');
+    function paintWords() {
+        input.placeholder = T('Найти на странице…', 'Find on page…');
+        input.setAttribute('aria-label', T('Найти на странице', 'Find on page'));
+        [[clearBtn, 'Очистить', 'Clear'], [settingsBtn, 'Настройки', 'Options'], [listBtn, 'Совпадения', 'Matches'],
+            [prevBtn, 'Предыдущее (Shift+Enter)', 'Previous (Shift+Enter)'], [nextBtn, 'Следующее (Enter)', 'Next (Enter)'],
+            [closeBtn, 'Закрыть (Esc)', 'Close (Esc)']].forEach(function (w) {
+            w[0].title = T(w[1], w[2]);
+            w[0].setAttribute('aria-label', w[0].title);
+        });
+    }
     toolbar.appendChild(settingsBtn);
     toolbar.appendChild(listBtn);
     toolbar.appendChild(spacer);
@@ -300,7 +307,11 @@
     // Settings toggles — same DOM shape as home.js's own toggleRow() (not exported from that
     // closure, so replicated here rather than reached into; it is a trivial ~8-line pattern).
     // ---------------------------------------------------------------
-    var OPTION_LABELS = window.DGPageFind.OPTION_LABELS;
+    var OPTION_LABELS = window.DGPageFind.OPTION_LABELS;   // Russian
+    var OPTION_LABELS_EN = {
+        wholeWord: 'Whole word only', ignorePunct: 'Ignore punctuation', ignoreDiacritics: 'Ignore diacritics',
+        ignoreDoubles: 'Ignore doubled letters (kkh→kh, tt→t)'
+    };
     var OPTION_KEYS = ['wholeWord', 'ignorePunct', 'ignoreDiacritics', 'ignoreDoubles'];
     // Mirrors dg-page-find.js's own (unexported) DEFAULTS — only used to draw the toggle's
     // initial position before a saved preference exists; the engine itself re-applies its real
@@ -324,7 +335,7 @@
         b.type = 'button';
         b.className = 'dg-toggle-row';
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.innerHTML = '<span class="dg-toggle-label">' + (OPTION_LABELS[key] || key) + '</span>' +
+        b.innerHTML = '<span class="dg-toggle-label">' + T(OPTION_LABELS[key], OPTION_LABELS_EN[key]) + '</span>' +
             '<span class="dg-tgl" aria-hidden="true"></span>';
         tap(b, function () {
             var next = b.getAttribute('aria-pressed') !== 'true';
@@ -345,7 +356,7 @@
         if (!drawer) return null;
         return {
             el: drawer,
-            label: 'in menu',
+            label: T('в меню', 'in menu'),
             hidden: function () { return !drawer.classList.contains('show'); },
             reveal: function () { if (window.DgHome && window.DgHome.openDrawer) window.DgHome.openDrawer(); }
         };
@@ -355,7 +366,7 @@
         if (!el) return null;
         return {
             el: el,
-            label: 'in outline',
+            label: T('в содержании', 'in outline'),
             hidden: function () { return !el.classList.contains('active'); },   // reader/common.js opens it with .active
             reveal: function () {
                 var btn = document.getElementById('smart-toc-btn');
@@ -400,14 +411,14 @@
         listPanel.innerHTML = '';
         if (!find || !find.matches.length) {
             listPanel.appendChild(Object.assign(document.createElement('p'), {
-                className: 'dg-find-empty', textContent: 'No matches'
+                className: 'dg-find-empty', textContent: T('Нет совпадений', 'No matches')
             }));
             return;
         }
         var head = document.createElement('div');
         head.className = 'dg-find-list-head';
         var hiddenCount = find.matches.filter(function (m) { return m.hidden; }).length;
-        head.textContent = totalLabel() + ' matches' + (hiddenCount ? ' · ' + hiddenCount + ' in hidden areas' : '');
+        head.textContent = T('Совпадений: ', 'Matches: ') + totalLabel() + (hiddenCount ? ' · ' + T('в скрытых местах: ', 'in hidden areas: ') + hiddenCount : '');
         listPanel.appendChild(head);
         var ul = document.createElement('ul');
         ul.style.listStyle = 'none';
@@ -424,20 +435,20 @@
             if (m.hidden) {
                 var tag = document.createElement('span');
                 tag.className = 'dg-find-hidden-tag';
-                tag.textContent = m.label || 'hidden';
+                tag.textContent = m.label || T('скрыто', 'hidden');
                 row.appendChild(tag);
             }
             if (m.id) {
                 var chip = document.createElement('span');
                 chip.className = 'dg-find-chip';
                 chip.textContent = m.id;
-                chip.title = 'Copy link';
+                chip.title = T('Копировать ссылку', 'Copy link');
                 tap(chip, function (e) {
                     e.stopPropagation();
                     var url = find.linkTo(i);
                     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { return true; },
                         function () { return typeof window.fallbackCopy === 'function' && window.fallbackCopy(url); }).then(function (ok) {
-                        chip.textContent = ok ? 'copied' : 'not copied';
+                        chip.textContent = ok ? T('скопировано', 'copied') : T('не скопировано', 'not copied');
                         setTimeout(function () { chip.textContent = m.id; }, 1200);
                     });
                 });
@@ -450,7 +461,7 @@
         listPanel.appendChild(ul);
         if (find.matches.length > LIST_MAX) {
             listPanel.appendChild(Object.assign(document.createElement('p'), {
-                className: 'dg-find-empty', textContent: '… ' + (find.total - LIST_MAX) + ' more — refine the query'
+                className: 'dg-find-empty', textContent: T('… и ещё ' + (find.total - LIST_MAX) + ', уточните запрос', '… ' + (find.total - LIST_MAX) + ' more, refine the query')
             }));
         }
     }
@@ -519,6 +530,7 @@
 
     function openPanel() {
         mount();
+        paintWords();
         if (find) find.destroy();
         settingsPanel.innerHTML = '';
         var saved = loadOptions();

@@ -1490,7 +1490,7 @@ function updateDictLangSeg(){
 function renderDictMode(){
   const dm = $('#dictMode');
   if (!dm || !dictModeGroups) return;
-  const saved = localStorage.getItem('selectedDict') || 'standalone';
+  const saved = localStorage.getItem('selectedDict') || (isRu ? 'standaloneru' : 'standalone');   // the default as paliLookup.js opens it
   const split = DictModeShared.splitValue(dictModeGroups, saved);
   if (split.lang) dictLangState = split.lang;
   dm.innerHTML = '';

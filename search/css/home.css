@@ -4854,6 +4854,7 @@ body.dg-state-toc #dg-hero-band { z-index: 851; }
 /* The variants off in the results (the eye, #toggle-variants-results; owner 2026-11-07, Trello YjPfhcp0): the variant
    lines and the words met only in them. The texts found only there are filtered out of the table (search-render.js). */
 body.dg-novar #search-pane .variant,
+body.dg-novar #search-pane .dg-var-only,
 body.dg-novar #search-pane .dg-var-word { display: none !important; }
 
 /* A page shown inside a popup: the page around it has these controls already (home.js dg-framed). */

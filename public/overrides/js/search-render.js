@@ -72,7 +72,7 @@ window.DgSearchRender = (function () {
         if (suttaTableApi) suttaTableApi.rows().invalidate('data'); // the Count column depends on the eye
         redraw();
         if (typeof window.dgRenderResultHeader === 'function') window.dgRenderResultHeader();
-        if (typeof showBubbleNotification === 'function') showBubbleNotification(next === 'hidden' ? 'Variants Off' : 'Variants On');
+        if (typeof showBubbleNotification === 'function') showBubbleNotification(window.dgUiRu && window.dgUiRu() ? (next === 'hidden' ? 'Варианты выключены' : 'Варианты включены') : (next === 'hidden' ? 'Variants Off' : 'Variants On'));
     });
 
     var varFilterOn = false;
@@ -91,6 +91,14 @@ window.DgSearchRender = (function () {
         }
         if (settings.nTable.id === 'pali-words') return !row.variant;
         return true;
+    }
+
+    // A quote whose word is in the variant reading alone: with the variants off the row showed the line without the word
+    // (satipaṭṭhān, an3.156-162: "Acelakavaggo chaṭṭho"), while its Count left that match out (2026-12-25).
+    function variantOnly(seg) {
+        var word = activeState.highlightWord;
+        return textHasMatch(seg.variant, word) && !textHasMatch(seg.root_text, word) &&
+            !Object.keys(seg.translations || {}).some(function (k) { return textHasMatch(seg.translations[k], word); });
     }
 
     // Порядок переводчиков одного языка в цитате (TODO.md поиск, баг 3: приоритетный "o"
@@ -1124,7 +1132,10 @@ window.DgSearchRender = (function () {
                         // is already the earliest match (assembleFromGrepMap in dg-light.js pushes
                         // them in ascending grep line order), present from the fast=1 response, no
                         // need to wait for /search/enrich.
-                        var firstSegment = row && row.segments && row.segments.length ? row.segments[0].segment : null;
+                        // Not a line met only in its variant reading while the variants are off: it opened without the word.
+                        var segs = (row && row.segments) || [];
+                        var first = (document.body.classList.contains('dg-novar') && segs.find(function (s) { return !variantOnly(s); })) || segs[0];
+                        var firstSegment = first ? first.segment : null;
                         var textUrl = buildSuttaUrl(data, firstSegment, activeState.highlightWord);
                         return '<a class="fdgLink mainLink" target="_blank" href="' + textUrl + '" data-slug="' + data + '">' + data + '</a>';
                     }
@@ -1467,6 +1478,8 @@ window.DgSearchRender = (function () {
                         };
 
                         data.forEach(function (seg) {
+                            var only = variantOnly(seg);
+                            if (only) quoteHtml += '<span class="dg-var-only">';
                             if (seg.lb_context && seg.lb_context.length > 0) {
                                 seg.lb_context.forEach(function (ctxSeg) {
                                     quoteHtml += renderSegment(ctxSeg, true);
@@ -1480,6 +1493,7 @@ window.DgSearchRender = (function () {
                                     quoteHtml += renderSegment(ctxSeg, true);
                                 });
                             }
+                            if (only) quoteHtml += '</span>';
                         });
 
                         row.__quoteCache = { sig: quoteSig, segs: data, html: quoteHtml };

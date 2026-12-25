@@ -1172,7 +1172,7 @@ window.setupVariantVisibility = function() {
         if (window.DgSearchRender && typeof window.DgSearchRender.redraw === "function") window.DgSearchRender.redraw();
         if (typeof window.dgRenderResultHeader === "function") window.dgRenderResultHeader();
         if (typeof showBubbleNotification === "function") {
-            showBubbleNotification(next === "hidden" ? "Variants Off" : "Variants On");
+            showBubbleNotification(window.dgUiRu && window.dgUiRu() ? (next === "hidden" ? "Варианты выключены" : "Варианты включены") : (next === "hidden" ? "Variants Off" : "Variants On"));
         }
         if (typeof window.refreshQuickSettings === "function") window.refreshQuickSettings();
     };

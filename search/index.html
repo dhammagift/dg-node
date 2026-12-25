@@ -5251,6 +5251,14 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
     }
     function dgLeaveScreen(to, cb) {
         var from = dgCurrentScreen();
+        // What was opened over the old page goes with it: the preview of a quote, find on the page, a tooltip. They stayed over
+        // the next page, find with the old page's count and a dead "next" (2026-12-25).
+        if (window.isFdgPopupOpen && window.isFdgPopupOpen()) document.querySelector('.fdg-close-btn').click();
+        if (window.DgPageFindUI) window.DgPageFindUI.close();
+        document.querySelectorAll('[aria-describedby^="tooltip"]').forEach(function (e) {
+            var tip = window.bootstrap && window.bootstrap.Tooltip && window.bootstrap.Tooltip.getInstance(e);
+            if (tip) tip.hide();
+        });
         var spec = from && DG_EXIT[from];
         var same = from === to && from !== 'reader';
         // cold load of a text: #sutta already shows the server's text (dg-fastify.js textBodyHtml) - fading it

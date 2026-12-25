@@ -1311,9 +1311,11 @@
         var select = document.createElement('select');
         select.className = 'dg-field-input dg-dict-select';
         select.setAttribute('aria-label', menuLang() === 'ru' ? 'Словарь' : 'Dictionary');
-        var current = localStorage.getItem('selectedDict') || 'standalone';
-        var split = DictModeShared.splitValue(dictModeGroups, current);
         var ru = menuLang() === 'ru';
+        // Nothing chosen: the interface language's one, as paliLookup.js autoDictForLanguage opens it. "En" stood here on a
+        // Russian page with the Russian dictionary in use, and choosing another mode then saved the English one (2026-12-25).
+        var current = localStorage.getItem('selectedDict') || (ru ? 'standaloneru' : 'standalone');
+        var split = DictModeShared.splitValue(dictModeGroups, current);
         var dictLang = split.lang || (ru ? 'ru' : 'en');
         (dictModeGroups || []).forEach(function (g) {
             var group = document.createElement('optgroup');
@@ -3020,7 +3022,7 @@
             var columnsBtn = document.getElementById(readerLike ? 'toggle-mode' : 'toggle-mode-results');
             if (variantsBtn || columnsBtn) host.appendChild(groupTitle(t('quick.reading', 'Чтение')));
             if (variantsBtn) {
-                var variantsOn = localStorage.getItem('variantVisibility') !== 'hidden';
+                var variantsOn = localStorage.getItem('variantVisibility') === 'visible';   // off unless switched on, as both eyes read it
                 host.appendChild(toggleRow(t('quick.variants', 'Варианты чтения'), variantsOn, function () {
                     variantsBtn.click();
                 }, 'Alt+V'));
@@ -4478,6 +4480,24 @@
     })();
     window.dgRenderReaderSubs = dgRenderReaderSubs;
 
+    // The windows other files own: the preview of a quote (openFdg.js), find on the page, the contents and the external links
+    // of a text, the lists of the results' buttons. Back left the page under them, and the first two stayed open over the
+    // next one (2026-12-25).
+    var PAGE_WINDOWS = [
+        [function () { return window.isFdgPopupOpen && window.isFdgPopupOpen(); }, function () { document.querySelector('.fdg-close-btn').click(); }],
+        ['.dg-find-panel:not([hidden])', function () { window.DgPageFindUI.close(); }],
+        ['#smart-toc-panel.active', function (e) { e.classList.remove('active'); }],
+        ['.dg-external-links.is-open', function (e) { e.querySelector('.dg-external-links-toggle').click(); }],
+        ['.dt-button-background', function (e) { e.click(); }]
+    ];
+    function pageWindow() {
+        for (var i = 0; i < PAGE_WINDOWS.length; i++) {
+            var is = PAGE_WINDOWS[i][0], e = typeof is === 'function' ? is() : document.querySelector(is);
+            if (e) return function () { PAGE_WINDOWS[i][1](e); };
+        }
+        return null;
+    }
+
     // Android back (dg-apps native-bridge.js; the swipe-back gesture is the same event) closes the
     // topmost overlay first — popovers, sheets, the drawer, the quick window's subscription form —
     // instead of leaving the page or the app (owner: "шторки не сворачиваются по свайпу назад").
@@ -4490,6 +4510,8 @@
         if (shown('dg-lpmenu')) { document.getElementById('dg-lpmenu').hidden = true; return true; }
         var dict = document.getElementById('dg-dict-popup');
         if (dict && dict.style.display === 'block') { dict.querySelector('.close-btn').click(); return true; } // paliLookup.js
+        var closeWindow = pageWindow();
+        if (closeWindow) { closeWindow(); return true; }
         if (shown('dg-ts')) { tsClose(); return true; }
         if (isQuickOpen()) { closeQuick(); return true; }
         if (isMegaOpen()) { closeMega(); return true; }
@@ -4516,7 +4538,7 @@
         if (!((C && C.isNativePlatform && C.isNativePlatform()) || window.matchMedia('(pointer: coarse)').matches)) return;
         function anyOpen() { // "is showing" state — classes flip at once, `hidden` only after the fade
             var subp = document.getElementById('subp'), lp = document.getElementById('dg-lpmenu'), ts = document.getElementById('dg-ts');
-            return !!(rsubState || (subp && subp.getAttribute('data-open') === 'true') || (lp && !lp.hidden) || (ts && !ts.hidden) ||
+            return !!(pageWindow() || rsubState || (subp && subp.getAttribute('data-open') === 'true') || (lp && !lp.hidden) || (ts && !ts.hidden) ||
                 isQuickOpen() || isMegaOpen() || (currentSheetKey && !settingsSheetOpen) || document.querySelector('#dg-drawer.show') ||
                 document.querySelector('.quick-modal-container.open') || document.querySelector('#dg-dict-popup[style*="display: block"]'));
         }

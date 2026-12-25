@@ -25,6 +25,7 @@
     "test-letter-diff": "node test/letter-diff.js",
     "test-packs-check": "node test/packs-check.js",
     "test-reader-smoke": "node test/reader-smoke.js",
+    "test-ui": "node test/ui/run.js",
     "home-tiles": "node scripts/home-tiles-snapshot.js"
   },
   "dependencies": {

@@ -540,8 +540,12 @@ const ScrollManager = {
         if (!seg) return;
         const el = document.getElementById(seg) || this.findFallbackElement(seg);
         if (!el) return;
-        const r = el.getBoundingClientRect();
-        if (r.bottom > 0 && r.top < window.innerHeight) return;
+        // its Pali and translation, not the element round them alone: in columns that one is a strip at the top of the line, and
+        // the preview of a long line opened at a word low in it lost its address at once (2026-12-25)
+        for (const part of [el, ...el.querySelectorAll('[class*="-lang"]')]) {
+            const r = part.getBoundingClientRect();
+            if (r.height && r.bottom > 0 && r.top < window.innerHeight) return;
+        }
         const clean = last.includes(':') ? path.slice(0, path.length - last.length) + last.slice(0, last.indexOf(':')) : path;
         try { history.replaceState(history.state, '', clean + window.location.search); } catch (e) { /* the address stays */ }
     },

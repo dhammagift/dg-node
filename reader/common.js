@@ -814,7 +814,10 @@ onReady(() => {
         var labelText = headings[activeIndex].innerText;
         // without the variant readings: on the first render the label is read before setupVariantVisibility hides
         // them, and the pill read "Dhammacakkappavattanasutta Dhammacakkappavattanasutta → tathāgatena vutta…" (sn56.11)
-        var vars = headings[activeIndex].querySelectorAll('.variant');
+        // ...and without what the list leaves out too: the other editions ("12. 2. 1. dhammacakkappavattanasuttaṃ 1. Dhamma...",
+        // Compare) and the first letters of the memorizing mode ("1 | 6 | K 1 | 6 | Kāyānupassanā...") (2026-12-25)
+        var vars = Array.from(headings[activeIndex].querySelectorAll('.variant')).concat(otherEditions(headings[activeIndex]),
+            Array.from(headings[activeIndex].querySelectorAll('.mem-trigger')).map(function (m) { return m.closest('.pli-lang') || m; }));
         if (vars.length) {   // hidden for the read only (innerText keeps the spaces between the lines, textContent does not)
             Array.prototype.forEach.call(vars, function (v) { v.dataset.dgDisp = v.style.display; v.style.display = 'none'; });
             labelText = headings[activeIndex].innerText;

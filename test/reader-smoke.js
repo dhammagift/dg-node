@@ -104,6 +104,8 @@ async function checkExternalLinks(page) {
     if (!early.toggle) errs.push('external-links shell is not visible while the text is loading');
     if (early.label !== 'Внеш. ссылки') errs.push('wrong immediate Russian label: ' + early.label);
     const earlyToggle = page.locator('#reader-toolbar .dg-external-links-toggle');
+    // the page's script may still be on its way (a slower host): a tap before it does nothing
+    await page.waitForFunction(() => typeof dgCloseExternalLinks === 'function', null, { timeout: 10000 });
     await earlyToggle.click();
     const earlyStatus = await page.locator('#reader-toolbar .dg-external-links-status').innerText();
     if (earlyStatus !== 'Загрузка…') errs.push('wrong immediate loading status: ' + earlyStatus);
