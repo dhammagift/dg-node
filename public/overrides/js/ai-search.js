@@ -353,27 +353,6 @@
     // landing here: a plain toggle button that reveals a small panel, each field on its own row
     // with its own copy button — works identically on any device, and the values are easy to
     // paste elsewhere (e.g. into a bug report) instead of only being visually readable.
-    // navigator.clipboard needs a secure context (HTTPS/localhost) — this test domain is HTTP
-    // only (see CLAUDE.md), so it's silently undefined there; the old code's `?.writeText(...)`
-    // just no-op'd and still claimed "Copied" regardless. execCommand('copy') via a throwaway
-    // textarea is deprecated but has no such restriction, so it's the real fallback, not a
-    // decoration — resolve/reject actually reflects whether a copy happened.
-    function copyText(text) {
-        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-        return new Promise((resolve, reject) => {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.focus();
-            ta.select();
-            let ok = false;
-            try { ok = document.execCommand('copy'); } catch { /* ok stays false */ }
-            document.body.removeChild(ta);
-            ok ? resolve() : reject(new Error('execCommand(copy) failed'));
-        });
-    }
     // Owner: "размести маленькую ссылку... не большую" — a small inline glyph right next to the
     // value, not a bordered pill button pinned to the row's far right edge (which is also what
     // was colliding with the bottom-right Pāli/translation pill on short pages, screenshot: "Copy"
@@ -394,10 +373,10 @@
         copyBtn.title = 'Copy';
         copyBtn.setAttribute('aria-label', 'Copy');
         copyBtn.addEventListener('click', () => {
-            copyText(value)
-                .then(() => { copyBtn.textContent = '✓'; })
-                .catch(() => { copyBtn.textContent = '✕'; })
-                .finally(() => { setTimeout(() => { copyBtn.textContent = '⧉'; }, 1200); });
+            window.dgCopy(value).then(ok => {
+                copyBtn.textContent = ok ? '✓' : '✕';
+                setTimeout(() => { copyBtn.textContent = '⧉'; }, 1200);
+            });
         });
         row.append(labelEl, valueEl, copyBtn);
         return row;

@@ -195,8 +195,8 @@ function applyUiScale() {
   const v = parseInt(localStorage.getItem('uiScale')) || 100;
   const root = document.documentElement;
   if (!(window.CSS && CSS.supports && CSS.supports('zoom', '1.5'))) { root.style.fontSize = v + '%'; return; }
-  let inherited = 1, w = window;
-  try { while (w !== w.parent) { w = w.parent; inherited *= parseFloat(w.document.documentElement.style.zoom) || 1; } } catch (_) {}
+  // the settings page's own count, which also knows the WebKit that does not take a parent's zoom into a frame
+  const inherited = parent.inheritedZoom ? parent.inheritedZoom(window) : 1;
   root.style.fontSize = '';
   root.style.zoom = v / 100 / inherited;
 }

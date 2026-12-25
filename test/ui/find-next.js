@@ -9,7 +9,7 @@ for (const dev of ['phone', 'desktop']) cases.push({ dev, url: '/dn22?mode=singl
 async function run(browser, c) {
   const mob = c.dev === 'phone';
   const p = await (await browser.newContext({ viewport: mob ? { width: 412, height: 860 } : { width: 1280, height: 900 }, isMobile: mob, hasTouch: mob })).newPage();
-  await p.goto(HOST + c.url, { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
+  await p.goto(HOST + c.url, { waitUntil: 'load' }); await p.waitForTimeout(2500);
   await p.evaluate(() => window.DgPageFindUI.open()); await p.waitForTimeout(500);
   await p.keyboard.type(c.q, { delay: 30 }); await p.waitForTimeout(1200);
   const st = () => p.evaluate(() => { const h = CSS.highlights.get('dg-find-active'); if (!h) return 'none'; const r = [...h][0].getBoundingClientRect(); return r.width ? (r.top >= 0 && r.bottom <= innerHeight ? 'on' : 'off:' + Math.round(r.top)) : 'zero'; });

@@ -2321,10 +2321,10 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
       L = isRu
         ? { popup: 'Открыть в попапе', tab: 'Открыть в новой вкладке', quote: 'Копировать цитату',
             link: 'Копировать ссылку', audio: 'Слушать', bookmark: 'Избранное', memo: 'Запомнить', compare: 'Сравнить',
-            copiedQuote: 'Цитата скопирована', copiedLink: 'Ссылка скопирована', copyFailed: 'Не удалось скопировать' }
+            copiedQuote: 'Цитата скопирована', copiedLink: 'Ссылка скопирована' }
         : { popup: 'Open in popup', tab: 'Open in new tab', quote: 'Copy quote',
             link: 'Copy link', audio: 'Listen', bookmark: 'Bookmark', memo: 'Memorize', compare: 'Compare',
-            copiedQuote: 'Quote copied', copiedLink: 'Link copied', copyFailed: 'Could not copy' };
+            copiedQuote: 'Quote copied', copiedLink: 'Link copied' };
     }
     computeLang();
 
@@ -2585,8 +2585,10 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
       var clickedLang = ctxLine.getAttribute('lang');
       var textParts = [];
 
+      // only what is on the screen, as every other copy and export takes it (settings.js dgShown): Pāḷi switched off was
+      // copied all the same (2026-12-25)
       var paliEl = parentSpan.querySelector('.pli-lang:not(.variant)');
-      if (paliEl) {
+      if (paliEl && dgShown(paliEl)) {
         var paliText = paliEl.textContent.replace(/✦/g, '').trim();
         if (paliText) textParts.push(paliText);
       }
@@ -2596,7 +2598,7 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
         if (clickedText) textParts.push(clickedText);
 
         Array.from(parentSpan.querySelectorAll('[lang]:not([lang="pi"])'))
-          .filter(function (el) { return el !== ctxLine && el.getAttribute('lang') !== clickedLang; })
+          .filter(function (el) { return el !== ctxLine && el.getAttribute('lang') !== clickedLang && dgShown(el); })
           .map(function (el) { return el.textContent.replace(/✦/g, '').trim(); })
           .filter(Boolean)
           .forEach(function (otherText) { textParts.push(otherText); });
@@ -2644,16 +2646,7 @@ https://dhamma.gift/nodejs/res/?q=pa%E1%B9%ADigh&lb=1&la=2&scope=dhamma,abhi
       } else if (act === 'quote' || act === 'link') {
         // Link directly under the id, no blank line — same layout as copyToClipboard.js (reader).
         var payload = act === 'quote' ? (buildQuoteCitation(ctxLine, link) + '\n' + url) : url;
-        var copied = function (ok) {
-          if (typeof window.showBubbleNotification === 'function') {
-            window.showBubbleNotification(!ok ? L.copyFailed : act === 'quote' ? L.copiedQuote : L.copiedLink);
-          }
-        };
-        // no clipboard (http, an old WebView) or refused: the old way (copyToClipboard.js)
-        var oldWay = function () {
-          window.dgReaderAssets().then(function () { copied(window.fallbackCopy(payload)); }).catch(function () { copied(false); });
-        };
-        if (navigator.clipboard) navigator.clipboard.writeText(payload).then(function () { copied(true); }, oldWay); else oldWay();
+        window.dgCopy(payload, act === 'quote' ? L.copiedQuote : L.copiedLink);
       } else if (act === 'bookmark') {
         // Портировано из ридера (reader/common.js, sm-bookmark) — toggleFavoriteGlobal живёт в
         // settings.js, общем для всего сайта. Отличие от ридера: там открытая страница ЕСТЬ

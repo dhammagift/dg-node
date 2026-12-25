@@ -159,7 +159,7 @@ function copyToClipboard(text = "") {
   // Получаем элемент, на котором кликнули
   const clickedElement = event?.target;
   if (!clickedElement || !clickedElement.classList.contains('copyLink')) {
-    writeClipboard(text).then(ok => showBubbleNotification(ok ? getNotificationText() : copyFailedText()));
+    window.dgCopy(text, getNotificationText());
     return;
   }
 
@@ -196,28 +196,7 @@ let textToCopy = textParts.join('\n\n')
   textToCopy += `\n${text}`;
 
  // console.log('Копируемый текст:', textToCopy);
-  writeClipboard(textToCopy).then(ok => showBubbleNotification(ok ? getNotificationText() : copyFailedText()));
-}
-
-// The clipboard, or the old way where it is missing (http, an old WebView) or refused (the Android app's WebView: "Write
-// permission denied"). Resolves with whether the text was copied.
-function writeClipboard(text) {
-  return (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => true, () => fallbackCopy(text));
-}
-function copyFailedText() {
-  return dgUiLanguage() === 'ru' ? "Не удалось скопировать" : "Could not copy";
-}
-
-// Fallback для старых браузеров
-function fallbackCopy(text) {
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  document.body.appendChild(textarea);
-  textarea.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) { /* not allowed */ }
-  document.body.removeChild(textarea);
-  return ok;
+  window.dgCopy(textToCopy, getNotificationText());
 }
 
 
@@ -276,9 +255,7 @@ function fallbackCopy(text) {
       finalUrl = finalUrl.replace(/https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/gi, 'https://dhamma.gift');
     }
 
-    writeClipboard(finalUrl).then(ok => {
-      showBubbleNotification(!ok ? copyFailedText() : dgUiLanguage() === 'ru' ? "Ссылка скопирована" : "Link copied");
-    });
+    window.dgCopy(finalUrl, dgUiLanguage() === 'ru' ? "Ссылка скопирована" : "Link copied");
   };
 
   // 1. Обработчик для правого клика мыши

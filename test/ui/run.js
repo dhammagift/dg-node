@@ -7,7 +7,7 @@
 //
 // A failed suite runs once more: a page that was slow once is not a bug. Log: DG_UI_LOG or logs/ui-checks.log.
 const { spawnSync } = require('child_process');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), os = require('os'), path = require('path');
 const BASE = (/^https?:/.test(process.argv[2] || '') ? process.argv[2] : 'https://test.dhamma.gift').replace(/\/$/, '');
 const has = f => process.argv.includes(f);
 const NIGHT = ['../reader-smoke.js', 'day.js', 'preview.js'];
@@ -16,6 +16,7 @@ const LOG = process.env.DG_UI_LOG || path.join(__dirname, '../../logs/ui-checks.
 
 const run = s => spawnSync(process.execPath, [path.join(__dirname, s), BASE], { encoding: 'utf8', timeout: 45 * 60e3, maxBuffer: 1 << 26 });
 const bad = out => out.split('\n').filter((l, i, a) => /^(FAIL|\s{4,}\S)/.test(l) && !/^\s+at /.test(l));
+os.setPriority(10);   // the readers' requests first: the machine serves the site too (the browsers inherit it)
 const t0 = Date.now(), failed = [];
 let log = `==== ${new Date().toISOString()} ${BASE}\n`;
 for (const s of SUITES) {

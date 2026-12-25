@@ -3,8 +3,9 @@
 // after each. Every check here is something that was broken once or that a reader does every day (owner 2026-11-09: the
 // bugs are to be found by the checks, not by him).
 //
-//   node test/ui/day.js [https://test.dhamma.gift] [--only find,back] [--dev phone]
-const { chromium } = require(process.env.DG_PLAYWRIGHT || '/usr/lib/node_modules/@playwright/cli/node_modules/playwright-core');
+//   node test/ui/day.js [https://test.dhamma.gift] [--only find,windows] [--dev phone]
+const ENGINE = process.env.DG_ENGINE || 'chromium';   // webkit, firefox
+const engine = require(process.env.DG_PLAYWRIGHT || '/usr/lib/node_modules/@playwright/cli/node_modules/playwright-core')[ENGINE];
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const BASE = (/^https?:/.test(process.argv[2] || '') ? process.argv[2] : 'https://test.dhamma.gift').replace(/\/$/, '');
 const ONLY = arg('only', '').split(',').filter(Boolean);
@@ -240,6 +241,37 @@ const DAY = {
         h.ok(/Sutta\tTitle\tCt/.test(copied) && /dn1\tBrahmajāla/.test(copied), 'Copy gave: ' + copied.slice(0, 120));
         for (const kind of ['TXT', 'CSV', 'Excel', 'PDF']) { const file = h.p.waitForEvent('download', { timeout: 10000 }).catch(() => null); await out(kind); const d = await file; if (!h.ok(d, kind + ': no file')) continue; const b = require('fs').readFileSync(await d.path()); h.ok(b.length > 1000 && (!/TXT|CSV/.test(kind) || !/Words/.test(b.toString('utf8').slice(0, 200))), `${kind}: ${b.length} bytes`); }
     },
+    // Every way of copying, with a clipboard that takes the text, with one that refuses it (the Android app's page, http) and
+    // the old way in its place, and with neither: the text arrives, or the page says that it did not.
+    async copy(h) {
+        await h.p.addInitScript(() => {
+            window.__way = 'new'; window.__got = [];
+            Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => window.__way === 'new' ? (window.__got.push(t), Promise.resolve()) : Promise.reject(new Error('refused')) } });
+            Object.defineProperty(navigator, 'share', { value: undefined });
+            document.execCommand = c => { if (c !== 'copy' || window.__way !== 'old') return false; window.__got.push(document.activeElement.value); return true; };
+        });
+        const line = act => h.ev(async act => { const e = document.querySelector('#sutta span[id="4.2"], #sutta span[id="1.2"]'); e.scrollIntoView({ block: 'center', behavior: 'instant' }); e.querySelector('.copyLink').click(); await new Promise(r => setTimeout(r, 200)); document.getElementById(act).click(); }, act);
+        const quote = act => h.ev(async act => { const l = [...document.querySelectorAll('#pali .quote-segment .ru-lang.quote')].find(e => e.offsetParent && /черепах/i.test(e.textContent)); const a = l.querySelector('a.fdgLink'), r = l.getBoundingClientRect(); a.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); await new Promise(r => setTimeout(r, 300)); document.querySelector(`#dg-quote-menu [data-act="${act}"]`).click(); }, act);
+        const ways = async (name, act, want) => {
+            for (const way of ['new', 'old', 'none']) {
+                await h.ev(w => { window.__way = w; window.__got = []; window.__said = []; const o = window.__say || (window.__say = window.showBubbleNotification); window.showBubbleNotification = function (t) { window.__said.push(t); return o.apply(this, arguments); }; }, way);
+                await act(); await h.w(500);
+                const { got, said } = await h.ev(() => ({ got: window.__got.join('|'), said: window.__said.join('|') }));
+                if (way === 'none') h.ok(/не удалось/i.test(said), `${name}: nothing was copied, the page says «${said}»`);
+                else { h.ok(want.test(got), `${name}, ${way} way: copied «${got.slice(0, 60)}»`); h.ok(/скопирован/i.test(said), `${name}, ${way} way: the page says «${said}»`); }
+            }
+        };
+        await h.text('/sn56.11?lang=ru');
+        await ways('line', () => line('sm-quote'), /ariyasaccaṁ|Tatra/); await ways('paragraph', () => line('sm-paragraph'), /ariyasaccaṁ|Tatra/); await ways('link', () => line('sm-link'), /\/sn56\.11:/);
+        await ways('the whole text', () => h.ev(() => document.getElementById('reader-export-copy').click()), /Dhammacakka[\s\S]*Ekaṁ samayaṁ[\s\S]*sn56\.11/);
+        await ways('share in the menu', () => h.ev(() => document.querySelector('#dg-drawer .dg-drawer-share').click()), /\/sn56\.11/);
+        await h.results('/kacchapa?lang=ru'); await h.press('#btn-show-all-children', 1500);
+        await ways('quote', () => quote('quote'), /kacchap[\s\S]*черепах/i); await ways('its link', () => quote('link'), /\/(dn|mn|sn)[\d.]+:/);
+        // only what is on the screen
+        await h.press(h.p.locator('#dg-langpill button', { hasText: /^Pāḷi$/ }), 600);
+        await h.ev(() => { window.__way = 'new'; window.__got = []; }); await quote('quote'); await h.w(400);
+        const only = await h.ev(() => window.__got.join('|')); h.ok(/черепах/i.test(only) && !/kacchap[^\s:]*lakkh|kacchapā/.test(only.split('http')[0]), 'Pāḷi is off, but the quote was copied with it: ' + only.slice(0, 70));
+    },
     async count(h) {
         await h.results('/%5Cbj%C4%81tipi?lang=ru');
         const n = () => h.ev(() => { const dt = $('#pali').DataTable(); return dt.rows({ search: 'applied' }).indexes().toArray().reduce((s, i) => s + +dt.cell(i, 4).render('display'), 0); });
@@ -270,7 +302,7 @@ const DAY = {
 };
 
 (async () => {
-    const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+    const browser = await engine.launch(ENGINE === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {});
     let failed = 0, n = 0; const t0 = Date.now();
     for (const dev of Object.keys(DEVICES)) {
         if (arg('dev', dev) !== dev) continue;

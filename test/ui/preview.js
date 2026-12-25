@@ -9,7 +9,7 @@ const HOST = process.argv[2] || 'https://test.dhamma.gift';
         const p = await (await browser.newContext({ viewport: mobile ? { width: 412, height: 900 } : { width: 1280, height: 900 }, isMobile: mobile, hasTouch: mobile })).newPage();
         const errs = []; p.on('pageerror', e => errs.push(e.message));
         await p.goto(HOST + '/', { waitUntil: 'load' }); await p.evaluate(v => localStorage.setItem('viewMode', v === 'columns' ? 'columns' : 'alternate'), view);
-        await p.goto(HOST + '/kacchapa', { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
+        await p.goto(HOST + '/kacchapa', { waitUntil: 'load' }); await p.waitForTimeout(2500);
         await p.evaluate(() => document.getElementById('btn-show-all-children')?.click()); await p.waitForTimeout(800);
         const n = await p.evaluate(() => document.querySelectorAll('#pali a.fdgLink.quoteLink-start').length);
         for (const k of [0, 3, 8].filter(k => k < n)) {

@@ -446,8 +446,8 @@
                 tap(chip, function (e) {
                     e.stopPropagation();
                     var url = find.linkTo(i);
-                    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { return true; },
-                        function () { return typeof window.fallbackCopy === 'function' && window.fallbackCopy(url); }).then(function (ok) {
+                    // dgCopy: settings.js; the dictionary's pages, without it, have only the clipboard
+                    (window.dgCopy ? window.dgCopy(url) : navigator.clipboard ? navigator.clipboard.writeText(url).then(function () { return true; }, function () { return false; }) : Promise.resolve(false)).then(function (ok) {
                         chip.textContent = ok ? T('скопировано', 'copied') : T('не скопировано', 'not copied');
                         setTimeout(function () { chip.textContent = m.id; }, 1200);
                     });

@@ -4479,6 +4479,28 @@ document.addEventListener('click', function (e) {
     URL.revokeObjectURL(url);
 });
 
+// The one way of copying on the site: the clipboard, or the old way where it is missing (http, an old WebView) or refused
+// (the Android app's WebView: "Write permission denied"), and the page says what really happened. Seven copies of this
+// stood in six files; two said «copied» whatever came of it, one said nothing (2026-12-25). Resolves with true or false.
+window.dgCopy = function (text, said) {
+    var old = function () {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { /* not allowed */ }
+        ta.remove();
+        return ok;
+    };
+    return (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { return true; }, old).then(function (ok) {
+        if (said && window.showBubbleNotification) {
+            if (ok) window.showBubbleNotification(said);
+            else window.showBubbleNotification(window.dgUiRu() ? 'Не удалось скопировать' : 'Could not copy', 2500, 'error');
+        }
+        return ok;
+    });
+};
+
 // "Copy": the whole sutta as plain text to the clipboard (Pali and translation line by line, the address at the end).
 document.addEventListener('click', function (e) {
     var btn = e.target.closest('#reader-export-copy');
@@ -4487,16 +4509,5 @@ document.addEventListener('click', function (e) {
     dgCloseReaderExportMenu();
     var out = dgSuttaText(true);
     if (!out) return;
-    var ru = !!window.notEn;
-    var done = function () { if (window.showBubbleNotification) window.showBubbleNotification(ru ? 'Текст скопирован' : 'Text copied'); };
-    var fallback = function () {
-        var ta = document.createElement('textarea');
-        ta.value = out.text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-        document.body.appendChild(ta); ta.select();
-        var ok = false; try { ok = document.execCommand('copy'); } catch (err) {}
-        document.body.removeChild(ta);
-        if (ok) done(); else if (window.showBubbleNotification) window.showBubbleNotification(ru ? 'Не удалось скопировать' : 'Could not copy', 2500, 'error');
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out.text).then(done, fallback);
-    else fallback();
+    window.dgCopy(out.text, window.dgUiRu() ? 'Текст скопирован' : 'Text copied');
 });

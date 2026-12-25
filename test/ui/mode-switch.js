@@ -12,7 +12,7 @@ async function run(browser, c) {
   const seg = '18.1';
   const top = () => p.evaluate(s => Math.round(document.getElementById(s).getBoundingClientRect().top), seg);
   const active = () => p.evaluate(() => { const a = document.querySelector('.active-word'); const r = a && (a.closest('[id]') || a); return r ? r.id : 'none'; });
-  await p.goto(`${HOST}/mn13?mode=single&view=${c.view}&variants=${c.variants}&editions=${c.eds}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
+  await p.goto(`${HOST}/mn13?mode=single&view=${c.view}&variants=${c.variants}&editions=${c.eds}`, { waitUntil: 'load' }); await p.waitForTimeout(2500);
   // scrollIntoView lands short in a long text (paragraphs off screen have estimated heights): repeat until it holds
   for (let k = 0; k < 15; k++) { const t = await p.evaluate(s => { const el = document.getElementById(s); el.scrollIntoView({ block: 'center' }); return el.getBoundingClientRect().top; }, seg); await p.waitForTimeout(250); const t2 = await top(); if (Math.abs(t2 - t) < 2 && t2 > 100 && t2 < 800) break; }
   // the same call a tap on the line makes (settings.js click handler), without the dictionary a tap on Pali opens

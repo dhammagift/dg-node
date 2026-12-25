@@ -15,7 +15,7 @@ async function run(browser, c) {
   const p = await (await browser.newContext({ viewport: mob ? { width: 412, height: 860 } : { width: 1280, height: 900 }, isMobile: mob, hasTouch: mob })).newPage();
   await p.goto(HOST + '/', { waitUntil: 'load' });
   await p.evaluate(([ls, lang]) => { localStorage.clear(); localStorage.setItem('dhammaLanguage', lang); localStorage.setItem('siteLanguage', lang); for (const k in ls) localStorage.setItem(k, ls[k]); }, [c.ls, c.lang]);
-  await p.goto(HOST + c.url + '&lang=' + c.lang, { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
+  await p.goto(HOST + c.url + '&lang=' + c.lang, { waitUntil: 'load' }); await p.waitForTimeout(3000);
   const got = await p.evaluate(() => { const s = document.getElementById('sutta');
     const eds = new Set([...document.querySelectorAll('#sutta .dg-ed-line[data-ed]')].map(e => e.dataset.ed));
     return { cols: s.classList.contains('column-view'), eds: eds.size || 1, edList: [...eds].join(','), diff: s.classList.contains('dg-diff-on'),
@@ -23,7 +23,7 @@ async function run(browser, c) {
   await p.evaluate(() => document.querySelector('.dg-menu-btn')?.click()); await p.waitForTimeout(500);
   const row = await p.evaluate(() => { const r = [...document.querySelectorAll('#dg-drawer .dg-mode-row')].find(x => /Сравнить|Compare/.test(x.textContent)); return r ? r.textContent.replace(/\s+/g, ' ').trim() : 'no Compare row'; });
   await p.context().close();
-  const bad = Object.keys(c.want).filter(k => got[k] !== c.want[k]);
+  const bad = Object.keys(c.want).filter(k => k === "eds" && c.want.eds > 1 ? got.eds < c.want.eds : got[k] !== c.want[k]);   // editions are added with time
   return { ...c, ok: !bad.length && row !== 'no Compare row', info: `cols=${got.cols} eds=${got.eds}(${got.edList}) diff=${got.diff} trn=${got.trn} mode=${got.mode} | menu: ${row}` + (bad.length ? ' BAD ' + bad.join(',') : '') };
 }
 (async () => {

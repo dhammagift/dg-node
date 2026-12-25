@@ -1,8 +1,3 @@
-@font-face {
-  font-family: "Robto Serif";
-  src: url("roboto-lightest.woff");
-}
-
 :root {
   --off-white: rgb(221, 221, 221);
   --light-off-white: rgb(241, 241, 241);

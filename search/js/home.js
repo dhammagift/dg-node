@@ -3709,13 +3709,7 @@
                     navigator.share({ title: title, url: url }).catch(function () { /* user cancelled — not an error */ });
                     return;
                 }
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(url).then(function () {
-                        if (typeof window.showBubbleNotification === 'function') {
-                            window.showBubbleNotification(t('menu.linkCopied', 'Ссылка скопирована'));
-                        }
-                    });
-                }
+                window.dgCopy(url, t('menu.linkCopied', 'Ссылка скопирована'));
             });
         }
         var drawer = document.getElementById('dg-drawer');

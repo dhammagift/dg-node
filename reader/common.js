@@ -360,16 +360,6 @@ onReady(() => {
     // scope as "Строку"/"Line", never reaching into unrelated/invisible content.
     // Reuses getSegmentTextParts() (copyToClipboard.js) per segment instead of duplicating the
     // Pali+translation extraction — same helper the single-line "Строку"/"Line" above calls.
-    // Legacy copy for browsers without navigator.clipboard (or when writeText is rejected): hidden textarea + execCommand.
-    const copyViaTextarea = (text) => {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        document.body.appendChild(textarea);
-        textarea.select();
-        try { document.execCommand('copy'); } catch (err) { console.error('copy failed', err); }
-        document.body.removeChild(textarea);
-    };
-
     document.getElementById('sm-paragraph').addEventListener('click', (e) => {
         e.stopPropagation();
         menu.classList.add('segment-menu-hidden');
@@ -428,20 +418,7 @@ onReady(() => {
         }
         textToCopy += `\n${link}`;
 
-        const notify = () => {
-            if (typeof showBubbleNotification === 'function') {
-                showBubbleNotification(getContextMenuLabels().paragraphCopied);
-            }
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(textToCopy).then(notify).catch(() => {
-                copyViaTextarea(textToCopy);
-                notify();
-            });
-        } else {
-            copyViaTextarea(textToCopy);
-            notify();
-        }
+        window.dgCopy(textToCopy, getContextMenuLabels().paragraphCopied);
     });
 
     // --- ССЫЛКА / ПОДЕЛИТЬСЯ ---
@@ -457,22 +434,7 @@ onReady(() => {
         }
         return finalUrl;
     };
-    const copySegmentLink = (url) => {
-        const notifyCopied = () => {
-            if (typeof showBubbleNotification === 'function') {
-                showBubbleNotification(getContextMenuLabels().linkCopied);
-            }
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(url).then(notifyCopied).catch(() => {
-                copyViaTextarea(url);
-                notifyCopied();
-            });
-        } else {
-            copyViaTextarea(url);
-            notifyCopied();
-        }
-    };
+    const copySegmentLink = (url) => window.dgCopy(url, getContextMenuLabels().linkCopied);
 
     // One item «Share» (owner 2026-12-18): the system share sheet where the browser has one, else the link is copied.
     document.getElementById('sm-link').addEventListener('click', (e) => {
