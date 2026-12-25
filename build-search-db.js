@@ -521,6 +521,7 @@ function build() {
     console.log(`fts index (${Date.now() - t}ms)`);
 
     writeEditions(db, meta);
+    writeHeadings(db);
 
     db.exec('PRAGMA journal_mode = WAL');
     const vocabWords = writeVocab(db, vocabDf);
@@ -945,6 +946,49 @@ function writeEditions(db, meta) {
     console.log(`editions: ${EDITIONS.map(e => `${e} ${counts[e]}`).join(', ')} (${Date.now() - t}ms)`);
 }
 
+/* The editions' heading lines that say something the Mahāsaṅgīti's do not ("suttantapiṭake dīghanikāyassa paṭhamo bhāgo…",
+   dn1:0.1 in Siam Rath), so that search finds them (owner 2026-12-25: «надо находить, но чтобы не засорить варианты и не
+   утяжелить или замедлить поиск»). A small table of their own: not variants (the reader and compare_editions do not show
+   them), not in fts; core/search-core.js headingRows() reads it once and answers with it beside the index.
+   One row per wording, the editions that share it named after it, as in a variant line.
+   marks: where in txt the new words stand ("0-14,15-31"). A heading is found by them only: every "…suttaṃ" of the other
+   editions is the Mahāsaṅgīti's "…sutta" with an ending, and would add thousands of texts to a search for it. */
+const HEADING_SEG = /:0(\.\d+)*$|\.0(\.\d+)?$/;
+const HEADING_MAX = 300;   // a longer one is a passage that slipped into the heading's place (PTS, dn1:3.32.0.1)
+function writeHeadings(db) {
+    const t = Date.now();
+    const words = s => foldWords(s).filter(w => /^[\p{L}\p{M}]{3,}$/u.test(w));
+    const stem = w => w.replace(/(ānaṁ|assa|āya|āni|aṁ|iṁ|uṁ|ṁ|o|e|ā|a)$/, '');
+    const glob = "(segment_id GLOB '*:0*' OR segment_id GLOB '*.0' OR segment_id GLOB '*.0.*')";
+    const ms = new Map();   // sutta -> its own heading words, SC's variants of them included
+    for (const r of db.prepare(`SELECT sutta_id, segment_id, txt FROM texts WHERE kind IN ('root', 'variant') AND ${glob}`).all()) {
+        if (HEADING_SEG.test(r.segment_id)) ms.set(r.sutta_id, (ms.get(r.sutta_id) || '') + ' ' + foldWords(r.txt).join(' '));
+    }
+    const bySeg = new Map();
+    for (const r of db.prepare(`SELECT sutta_id, segment_id, ord, edition, txt FROM editions WHERE ${glob}`).all()) {
+        const txt = r.txt.replace(/\s+/g, ' ').trim(), own = ms.get(r.sutta_id) || '';
+        if (!EDITION_LABEL[r.edition] || !HEADING_SEG.test(r.segment_id) || txt.length > HEADING_MAX) continue;
+        if (!words(txt).some(w => !own.includes(stem(w)))) continue;
+        const seg = bySeg.get(r.segment_id) || bySeg.set(r.segment_id, { ...r, lines: new Map() }).get(r.segment_id);
+        const key = words(txt).join(' '), line = seg.lines.get(key) || seg.lines.set(key, { txt, eds: [] }).get(key);
+        line.eds.push(EDITION_LABEL[r.edition]);
+    }
+    db.exec('DROP TABLE IF EXISTS headings; CREATE TABLE headings (sutta_id TEXT, segment_id TEXT, ord INTEGER, txt TEXT, marks TEXT);');
+    const ins = db.prepare('INSERT INTO headings VALUES (?,?,?,?,?)');
+    let n = 0;
+    db.exec('BEGIN');
+    for (const [segId, s] of bySeg) {
+        const own = ms.get(s.sutta_id) || '';
+        for (const { txt, eds } of s.lines.values()) {
+            const marks = [...txt.matchAll(/\S+/g)].filter(m => words(m[0]).some(w => !own.includes(stem(w)))).map(m => `${m.index}-${m.index + m[0].length}`);
+            ins.run(s.sutta_id, segId, s.ord, `${txt} (${eds.join(', ')})`, marks.join(','));
+            n++;
+        }
+    }
+    db.exec('COMMIT');
+    console.log(`headings: ${n} lines of the editions in ${bySeg.size} places (${Date.now() - t}ms)`);
+}
+
 /* meta — часть базы, а не отдельная сборка. Офлайн-клиент (public/offline/db-worker.js) после
    распаковки читает `SELECT key, value FROM meta` и сверяет build_id с именем, под которым
    сохранил файл: база без этих строк отвергается как незавершённое скачивание. Раньше таблицу
@@ -1021,6 +1065,10 @@ if (process.argv.includes('--no-build')) {
     }
     console.log(`публикуем готовую базу, build ${buildId}`);
     publishArchive(buildId);
+} else if (process.argv.includes('--headings')) {   // only this table, in a dg.db that is already built
+    const db = new DatabaseSync(OUT_PATH);
+    writeHeadings(db);
+    db.close();
 } else if (process.argv.includes('--finish')) {
     // The last two steps of build() on a dg.building.db whose build was stopped after "sutta_words" (the
     // server killed it for low memory, 2026-09-14): statistics and meta. Everything before them is

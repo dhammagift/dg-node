@@ -108,6 +108,7 @@ jobs:
       - name: Test
         run: |
           node test/punct-search.js
+          node test/heading-search.js
           npm run build-offline
           node test/offline-parity.js
 

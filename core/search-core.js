@@ -50,6 +50,7 @@ function init(deps) {
     lastExactRows = { keyword: null, rows: null };
     vocabIndex = null;
     titleIndex = null;
+    headingLines = null;
 }
 
 function setSkeleton(skeleton) {
@@ -601,7 +602,7 @@ function multiTermRows(multi, exactMatch, keep) {
     for (const rows of perTerm) {
         for (const r of rows) {
             if (!kept.has(keyOf(r))) continue;
-            const id = `${r.sutta_id}|${r.segment_id}|${r.kind}|${r.lang}|${r.translator}`;
+            const id = `${r.sutta_id}|${r.segment_id}|${r.kind}|${r.lang}|${r.translator}${r.kind === 'variant' ? r.txt : ''}`;   // variant: SC's line and the editions' headings (headingRows)
             if (seen.has(id)) continue;
             seen.add(id);
             out.push(r);
@@ -611,13 +612,37 @@ function multiTermRows(multi, exactMatch, keep) {
     return out.sort((a, b) => (a.sutta_id < b.sutta_id ? -1 : a.sutta_id > b.sutta_id ? 1 : 0) || (a.ord - b.ord));
 }
 
+// The other editions' heading lines with words the Mahāsaṅgīti's headings do not have (dg.db headings, build-search-db.js
+// writeHeadings): "suttantapiṭake dīghanikāyassa…" at dn1:0.1 (owner 2026-12-25). A few thousand short lines, read once and
+// gone through in a millisecond; they answer as variant lines, so the variants' switch hides them too, and are found only by
+// a new word. A database without the table (the offline library, an older dg.db) has none.
+let headingLines = null;
+function headingRows(keyword) {
+    if (!headingLines) {
+        try {
+            headingLines = searchDb.prepare('SELECT sutta_id, segment_id, ord, txt, marks FROM headings').all().map(({ marks, ...r }) => ({
+                row: { ...r, kind: 'variant', lang: null, translator: null }, folded: foldText(r.txt), bare: stripSearchPunctuation(foldText(r.txt)), marks: marks.split(',').map(m => m.split('-').map(Number)),
+            }));
+        } catch { headingLines = []; }
+    }
+    if (!headingLines.length) return [];
+    const isRegex = REGEX_METACHARS.test(keyword);   // as the rows are matched: a pattern on the text, a word on the folded one
+    const re = isRegex ? new RegExp(unicodeWordBoundary(keyword), 'gi') : new RegExp(punctTolerantPattern(foldText(keyword)), 'g');
+    const word = isRegex ? '' : foldText(keyword);
+    return headingLines.filter(h => {
+        if (!h.bare.includes(word)) return false;   // the quick look; the pattern then says where the word stands
+        for (const m of (isRegex ? h.row.txt : h.folded).matchAll(re)) if (h.marks.some(([a, b]) => m.index < b && m.index + m[0].length > a)) return true;
+        return false;
+    }).map(h => h.row);
+}
+
 function sqlKeywordRows(keyword) {
     const multi = parseMultiTerm(keyword);
     if (multi) return multiTermRows(multi, false);
     if (lastKeywordRows.keyword === keyword) return lastKeywordRows.rows;
-    const rows = REGEX_METACHARS.test(keyword)
+    const rows = (REGEX_METACHARS.test(keyword)
         ? regexKeywordRows(keyword)
-        : searchDb.prepare(SQL_MATCH).all(ftsPhrase(keyword));
+        : searchDb.prepare(SQL_MATCH).all(ftsPhrase(keyword))).concat(headingRows(keyword));
     lastKeywordRows = { keyword, rows };
     return rows;
 }
@@ -895,7 +920,7 @@ async function buildMatchSkeleton(keyword, searchScope, exactMatch, targetLangs,
             segIndex.set(segKey, seg);
         }
         if (row.kind === 'root') seg.root_text = row.txt;
-        else if (row.kind === 'variant') seg.variant = row.txt;
+        else if (row.kind === 'variant') seg.variant = seg.variant ? `${seg.variant} | ${row.txt}` : row.txt;   // the editions' heading lines after SC's own
         else seg.translations[`${row.lang}_${row.translator}`] = row.txt;
     }
 
@@ -1397,7 +1422,9 @@ async function enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, s
             segObj.translations = segObj.translations || {};
             for (const row of bySegment.get(segObj.segment) || []) {
                 if (row.kind === 'root') { if (!segObj.root_text) segObj.root_text = row.txt; }
-                else if (row.kind === 'variant') { if (!noVariants) segObj.variant = row.txt; }
+                else if (row.kind === 'variant') {   // a found heading line (headingRows) stays, after SC's own
+                    if (!noVariants) segObj.variant = segObj.variant && !segObj.variant.startsWith(row.txt) ? `${row.txt} | ${segObj.variant}` : segObj.variant || row.txt;
+                }
                 else {
                     const key = `${row.lang}_${row.translator}`;
                     if (!chosen || chosen.has(key)) segObj.translations[key] = row.txt;
