@@ -4545,6 +4545,16 @@ document.addEventListener('DOMContentLoaded', function () { $(function() {
         // pill only adds noise once the plain "not found" message below already says the same
         // thing.
         if (json.metadata.totalFiles > 0) $head[0].appendChild(st);
+        // Everything found stands in the variant lines and they are off (the default): say so and show them on a press, not
+        // "0 texts" (owner 2026-12-25, suttantapiṭak: only in the other editions' headings)
+        if (json.metadata.totalFiles > 0 && !nFiles) {
+            st.textContent = dgT('results.onlyVariants', 'Only in the variants') + ': ' + pluralCount(json.metadata.totalFiles, dgT('results.textsForms', ['text', 'texts'])) + ' · ';
+            var show = document.createElement('a');
+            show.href = '#'; show.id = 'dg-show-variants'; show.setAttribute('role', 'button');
+            show.textContent = dgT('results.showVariants', 'Show');
+            show.addEventListener('click', function (e) { e.preventDefault(); $('#toggle-variants-results').trigger('click'); });
+            st.appendChild(show);
+        }
         // The star is the ONLY place the search area is named now, so it is always present
         // (before: only when the full list differed from the short label).
         if (true) {

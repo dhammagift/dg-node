@@ -248,6 +248,8 @@
   "results": {
     "textsAndWord": "texts and",
     "matchesInWord": "matches in",
+    "onlyVariants": "Only in the variants",
+    "showVariants": "Show",
     "textsForms": [
       "text",
       "texts"

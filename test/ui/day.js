@@ -154,6 +154,16 @@ const DAY = {
         const on = await empty(); h.ok(!on.length, 'variants on, quotes without the word: ' + on.join(' '));
     },
     // what the quick settings show is what is in use, and one press changes it
+    // a word that stands only in the variant lines (the other editions' headings): with the variants off the page says so,
+    // and a press shows the texts
+    async 'only variants'(h) {
+        await h.p.goto(BASE + '/suttantapiṭak?lang=ru', { waitUntil: 'domcontentloaded' });
+        await h.p.waitForSelector('#dg-show-variants', { timeout: 20000 }); await h.w(800);
+        const rows = () => h.ev(() => document.querySelectorAll('#pali tbody a.mainLink').length), head = () => h.ev(() => document.querySelector('.resultheader').textContent);
+        h.ok(/Только в разночтениях: \d+ текст/.test(await head()) && !await rows(), 'variants off: ' + await head());
+        await h.press('#dg-show-variants', 1200);
+        h.ok(await rows() >= 10 && !/Только в разночтениях/.test(await head()), `after Show: ${await rows()} rows, ${await head()}`);
+    },
     async quick(h) {
         await h.text('/sn56.11?lang=ru'); await h.press('#dg-quick-btn', 700);
         const pressed = l => h.p.locator('#dg-quick button', { hasText: l }).first().getAttribute('aria-pressed');

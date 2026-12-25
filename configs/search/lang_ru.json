@@ -292,6 +292,8 @@
   "results": {
     "textsAndWord": "текстов и",
     "matchesInWord": "совпадений в",
+    "onlyVariants": "Только в разночтениях",
+    "showVariants": "Показать",
     "textsForms": [
       "текст",
       "текста",
