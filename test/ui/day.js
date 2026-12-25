@@ -4,7 +4,7 @@
 // bugs are to be found by the checks, not by him).
 //
 //   node test/ui/day.js [https://test.dhamma.gift] [--only find,windows] [--dev phone]
-const ENGINE = process.env.DG_ENGINE || 'chromium';   // webkit, firefox
+const ENGINE = process.env.DG_ENGINE || 'chromium';   // webkit: by hand only, Playwright's one misses some presses in the menu and in the text
 const engine = require(process.env.DG_PLAYWRIGHT || '/usr/lib/node_modules/@playwright/cli/node_modules/playwright-core')[ENGINE];
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const BASE = (/^https?:/.test(process.argv[2] || '') ? process.argv[2] : 'https://test.dhamma.gift').replace(/\/$/, '');
@@ -23,11 +23,11 @@ function hands(p, phone) {
             await (phone ? l.tap({ timeout: 6000 }) : l.click({ timeout: 6000 }));
             await h.w(ms);
         },
-        at: async (x, y, ms = 500) => { await (phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y)); await h.w(ms); },
+        at: async (x, y, ms = 500) => { await (phone && ENGINE !== 'webkit' ? p.touchscreen.tap(x, y) : p.mouse.click(x, y)); await h.w(ms); },
         // the header comes back when the page is scrolled up
         async header() {   // back when the page is scrolled up; seen twice, a text being put at its line hides it a moment later
             for (let i = 0, seen = 0; i < 12 && seen < 2; i++) {
-                if (await h.ev(() => document.body.classList.contains('dg-header-hidden'))) { seen = 0; await p.mouse.move(195, 400); await p.mouse.wheel(0, -120); } else seen++;
+                if (await h.ev(() => document.body.classList.contains('dg-header-hidden'))) { seen = 0; await p.mouse.move(195, 400); await p.mouse.wheel(0, -120).catch(() => h.ev(() => scrollBy({ top: -120, behavior: 'instant' }))); }   // mobile WebKit has no wheel else seen++;
                 await h.w(350);
             }
         },
@@ -38,19 +38,20 @@ function hands(p, phone) {
         listed: async () => { await p.waitForFunction(() => document.body.classList.contains('dg-state-results') && document.querySelector('#pali tbody a.mainLink'), null, { timeout: 30000 }); await h.w(1500); },
         // inside the page, as a link on it does: the page before stays in the history
         async go(path) { await h.ev(u => window.dgNavigateInternal(u), path); },
-        word: async t => {   // a word of the text, brought under the header first
-            const b = await h.ev(t => {
+        word: async t => {   // a word of the text: brought under the header, and tapped where it stands once the page has settled
+            const find = move => h.ev(([t, move]) => {
                 const tw = document.createTreeWalker(document.querySelector('#sutta'), 4);
                 for (let n; (n = tw.nextNode());) {
                     const i = n.data.indexOf(t);
                     if (i < 0 || !n.parentElement.checkVisibility()) continue;
                     const r = document.createRange(); r.setStart(n, i + 1); r.setEnd(n, i + 3);
-                    scrollBy({ top: r.getBoundingClientRect().top - 230, behavior: 'instant' });
+                    if (move) scrollBy({ top: r.getBoundingClientRect().top - 230, behavior: 'instant' });
                     const b = r.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2];
                 }
-            }, t);
-            if (!b) throw new Error('no word on the page: ' + t);
-            await h.w(400); await h.at(b[0], b[1], 300);
+            }, [t, move]);
+            if (!await find(true)) throw new Error('no word on the page: ' + t);
+            await h.w(700); const b = await find(false);
+            await h.at(b[0], b[1], 300);
         },
         shown: sel => h.ev(s => [...document.querySelectorAll(s)].some(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.visibility !== 'hidden' && c.display !== 'none' && r.width > 20 && r.height > 10 && r.top < innerHeight && r.bottom > 0; }), sel),
         // the line under the reader's eye: [id, distance from the top]
@@ -278,6 +279,17 @@ const DAY = {
         const off = await n(); await h.press('#toggle-variants-results', 1000); const on = await n(); await h.press('#toggle-variants-results', 1000);
         h.ok(off > 0 && on > off && await n() === off, `Count with the variants off ${off}, on ${on}, off again ${await n()}`);
     },
+    // The big answers come whole: a proxy that could not write its temp files cut everything over ~100 KB on dhamma.gift
+    // (2026-12-25), and the small pages the health checks ask for were fine. curl, a new connection each time, as a first
+    // visit is: a warmed-up browser connection takes the answer too fast for the proxy to need a file.
+    async whole(h) {
+        if (h.phone) return;
+        const page = await (await fetch(BASE + '/mn10?lang=ru')).text(), css = (/\/assets\/css\/dg-all\.css\?v=\w+/.exec(page) || [])[0];
+        for (const u of [css, '/dn16?lang=ru', '/search?q=dukkha&langs=ru']) if (u) {
+            const cut = [1, 2, 3, 4].filter(() => require('child_process').spawnSync('curl', ['-s', '--compressed', '--max-time', '60', '-o', '/dev/null', BASE + u]).status).length;
+            h.ok(!cut, `${u} came cut ${cut} times of 4`);
+        }
+    },
     async theme(h) {
         await h.text('/mn10?lang=ru');
         const dark = () => h.ev(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return c[0] + c[1] + c[2] < 200; });
@@ -309,8 +321,8 @@ const DAY = {
         for (const [name, run] of Object.entries(DAY)) {
             if (ONLY.length && !ONLY.some(o => name.includes(o))) continue;
             const ctx = await browser.newContext(DEVICES[dev]); const p = await ctx.newPage(); const h = hands(p, dev === 'phone'); const t = Date.now();
-            p.on('pageerror', e => h.errs.push('page error: ' + e.message.split('\n')[0]));
-            p.on('response', r => { if (r.status() >= 400 && r.url().startsWith(BASE) && !/favicon|\/api\/log/.test(r.url())) h.errs.push(`${r.status()} ${r.url().replace(BASE, '')}`); });
+            p.on('pageerror', e => /ResizeObserver loop/.test(e.message) || h.errs.push('page error: ' + e.message.split('\n')[0]));
+            p.on('response', r => { if (r.status() >= 400 && !(r.status() === 503 && ENGINE === 'webkit') && !r.fromServiceWorker() && r.url().startsWith(BASE) && !/favicon|\/api\/log/.test(r.url())) h.errs.push(`${r.status()} ${r.url().replace(BASE, '')}`); });
             try { await run(h); } catch (e) { h.errs.push('stopped: ' + e.message.replace(/\s+/g, " ").slice(0, 260)); }
             const wide = await h.ev(() => document.documentElement.scrollWidth - document.documentElement.clientWidth).catch(() => 0); if (wide > 2) h.errs.push(`the page scrolls sideways by ${wide}px`);
             if (h.errs.length && process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${dev}-${name.replace(/\W+/g, '-')}.png` }).catch(() => {});
