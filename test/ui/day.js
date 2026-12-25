@@ -304,6 +304,7 @@ const DAY = {
         await h.p.addInitScript(() => localStorage.setItem('viewMode', 'columns'));
         for (const path of ['/sn1.34?lang=ru', '/sn1.34?lang=en', '/sn40.10?lang=ru', '/dn32?lang=en']) {
             await h.text(path);
+            await h.p.addStyleTag({ content: '*{content-visibility:visible!important}' }); await h.w(300);   // paragraphs off the screen have guessed heights
             const r = await h.ev(() => {
                 const box = document.querySelector('#sutta').getBoundingClientRect(), mid = box.left + box.width / 2, bad = []; let end = -1e9, gaps = 0;
                 for (const e of document.querySelectorAll('#sutta.column-view article span[id]')) {
