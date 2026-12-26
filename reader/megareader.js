@@ -341,6 +341,7 @@ window.DG_EDITIONS = READER_EDITIONS;
 // the editions whose weight decides Differences (diffMarks): the national canons; MS, MS05 and PTS are made from them and
 // have none. Thailand weighs most, then Sri Lanka, then Burma (owner 2026-12-25); any two of them outweigh the third. The
 // Khmer canon, most of it not typed yet, turns no choice between the three; it decides where none of them has the line
+// (owner 2026-12-26: so for now, on test only; once it is complete it goes second, after Siam Rath - here and in the order above)
 const EDITION_WEIGHTS = { th: 4, bjt: 3, my: 2, km: 0.5 };
 function cleanEditions(list) {
     const ids = READER_EDITIONS.map(e => e.id);
