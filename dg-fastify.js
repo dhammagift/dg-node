@@ -1358,14 +1358,8 @@ const textAudio = id => SUTTA_AUDIO.get(id) || VINAYA_AUDIO.get(id) || [];
 let textRosterStmt;
 function textRoster(suttaId) {
     textRosterStmt = textRosterStmt || searchDb.prepare(
-        "SELECT DISTINCT lang, translator FROM texts WHERE sutta_id = ? AND kind = 'translation' AND translator <> 'ai'");
-    // The translators in the project's order, not the build's (SuttaCentral's were loaded first: Compare opened Sujato
-    // first, owner 2026-11-24): translator-priority.json first, then the others as found, Sujato last (owner 2026-11-27: only Sujato goes last); languages as found
-    const langs = [];
-    const rank = r => { const k = `${r.lang}_${r.translator}`, i = (TRANSLATOR_PRIORITY[r.lang] || []).indexOf(k);
-        if (!langs.includes(r.lang)) langs.push(r.lang);
-        return langs.indexOf(r.lang) * 10000 + (i >= 0 ? i : k === 'en_sujato' ? 1001 : 1000); };
-    const roster = textRosterStmt.all(suttaId).map(r => [rank(r), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+        `SELECT DISTINCT lang, translator FROM ${searchCore.allTexts()} WHERE sutta_id = ? AND kind = 'translation' AND translator <> 'ai'`);
+    const roster = searchCore.orderTranslators(textRosterStmt.all(suttaId));
     return { availableLangs: [...new Set(roster.map(r => r.lang))], availableTranslators: roster.map(r => `${r.lang}_${r.translator}`),
         availableEditions: textEditions(suttaId) };
 }
@@ -1631,7 +1625,7 @@ async function buildTranslatorCatalogCache() {
     // already the language and the client joins them itself.
     const countsByLang = {};
     for (const row of searchDb.prepare(
-        `SELECT lang, translator, count(DISTINCT sutta_id) c FROM texts
+        `SELECT lang, translator, count(DISTINCT sutta_id) c FROM ${searchCore.allTexts()}
          WHERE kind = 'translation' AND translator NOT IN ('site', 'ai') GROUP BY lang, translator`
     ).all()) {
         // "site" (excluded above) is SC's own UI-string translation — about/footer/home strings,
@@ -4993,7 +4987,7 @@ async function segmentFileFromDb(req) {
     }
     const rows = root
         ? searchDb.prepare("SELECT segment_id, txt FROM texts WHERE sutta_id = ? AND kind = 'root' ORDER BY ord").all(suttaId)
-        : searchDb.prepare("SELECT segment_id, txt FROM texts WHERE sutta_id = ? AND kind = 'translation' AND lang = ? AND translator = ? ORDER BY ord").all(suttaId, lang, translator);
+        : searchDb.prepare(`SELECT segment_id, txt FROM ${searchCore.allTexts()} WHERE sutta_id = ? AND kind = 'translation' AND lang = ? AND translator = ? ORDER BY ord`).all(suttaId, lang, translator);
     if (!rows.length) return null;
     const out = {};
     for (const r of rows) out[r.segment_id] = r.txt;

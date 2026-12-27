@@ -30,7 +30,9 @@
   },
   "en": {
     "sujato": "Bhikkhu Sujato",
+    "sujato+edited+o": "Bhikkhu Sujato, ed. <a href=/docs/principles>o</a>",
     "brahmali": "Bhikkhu Brahmali",
+    "brahmali+edited+o": "Bhikkhu Brahmali, ed. <a href=/docs/principles>o</a>",
     "o": "<a href=/docs/principles>o</a> from Pali",
     "anandajoti": "Anandajoti Bhikkhu",
     "thanissaro": "<a href=https://dhammatalks.org/suttas/>Thanissaro Bhikkhu</a>",

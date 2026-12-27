@@ -16,7 +16,7 @@ const { paliSkel } = require('./public/overrides/js/pali-skeleton.js');
 const { foldWords, wordDiff } = require('./core/edition-diff.js');
 // Только ради DEFAULT_SCOPE_PREFIXES/matchesScope для словаря подсказок (см. build()). Модуль при require
 // ничего не делает — читает свои json-конфиги и ждёт init(), которого здесь не будет.
-const { DEFAULT_SCOPE_PREFIXES, matchesScope, stripSearchPunctuation } = require('./core/search-core.js');
+const { DEFAULT_SCOPE_PREFIXES, matchesScope, stripSearchPunctuation, PURE_OF } = require('./core/search-core.js');
 
 // DG_DATA_ROOT / DG_LEGACY_WORDS: set by .github/workflows/build-db.yml, where the
 // corpus is checked out next to the repo instead of symlinked into siteroot/ as on the server.
@@ -447,7 +447,7 @@ function build() {
     // ~34k-entry map instead of deduplicating millions of rows afterwards.
     t = Date.now();
     const winners = new Map(); // `${suttaId}|${lang}_${author}` -> { file, lang, author, rank }
-    const aiSkipped = [];
+    const aiSkipped = [], editedFiles = [];
     function offerTranslations(dir, source) {
         walkJson(dir, (file, name) => {
             const suttaId = suttaIdFromFile(name);
@@ -456,6 +456,8 @@ function build() {
             if (!parsed) return;
             // An AI draft that turns up in a public folder is left out: the drafts live in the private unl repository only.
             if (parsed.author === 'ai') { aiSkipped.push(name); return; }
+            // an edited copy of an original that is here: not a translation of its own, foldEdited() lays it over the original
+            if (parsed.lang === 'en' && PURE_OF[parsed.author]) { editedFiles.push({ suttaId, translator: parsed.author, file, source }); return; }
             const rank = sourceRank(parsed.lang, source);
             const key = `${suttaId}|${parsed.lang}_${parsed.author}`;
             const prev = winners.get(key);
@@ -478,6 +480,7 @@ function build() {
     db.exec('COMMIT');
     rows += transRows;
     console.log(`translations: ${transRows} segments (${Date.now() - t}ms)`);
+    foldEdited(db, editedFiles);
 
     t = Date.now();
     db.exec(`
@@ -607,7 +610,7 @@ function publishArchive(buildId) {
 
 /* Rows that never leave the server: the reader shows them online (/ai), the offline copies and
    packs do not carry them at all, neither in texts nor in fts (owner via Pablo, 2026-10-29). */
-const OFFLINE_EXCLUDED_TRANSLATORS = ['ai', 'bw', 'sujato+edited+o']; // sujato+edited+o: test site only (owner 2026-12-14)
+const OFFLINE_EXCLUDED_TRANSLATORS = ['ai', 'bw'];
 // Languages with a pack of their own; every other translation language goes into tr-small
 // (sr included: owner, 2026-10-29).
 const PACK_OWN_LANGS = ['en', 'de', 'ru', 'th'];
@@ -642,6 +645,9 @@ function writeOfflineDb(file, packId, where, params, withBase) {
          WHERE (${where}) AND (translator IS NULL OR translator NOT IN (${ex})) ORDER BY rowid`
     ).run(...params, ...OFFLINE_EXCLUDED_TRANSLATORS);
     if (withBase) for (const t of BASE_TABLES) db.exec(`INSERT INTO ${t} SELECT * FROM s.${t}`);
+    // the originals' wording goes with the edited English (foldEdited)
+    const pure = schema.find(s => s.name === 'pure');
+    if (pure && db.prepare("SELECT 1 x FROM texts WHERE lang = 'en' LIMIT 1").get()) { db.exec(pure.sql); db.exec('INSERT INTO pure SELECT * FROM s.pure'); }
     db.exec('COMMIT');
     db.exec('DETACH s');
     const un = [...UNINDEXED_TRANSLATORS];
@@ -989,6 +995,71 @@ function writeHeadings(db) {
     console.log(`headings: ${n} lines of the editions in ${bySeg.size} places (${Date.now() - t}ms)`);
 }
 
+/* The edited copies of Sujato and Brahmali (owner 2026-12-27: the edited one by default, the original beside it, without the
+   space of both - they differ in 2 lines of 100). In a text with a changed line the original's rows become the edited
+   translation's, and `pure` keeps the original wording of the changed lines; core/search-core.js allTexts() puts the
+   original together again. A text where nothing is changed stays the original's: there is nothing edited in it. A line the
+   edited file does not have is as in the original, so a file may hold the changed lines only.
+   files: [{ suttaId, translator, file, source }]. On a built database (--edited=<folder>) the index is kept in step, and
+   what an earlier run laid over is taken back first, so it can be run again after every change of the files. */
+function foldEdited(db, files) {
+    const t = Date.now();
+    const has = name => !!db.prepare('SELECT 1 x FROM sqlite_master WHERE name = ?').get(name);
+    if (!files.length && !has('pure')) return;   // no edited copies in the sources: the database is as it always was
+    const indexed = has('fts'), fold = s => stripSearchPunctuation(s || '').replace(/ё/g, 'е').replace(/Ё/g, 'Е');
+    const names = Object.keys(PURE_OF), list = names.map(() => '?').join(',');
+    db.exec('BEGIN');
+    try {
+        db.exec('CREATE TABLE IF NOT EXISTS pure (sutta_id TEXT, segment_id TEXT, translator TEXT, txt TEXT, PRIMARY KEY (sutta_id, segment_id, translator)) WITHOUT ROWID');
+        const setTxt = db.prepare('UPDATE texts SET txt = ? WHERE rowid = ?');
+        const ftsDel = indexed && db.prepare("INSERT INTO fts(fts, rowid, txt) VALUES ('delete', ?, ?)");
+        const ftsAdd = indexed && db.prepare('INSERT INTO fts(rowid, txt) VALUES (?, ?)');
+        const change = (id, from, to) => {
+            if (indexed) ftsDel.run(id, fold(from));
+            setTxt.run(to, id);
+            if (indexed) ftsAdd.run(id, fold(to));
+        };
+        const rename = db.prepare("UPDATE texts SET translator = ?, source = ? WHERE sutta_id = ? AND kind = 'translation' AND lang = 'en' AND translator = ?");
+        const back = db.prepare(`SELECT t.rowid id, t.txt, p.txt AS was FROM pure p JOIN texts t ON t.sutta_id = p.sutta_id
+            AND t.segment_id = p.segment_id AND t.kind = 'translation' AND t.lang = 'en' AND t.translator = p.translator`).all();
+        for (const r of back) change(r.id, r.txt, r.was);
+        for (const r of db.prepare('SELECT DISTINCT sutta_id, translator FROM pure').all()) rename.run(PURE_OF[r.translator], 'sc', r.sutta_id, r.translator);
+        db.exec('DELETE FROM pure');
+        const left = db.prepare(`SELECT count(*) c FROM texts WHERE kind = 'translation' AND lang = 'en' AND translator IN (${list})`).get(...names).c;
+        if (left) throw new Error(`${left} rows of an edited copy beside its original: remove them first`);
+
+        // before the build's indexes exist: one pass over the originals instead of a lookup per file
+        const originals = new Map();
+        for (const r of db.prepare(`SELECT rowid id, sutta_id, segment_id, translator, txt FROM texts WHERE kind = 'translation' AND lang = 'en' AND translator IN (${list})`).iterate(...Object.values(PURE_OF))) {
+            const key = `${r.sutta_id}|${r.translator}`;
+            (originals.get(key) || originals.set(key, new Map()).get(key)).set(r.segment_id, r);
+        }
+        const take = db.prepare('UPDATE texts SET translator = ?, source = ? WHERE rowid = ?');
+        const keep = db.prepare('INSERT INTO pure VALUES (?,?,?,?)');
+        let lines = 0, texts = 0;
+        const orphans = [];
+        for (const f of files) {
+            const own = originals.get(`${f.suttaId}|${PURE_OF[f.translator]}`);
+            if (!own) { orphans.push(f.suttaId); continue; }
+            let n = 0;
+            for (const [seg, txt] of Object.entries(readSegments(f.file) || {})) {
+                const r = own.get(seg);
+                if (typeof txt !== 'string' || !txt.trim() || !r || r.txt.trim() === txt.trim()) continue;
+                keep.run(f.suttaId, seg, f.translator, r.txt);
+                change(r.id, r.txt, txt);
+                n++;
+            }
+            if (!n) continue;
+            for (const r of own.values()) take.run(f.translator, f.source, r.id);
+            lines += n; texts++;
+        }
+        if (!lines) db.exec('DROP TABLE pure');
+        db.exec('COMMIT');
+        if (orphans.length) console.warn(`edited copies without an original (${orphans.length}), e.g. ${orphans[0]}`);
+        console.log(`edited copies: ${lines} changed lines in ${texts} texts (${Date.now() - t}ms)`);
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
 /* meta — часть базы, а не отдельная сборка. Офлайн-клиент (public/offline/db-worker.js) после
    распаковки читает `SELECT key, value FROM meta` и сверяет build_id с именем, под которым
    сохранил файл: база без этих строк отвергается как незавершённое скачивание. Раньше таблицу
@@ -1065,6 +1136,17 @@ if (process.argv.includes('--no-build')) {
     }
     console.log(`публикуем готовую базу, build ${buildId}`);
     publishArchive(buildId);
+} else if (process.argv.some(a => a.startsWith('--edited='))) {   // the edited copies from a folder, in a dg.db that is already built
+    const dir = process.argv.find(a => a.startsWith('--edited=')).slice(9), files = [];
+    walkJson(dir, (file, name) => {
+        const m = name.match(/^(.+)_translation-en-(.+)\.json$/);
+        if (m && PURE_OF[m[2]]) files.push({ suttaId: m[1], translator: m[2], file, source: 'dgmain' });
+    });
+    if (!files.length) { console.error(`no edited copies in ${dir}`); process.exit(1); }
+    const db = new DatabaseSync(OUT_PATH);
+    db.exec('PRAGMA busy_timeout = 60000');
+    foldEdited(db, files);
+    db.close();
 } else if (process.argv.includes('--headings')) {   // only this table, in a dg.db that is already built
     const db = new DatabaseSync(OUT_PATH);
     writeHeadings(db);

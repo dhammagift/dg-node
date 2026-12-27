@@ -1946,7 +1946,10 @@
     function tsRank(key) {
         var lang = tsLangOf(key);
         if (key === lang + '_o') return 0;
-        if (/\+edited\+o$/.test(key)) return 1;
+        // An edited copy of an English original (Sujato, Brahmali) keeps the original's place in the list, and the
+        // original goes last (owner 2026-12-27); a Russian edited translation comes right after "o".
+        if (tsAvailable().indexOf(key + '+edited+o') !== -1 && lang === 'en') return 2e6;
+        if (/\+edited\+o$/.test(key) && lang !== 'en') return 1;
         var prio = (window.translatorPriority && window.translatorPriority[lang]) || [];
         var i = prio.indexOf(key);
         return i === -1 ? 1e6 : 2 + i;

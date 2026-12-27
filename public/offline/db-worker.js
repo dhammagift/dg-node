@@ -1575,16 +1575,10 @@ const OPS = {
         // can name more (dn22 has sr and de as well), those are languages this library does not
         // have, and app.js sends a request for them to the server whenever there is a connection.
         const found = db.selectObjects(
-            "SELECT DISTINCT lang, translator FROM texts WHERE sutta_id = ? AND kind = 'translation' AND translator <> 'ai'",
+            `SELECT DISTINCT lang, translator FROM ${core.allTexts()} WHERE sutta_id = ? AND kind = 'translation' AND translator <> 'ai'`,
             [suttaId]
         );
-        // the project's order of translators, Sujato last, as dg-fastify.js textRoster (offline he came first)
-        const order = [...new Set(found.map(r => r.lang))];
-        const rank = r => {
-            const k = `${r.lang}_${r.translator}`, i = (core.TRANSLATOR_PRIORITY[r.lang] || []).indexOf(k);
-            return order.indexOf(r.lang) * 10000 + (i >= 0 ? i : k === 'en_sujato' ? 1001 : 1000);
-        };
-        const roster = found.sort((a, b) => rank(a) - rank(b));
+        const roster = core.orderTranslators(found);   // as dg-fastify.js textRoster (offline Sujato came first)
         data.availableLangs = [...new Set(roster.map(r => r.lang))];
         data.availableTranslators = roster.map(r => `${r.lang}_${r.translator}`);
         // The single published database holds every edition, so the corpus list is the site's (dg-fastify.js textRoster); with

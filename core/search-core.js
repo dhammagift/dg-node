@@ -39,9 +39,40 @@ function hideTranslators(db) {
     db.exec(`CREATE TEMP VIEW IF NOT EXISTS texts AS SELECT rowid AS rowid, * FROM main.texts WHERE translator IS NULL OR translator NOT IN (${list})`);
 }
 
+// The edited copies of Sujato and Brahmali (dg.db `pure`, build-search-db.js foldEdited): where a text has one, `texts` holds
+// the edited translation whole, and the original only as the lines that differ (owner 2026-12-27: both, without the space of
+// both). allTexts() is what a reader of one text selects from: `texts` with the originals put together again. The search
+// reads `texts`, so it shows the edited line only; an original's own words lead to it through originalRows().
+const PURE_OF = { 'sujato+edited+o': 'sujato', 'brahmali+edited+o': 'brahmali' };
+let allTextsSql = 'texts';
+function allTexts() { return allTextsSql; }
+function openPure(db) {
+    pureLines = null;
+    allTextsSql = 'texts';
+    try { db.prepare('SELECT 1 AS x FROM pure LIMIT 1').get(); } catch { return; }   // a database without them (an older one, packs without English)
+    const edited = Object.keys(PURE_OF).map(k => `'${k}'`).join(',');
+    allTextsSql = `(SELECT sutta_id, segment_id, ord, kind, lang, translator, source, txt FROM texts
+        UNION ALL SELECT t.sutta_id, t.segment_id, t.ord, t.kind, t.lang, replace(t.translator, '+edited+o', ''), 'sc', coalesce(p.txt, t.txt)
+        FROM texts t LEFT JOIN pure p ON p.sutta_id = t.sutta_id AND p.segment_id = t.segment_id AND p.translator = t.translator
+        WHERE t.kind = 'translation' AND t.lang = 'en' AND t.translator IN (${edited}))`;
+}
+// en_sujato where the text has en_sujato+edited+o too: the original goes last in every list
+function isPureCopy(key, keys) { return keys.includes(`${key}+edited+o`) && `${key.slice(key.indexOf('_') + 1)}+edited+o` in PURE_OF; }
+// A text's translators in the project's order, not the build's (Compare opened Sujato first, owner 2026-11-24):
+// translator-priority.json first, then the others as found, Sujato last (owner 2026-11-27); languages as found
+function orderTranslators(rows) {
+    const langs = [...new Set(rows.map(r => r.lang))], keys = rows.map(r => `${r.lang}_${r.translator}`);
+    const rank = r => {
+        const k = `${r.lang}_${r.translator}`, i = (TRANSLATOR_PRIORITY[r.lang] || []).indexOf(k);
+        return langs.indexOf(r.lang) * 10000 + (isPureCopy(k, keys) ? 1002 : i >= 0 ? i : k === 'en_sujato' ? 1001 : 1000);
+    };
+    return rows.map(r => [rank(r), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+
 function init(deps) {
     searchDb = deps.searchDb;
     hideTranslators(searchDb);
+    openPure(searchDb);
     DG_OFFLINE = deps.DG_OFFLINE;
     setRegexLimits(deps.limits);
     registerRegexpTest();
@@ -636,13 +667,29 @@ function headingRows(keyword) {
     }).map(h => h.row);
 }
 
+// A line whose original has the word and whose edited translation has another one ("suffering" → "pain"): the search leads
+// to it and shows our line (owner 2026-12-27). `via` is the original's text, for the matching and the count only; it is
+// never sent. About 4000 lines, read once.
+let pureLines = null;
+function originalRows(keyword) {
+    if (!pureLines) {
+        try {
+            pureLines = searchDb.prepare(`SELECT t.sutta_id, t.segment_id, t.ord, t.kind, t.lang, t.translator, t.txt, p.txt AS via FROM pure p
+                JOIN texts t ON t.sutta_id = p.sutta_id AND t.segment_id = p.segment_id AND t.kind = 'translation' AND t.translator = p.translator`).all();
+        } catch { pureLines = []; }
+    }
+    if (!pureLines.length) return [];
+    const m = keywordMatchers(keyword), has = s => { m.matchRegex.lastIndex = 0; return m.matchRegex.test(m.prepare(s)); };
+    return pureLines.filter(r => has(r.via) && !has(r.txt));   // a line that still has the word is in the index
+}
+
 function sqlKeywordRows(keyword) {
     const multi = parseMultiTerm(keyword);
     if (multi) return multiTermRows(multi, false);
     if (lastKeywordRows.keyword === keyword) return lastKeywordRows.rows;
     const rows = (REGEX_METACHARS.test(keyword)
         ? regexKeywordRows(keyword)
-        : searchDb.prepare(SQL_MATCH).all(ftsPhrase(keyword))).concat(headingRows(keyword));
+        : searchDb.prepare(SQL_MATCH).all(ftsPhrase(keyword))).concat(headingRows(keyword), originalRows(keyword));
     lastKeywordRows = { keyword, rows };
     return rows;
 }
@@ -656,7 +703,7 @@ function sqlMatchRows(keyword, exactMatch, keep) {
     // MATCH is a substring test; grep -w additionally demanded whole words. Cheaper to apply that
     // to the matched rows than to push word boundaries into a trigram index.
     const bounded = new RegExp(`(?<![\\p{L}\\p{N}_])${punctTolerantPattern(foldText(keyword))}(?![\\p{L}\\p{N}_])`, 'u');
-    const exact = rows.filter(r => bounded.test(foldText(r.txt)));
+    const exact = rows.filter(r => bounded.test(foldText(r.via || r.txt)));
     lastExactRows = { keyword, rows: exact };
     return exact;
 }
@@ -1461,7 +1508,7 @@ async function enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, s
                 matchCount += found.length;
                 if (isVariant) { globalHasVariants = true; variantCount += found.length; }
             }
-            if (!isPali || kind === 'root' || isVariant) {
+            if (kind !== 'original' && (!isPali || kind === 'root' || isVariant)) {
                 forEachWordForm(kind === 'root' || isVariant ? wordFormsText(text, isVariant) : text, m, word => {
                     uniqueWords.add(word);
                     if (!isVariant) textWords.add(word);
@@ -1487,7 +1534,7 @@ async function enrichSuttaBatch(searchResults, suttaIds, targetLangs, keyword, s
         // translators that do not contain the keyword contribute nothing either way.
         for (const seg of suttaRes.segments) {
             for (const row of keywordRowsBySegment.get(seg.segment) || []) {
-                collect(row.txt, row.kind);
+                collect(row.via || row.txt, row.via ? 'original' : row.kind);
             }
         }
 
@@ -1561,7 +1608,7 @@ function translatorLangsFallback(translators) {
 
 function translatorsForSutta(suttaId, targetLangs, explicitTranslators) {
     const rows = searchDb.prepare(
-        `SELECT DISTINCT lang, translator, source FROM texts WHERE sutta_id = ? AND kind = 'translation'`
+        `SELECT DISTINCT lang, translator, source FROM ${allTexts()} WHERE sutta_id = ? AND kind = 'translation'`
     ).all(suttaId);
     const wanted = (!targetLangs || targetLangs.includes('all'))
         ? null
@@ -1603,7 +1650,7 @@ async function getSuttaBaseData(suttaId) {
     const suttaMeta = skeletonDB[suttaId];
     if (!suttaMeta) return null;
     const rows = searchDb.prepare(
-        'SELECT segment_id, ord, kind, lang, translator, txt FROM texts WHERE sutta_id = ?'
+        `SELECT segment_id, ord, kind, lang, translator, txt FROM ${allTexts()} WHERE sutta_id = ?`
     ).all(suttaId);
     const htmlBySegment = new Map(searchDb.prepare(
         'SELECT segment_id, txt FROM html WHERE sutta_id = ?'
@@ -1855,6 +1902,9 @@ function addEditions(data, suttaId, wanted) {
 
 module.exports = {
     hideTranslators,
+    PURE_OF,
+    allTexts,
+    orderTranslators,
     principlesLineHtml,
     EDITION_KEYS,
     textEditions,

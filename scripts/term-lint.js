@@ -18,7 +18,7 @@ const TERMS = {
     'paññā': /paññ/, 'samādhi': /samādh/, 'jhāna': /jhān/, 'mettā': /mett[aāā]/, 'sīla': /sīl/, 'cetanā': /cetan/,
     'patthanā': /patthan/, 'icchā': /(?:^|[^a-zāīū])icch/, 'āhāra': /āhār/, 'anusaya': /anusay/, 'saññā': /saññ/,
 };
-const TRANSLATORS = ['ru|o', 'ru|sv+edited+o', 'ru|sv', 'en|o', 'en|sujato', 'en|thanissaro', 'de|sabbamitta'];
+const TRANSLATORS = ['ru|o', 'ru|sv+edited+o', 'ru|sv', 'en|o', 'en|sujato', 'en|sujato+edited+o', 'en|thanissaro', 'de|sabbamitta'];
 const STOP = new Set('этот,такой,когда,котор,монах,бхикк,также,будда,which,there,those,these,where,bhikk,monks,mendi,because,about,their,would,sagte,diese,wenn,nicht,einen,einem,eines,schon'.split(','));
 const stemOf = (w, lang) => w.slice(0, lang === 'ru' ? 5 : 6);
 let WORDS = null; // stem -> Map(full word -> n), filled for term-holding segments: shows «чувственных» for «чувст»

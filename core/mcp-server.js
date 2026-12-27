@@ -38,7 +38,7 @@ const zList = (max) => z.array(z.string().max(60)).max(max);
 const path = require('path');
 const fsSync = require('fs');
 const { DatabaseSync } = require('node:sqlite');
-const { buildFastResponse, enrichResponse, getSuttaBaseData, buildTextDataFromBase, isRegexKeyword, findRangeContaining } = require('./search-core');
+const { buildFastResponse, enrichResponse, getSuttaBaseData, buildTextDataFromBase, isRegexKeyword, findRangeContaining, allTexts } = require('./search-core');
 // Regex queries need the worker too — see core/regex-runner.js. Literal ones run on this thread: the per-address and
 // total budgets on POST /mcp (dg-fastify.js) are what bound them.
 const regexRunner = require('./regex-runner.js');
@@ -223,7 +223,7 @@ function fetchNamedTranslations(segmentIds, translatorKeys) {
             const chunk = segmentIds.slice(i, i + 800);
             const holes = chunk.map(() => '?').join(',');
             rows.push(...db().prepare(
-                `SELECT segment_id, txt FROM texts
+                `SELECT segment_id, txt FROM ${allTexts()}
                  WHERE kind = 'translation' AND lang = ? AND translator = ? AND segment_id IN (${holes})`
             ).all(w.lang, w.translator, ...chunk).map(r => ({ segment_id: r.segment_id, key: w.key, txt: r.txt })));
         }
@@ -240,7 +240,7 @@ function availableTranslations(ids) {
         const chunk = ids.slice(i, i + 800);
         const holes = chunk.map(() => '?').join(',');
         const rows = db().prepare(
-            `SELECT lang, translator, COUNT(DISTINCT sutta_id) AS suttas FROM texts
+            `SELECT lang, translator, COUNT(DISTINCT sutta_id) AS suttas FROM ${allTexts()}
              WHERE kind = 'translation' AND translator IS NOT NULL AND translator <> 'ai'
                AND sutta_id IN (${holes}) GROUP BY 1, 2 ORDER BY 1, 3 DESC`
         ).all(...chunk);
@@ -668,8 +668,10 @@ function getServer() {
         const seg = segmentId.trim().toLowerCase();
         const named = new Set((translators || []).map(t => t.trim().toLowerCase()));
         const withSujato = namesSujato(translators);
-        let rows = db().prepare("SELECT kind, lang, translator, txt FROM texts WHERE segment_id = ? ORDER BY CASE kind WHEN 'root' THEN 0 WHEN 'variant' THEN 1 ELSE 2 END, lang, translator").all(seg)
+        let rows = db().prepare(`SELECT kind, lang, translator, txt FROM ${allTexts()} WHERE segment_id = ? ORDER BY CASE kind WHEN 'root' THEN 0 WHEN 'variant' THEN 1 ELSE 2 END, lang, translator`).all(seg)
             .filter(r => r.translator !== 'ai') // AI translations are hidden content, as in search
+            .filter((r, i, all) => r.kind !== 'translation' || r.translator === 'sujato' || named.has(`${r.lang}_${r.translator}`)   // an original beside its edited copy: only when named (Sujato's own rule is below)
+                || !all.some(x => x.lang === r.lang && x.translator === `${r.translator}+edited+o` && r.lang === 'en'))
             .filter(r => r.kind !== 'translation' || !langs || !langs.length || langs.includes(r.lang) || named.has(`${r.lang}_${r.translator}`.toLowerCase()));
         if (!rows.length) return asText({ error: `Unknown segment id: ${seg}` }, true);
         let suppressed = 0;
@@ -707,7 +709,7 @@ function getServer() {
         const bookCount = {};
         for (const { id } of db().prepare('SELECT id FROM suttas').all()) { const b = (id.match(/^[a-z]+/) || ['?'])[0]; bookCount[b] = (bookCount[b] || 0) + 1; }
         const books = Object.entries(bookCount).map(([b, n]) => ({ b, n }));
-        const langsRows = db().prepare("SELECT lang, translator, COUNT(*) segments FROM texts WHERE kind = 'translation' AND translator <> 'ai' GROUP BY 1, 2 ORDER BY lang, segments DESC").all();
+        const langsRows = db().prepare(`SELECT lang, translator, COUNT(*) segments FROM ${allTexts()} WHERE kind = 'translation' AND translator <> 'ai' GROUP BY 1, 2 ORDER BY lang, segments DESC`).all();
         const byLang = {};
         for (const r of langsRows) (byLang[r.lang] = byLang[r.lang] || []).push({ translator: r.translator, segments: r.segments });
         return (structureCache = asText({
