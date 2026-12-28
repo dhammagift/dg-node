@@ -1152,7 +1152,9 @@ window.DgSearchRender = (function () {
                     // covers this per-cell, no separate column config.
                     orderable: true,
                     searchable: false,
-                    className: 'dg-read-cell text-center',
+                    // 'all': Responsive never folds it on a phone. Here, not in search/index.html as the other columns:
+                    // the apps take scripts by "Update", not the page
+                    className: 'dg-read-cell text-center all',
                     visible: false,
                     // A round check-circle button, not a native checkbox — same glyph as
                     // #btn-read-marks in the toolbar (owner: "галочка должна быть как на
