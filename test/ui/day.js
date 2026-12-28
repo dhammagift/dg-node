@@ -283,6 +283,15 @@ const DAY = {
         await h.ev(() => { window.__way = 'new'; window.__got = []; }); await quote('quote'); await h.w(400);
         const only = await h.ev(() => window.__got.join('|')); h.ok(/черепах/i.test(only) && !/kacchap[^\s:]*lakkh|kacchapā/.test(only.split('http')[0]), 'Pāḷi is off, but the quote was copied with it: ' + only.slice(0, 70));
     },
+    // the ticks: the button opens their column, a tick is pressed and is still there on the next visit (on a phone the column
+    // was folded away and the button did nothing, 10-28.12.2026)
+    async ticks(h) {
+        const on = () => h.ev(() => document.querySelectorAll('#pali .dg-read-mark.on').length), page = '/kacchapa?lang=ru';
+        await h.results(page); await h.press('#btn-read-marks', 900); await h.press('#pali .dg-read-mark', 500);
+        h.ok(await on() === 1, 'the tick is pressed, ticked: ' + await on());
+        await h.results(page); h.ok(await h.p.locator('#pali .dg-read-mark.on').isVisible(), 'the tick is not seen on the next visit');
+        await h.press('#pali .dg-read-mark.on', 500); h.ok(await on() === 0, 'the tick does not come off');
+    },
     async count(h) {
         await h.results('/%5Cbj%C4%81tipi?lang=ru');
         const n = () => h.ev(() => { const dt = $('#pali').DataTable(); return dt.rows({ search: 'applied' }).indexes().toArray().reduce((s, i) => s + +dt.cell(i, 4).render('display'), 0); });
