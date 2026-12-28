@@ -25,7 +25,7 @@ def find(sutta, lang, prefer):
              else [(f'{OFFLINE}/ru', prefer), (f'{OFFLINE}/ru_other', prefer), (f'{BASE}/translation/ru', prefer)])
     for root, who in roots:
         files = sorted(glob.glob(f'{root}/**/{sutta}_translation-{lang}-*.json', recursive=True))
-        if lang == 'en' and root.endswith('en_other'): files = [f for f in files if f.endswith('-thanissaro.json')]
+        if lang == 'en' and root.endswith('en_other'): files = [f for f in files if f.endswith(('-thanissaro.json', '-thanissaro+khematto.json'))]
         if files:
             files.sort(key=lambda f: 0 if f.endswith(f'-{who}.json') else 1)
             return json.load(open(files[0]))
