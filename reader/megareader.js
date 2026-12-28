@@ -1629,7 +1629,7 @@ window.dgRefitReaderHeader = function () {};
 window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator) {
     // remembered so the menu can be filled again when ext-links.js arrives (the reader does not wait for it)
     window.dgExtLinksArgs = [slug, slugReady, texttype, translator];
-    // one row per text from ext-links.js (scripts/build-ext-links.js): [DPR loc, tipitaka.lk code, on TBW, theravada.ru page, buddhadust page]
+    // one row per text from ext-links.js (scripts/build-ext-links.js): [DPR loc, tipitaka.lk code, on TBW, theravada.ru page, buddhadust page, 84000.org volume.item]
     const id = slug.split('&')[0].toLowerCase();
     let ext = (window.dgExtLinks && window.dgExtLinks[id]) || [];
     // An app built before ext-links.js takes this file from the site but not that one: its page still loads the old tables
@@ -1661,6 +1661,9 @@ window.generateThirdPartyLinks = function(slug, slugReady, texttype, translator)
     if (ext[0]) add('Digital Pali Reader', `<a target="_blank" class="sc-ext-link" title="Thai and Myanmar Editions at DPR" href="https://d.dhamma.gift/_dprhtml/index.html?loc=${ext[0]}">Digital Pali Reader</a>`, ['SR', 'VRI']);
     if (ext[1]) add('Tipitaka.lk', `<a target="_blank" class="sc-ext-link" title="Buddha Jayanti Tipiṭaka at tipitaka.lk" href="https://open.tipitaka.lk/latn/${ext[1]}">Tipitaka.lk</a>`, ['BJT']);
     add('SuttaCentral', `<a target="_blank" class="sc-ext-link" title="SuttaCentral.net" href="https://suttacentral.net/${slug}">SuttaCentral</a>`, ['MS']);
+    // the Siam Rath edition and its Thai translation at 84000.org, by volume and item (configs/reader/84000.json); 84000.org
+    // links every sutta to dhamma.gift (2026-12-28)
+    if (ext[5]) { const [book, item] = String(ext[5]).split('.'); add('84000.org', `<a target="_blank" class="sc-ext-link" title="Siam Rath Tipiṭaka and its Thai translation at 84000.org" href="https://84000.org/tipitaka/read/byitem.php?book=${book}&item=${item}">84000.org</a>`, ['SR']); }
     // The Buddha's Words: always the site itself, our /bw mirror is gone (owner 2026-11-24: the link stays, only the copy had to go)
     if (ext[2]) {
         const book = (slug.match(/^[a-z]+/) || [""])[0];
