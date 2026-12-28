@@ -92,6 +92,12 @@ if (!opts('root').length) {
     }
 }
 
+// The translators' names: the route sends configs/reader/translators.json, not the legacy copy the walk would find at this address
+// (ROUTED above). Listed by the served file, or an app with the new database shows a new translator's id for a name (owner 2026-12-28).
+if (!opts('root').length) {
+    hashes['/assets/js/translators.json'] = crypto.createHash('sha256').update(fs.readFileSync(path.join(REPO, 'configs/reader/translators.json'))).digest('hex');
+}
+
 const git = (...a) => execFileSync('git', ['-C', GIT, ...a], { encoding: 'utf8' }).trim();
 const [commit, commitTime] = git('log', '-1', '--format=%H %ct').split(' ');
 const list = {
