@@ -1891,20 +1891,51 @@
         var rm = window.READER_MODE;
         return currentState() === 'reader' && rm && (rm.modeKey === 'single' || rm.modeKey === 'multi');
     }
-    function tsStack() {
-        // Results: the saved set (like multi); a one-off "Читать" trial belongs to the reader only.
-        var saved = (window.getReadingStack && window.getReadingStack(currentState() === 'results' ? { ignoreTrial: true } : undefined)) || [];
-        if (saved.length) return saved;
-        // Сохранённого набора ещё нет (обычное «Читать»: там набор и не сохраняется) — берём то,
-        // что сервер реально показал, иначе окно открывалось бы пустым при видимом переводе, и
-        // первый же клик не добавлял бы строку, а подменял весь набор.
-        if (currentState() === 'results') {
-            // Nothing saved yet: the priority translator of each language already on screen.
-            return pillLiveLangs.map(tsPriorityKey).filter(Boolean);
-        }
-        var rm = window.READER_MODE;
-        return (rm && Array.isArray(rm.stack)) ? rm.stack.slice() : [];
+    // Results: the saved set (like multi); a one-off "Читать" trial belongs to the reader only.
+    function tsSaved() {
+        return (window.getReadingStack && window.getReadingStack(currentState() === 'results' ? { ignoreTrial: true } : undefined)) || [];
     }
+    /* What is ticked = what is on screen, never the saved set itself (owner 2026-12-29: «если галки нет, языка там не
+       должно быть»). The saved set may name a translator this text does not have: the server puts another one of that
+       language in the place, and the window counted it, kept its language on and ticked no row, so it could not be
+       taken off. tsWant: the set just clicked, until the text is redrawn with it. */
+    var tsWant = null;
+    function tsStack() {
+        if (currentState() !== 'results') {
+            if (tsWant) return tsWant.slice();
+            var rm = window.READER_MODE;
+            return (rm && Array.isArray(rm.stack) && rm.stack.length) ? rm.stack.slice() : tsSaved();
+        }
+        var saved = tsSaved(), avail = tsAvailable();
+        // Nothing saved yet: the priority translator of each language already on screen.
+        if (!saved.length) return pillLiveLangs.map(tsPriorityKey).filter(Boolean);
+        if (!avail.length) return saved;
+        var out = [];
+        saved.forEach(function (k) {
+            if (avail.indexOf(k) === -1) {   // stood in for only when the set has no other of that language here (search-render.js)
+                k = saved.some(function (x) { return tsLangOf(x) === tsLangOf(k) && avail.indexOf(x) !== -1; }) ? null : tsPriorityKey(tsLangOf(k));
+            }
+            if (k && out.indexOf(k) === -1) out.push(k);
+        });
+        return out;
+    }
+    /* The set to save for the ticks `next`: a translator this text does not have keeps its place in the set (the next text
+       may have it) while the one standing in for it is ticked, or while its language is. The last tick of a language taken
+       off takes the language off whole. */
+    function tsKeep(next) {
+        if (tsFromLink()) return next;   // a link's own set: the reader's saved one has no part in it
+        var saved = tsSaved(), avail = tsAvailable(), before = tsStack(), out = next.slice();
+        var multi = currentState() === 'results' || (window.READER_MODE && window.READER_MODE.modeKey === 'multi');
+        if (!avail.length) return out;
+        saved.forEach(function (k) {
+            if (avail.indexOf(k) !== -1 || out.indexOf(k) !== -1) return;
+            var lang = tsLangOf(k), same = out.filter(function (x) { return tsLangOf(x) === lang; });
+            if (same.length === 1 && saved.indexOf(same[0]) === -1 && before.indexOf(same[0]) !== -1) out[out.indexOf(same[0])] = k;
+            else if (multi && (same.length || !avail.some(function (x) { return tsLangOf(x) === lang; }))) out.push(k);
+        });
+        return out;
+    }
+    function tsFromLink() { return currentState() === 'reader' && new URLSearchParams(location.search).has('translators'); }
     // «Читать» — одноразовый режим: пришёл в него, поигрался с набором, ушёл на другой текст и
     // он снова твой обычный. Флаг живёт отдельно от modeKey, потому что tsApply переводит
     // ридер в multi, чтобы показать больше одной строки — но это не делает правку постоянной.
@@ -2062,8 +2093,9 @@
         // translators' ticks stayed as first drawn - owner 2026-10-31: «тексты добавляются, но галочки не ставятся»)
         var stack = tsStack(), keys = tsVisibleKeys(), rows = host.querySelector('.dg-ts-body > .dg-ts-rows');
         host.querySelector('.dg-ts-title').textContent = tsStr('title');
-        host.querySelector('.dg-ts-count').textContent = stack.length
-            ? '· ' + stack.length + ' ' + tsStr('onNow') : '· ' + tsStr('pali');
+        var shown = tsPaliOnly() ? [] : stack;
+        host.querySelector('.dg-ts-count').textContent = shown.length
+            ? '· ' + shown.length + ' ' + tsStr('onNow') : '· ' + tsStr('pali');
         // Какой это режим — видно сразу, потому что от него зависит судьба правок: в «Читать»
         // они живут до следующего текста, в «Мульти» остаются насовсем.
         var trial = tsTrialMode();
@@ -2089,7 +2121,7 @@
         var textLangs = [];
         tsAvailable().forEach(function (k) { if (textLangs.indexOf(tsLangOf(k)) === -1) textLangs.push(tsLangOf(k)); });
         host.querySelector('.dg-ts-chips').innerHTML = enabled.map(function (l) {
-            var on = stackLangs.indexOf(l) !== -1;
+            var on = shown.some(function (k) { return tsLangOf(k) === l; });
             var missing = textLangs.indexOf(l) === -1;   // этот текст в этот язык не переведён
             var local = !tsIsMine(l);
             return '<button type="button" class="dg-ts-chip' + (missing ? ' is-missing' : '') + (local ? ' is-local' : '') +
@@ -2244,7 +2276,7 @@
             return;
         }
         if (currentState() === 'results') {
-            window.setReadingStack(next);
+            window.setReadingStack(tsKeep(next));
             // The old popover's per-language hiding would fight the set — the set decides now.
             dgSetResultsLangVisibility([], []);
             tsRender();
@@ -2260,7 +2292,10 @@
         }
         var rm = window.READER_MODE, slug = window._currentSlug;
         if (!rm || !slug || typeof window.buildSutta !== 'function') return;
-        window.setReadingStack(next, tsTrialMode() ? { local: true } : undefined);
+        var keep = tsKeep(next);
+        // the set of a shared link, changed: for this session, the reader's own stays ("Keep this" saves it)
+        window.setReadingStack(keep, tsTrialMode() || tsFromLink() ? { local: true } : undefined);
+        tsWant = next;
         tsRender();
         // Быстрые клики не теряются: пока идёт перестроение, последний выбор ждёт своей очереди,
         // иначе текст остался бы на предпоследнем состоянии галочек.
@@ -2268,7 +2303,7 @@
         tsBusy = true;
         // several texts are multi, the Pali editions counted too: multi keeps its own editions (megareader.js editionsKey),
         // and one translation beside several editions fell back to single and lost them
-        var wantMode = next.length > 1 || (rm.modeKey === 'multi' && window.getEditions().length > 1) ? 'multi' : 'single';
+        var wantMode = keep.length > 1 || (rm.modeKey === 'multi' && window.getEditions().length > 1) ? 'multi' : 'single';
         var firstLang = next.length ? tsLangOf(next[0]) : rm.lang;
         var params = new URLSearchParams(document.location.search);
         params.delete('translators');   // стек главнее ссылки, из которой пришли
@@ -2297,10 +2332,11 @@
         }
         var settle = function () {
             tsBusy = false;
-            tsRender();
             var again = tsPending;
             tsPending = null;
+            tsWant = null;
             if (again && window._currentSlug === slug && currentState() === 'reader') tsApply(again);   // not on another text or page opened meanwhile
+            else tsRender();
         };
         // a failed rebuild (offline) must not leave tsBusy set: every later click would only queue
         Promise.resolve(window.dgKeepHeader ? window.dgKeepHeader(done) : done).then(settle, settle);
@@ -2365,7 +2401,7 @@
             return;
         }
         if (e.target.closest('[data-ts-keep]')) {
-            window.setReadingStack(tsStack());     // с этого момента набор обычный, сохраняемый
+            window.setReadingStack(tsKeep(tsStack()));     // с этого момента набор обычный, сохраняемый
             tsRender();
             return;
         }

@@ -292,6 +292,17 @@ const DAY = {
         await h.results(page); h.ok(await h.p.locator('#pali .dg-read-mark.on').isVisible(), 'the tick is not seen on the next visit');
         await h.press('#pali .dg-read-mark.on', 500); h.ok(await on() === 0, 'the tick does not come off');
     },
+    // the Translations window ticks what is on screen: a translator of another text stood in for by the server had no tick and
+    // could not be taken off, its language stayed (owner 2026-12-29)
+    async 'translations ticked'(h) {
+        await h.p.addInitScript(() => { if (!sessionStorage.getItem('dgT')) { sessionStorage.setItem('dgT', 1); localStorage.setItem('dgReadingStack', '["en_o","ru_khantibalo"]'); localStorage.setItem('dhammaReaderLangs', 'en,ru'); } });
+        const st = () => h.ev(() => [[...document.querySelectorAll('#dg-ts .dg-ts-row.is-on')].map(r => r.dataset.tsKey).filter(k => !k.startsWith('ed:')).sort().join(), window.READER_MODE.stack.slice().sort().join()]);
+        await h.text('/sn56.11?mode=multi'); await h.press('.dg-lpill-more', 800);
+        let [on, seen] = await st(); h.ok(seen === 'en_o,ru_o' && on === seen, `on screen ${seen}, ticked ${on}`);
+        await h.press('#dg-ts .dg-ts-row[data-ts-key="ru_o"] .dg-ts-tick', 2500);
+        [on, seen] = await st(); h.ok(seen === 'en_o' && on === seen, `Russian unticked: on screen ${seen}, ticked ${on}`);
+        h.ok(await h.ev(() => document.querySelector('.dg-ts-chip[data-ts-lang="ru"]').getAttribute('aria-pressed')) === 'false', 'no Russian is ticked, its language button is still on');
+    },
     async count(h) {
         await h.results('/%5Cbj%C4%81tipi?lang=ru');
         const n = () => h.ev(() => { const dt = $('#pali').DataTable(); return dt.rows({ search: 'applied' }).indexes().toArray().reduce((s, i) => s + +dt.cell(i, 4).render('display'), 0); });
