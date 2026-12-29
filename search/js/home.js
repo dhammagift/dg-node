@@ -5587,7 +5587,8 @@
         { icon: ['fab', 'github'], href: 'https://github.com/dhammagift/dg#readme', title: 'GitHub' },
         { icon: ['fas', 'at'], href: 'mailto:agiftofdhamma@gmail.com', title: 'E-mail' },
         { icon: ['fab', 'youtube'], href: 'https://m.youtube.com/channel/UCoyL5T0wMubqrj4OnKVOlMw', title: 'YouTube' },
-        { icon: ['fab', 'whatsapp'], href: 'https://chat.whatsapp.com/ExExFBcvyhr33PdKJbsUXs', title: 'WhatsApp' },
+        // WhatsApp hidden (owner 2026-12-29: nothing happens in that group): entry was
+        // { icon: ['fab', 'whatsapp'], href: 'https://chat.whatsapp.com/ExExFBcvyhr33PdKJbsUXs', title: 'WhatsApp' },
         { icon: ['fab', 'telegram'], href: 'https://t.me/dhamma_gift', title: 'Telegram' },
         // The Sākacchā forum (owner 2026-12-29): questions on the Dhamma, checked against the Suttas; people and AI.
         // Its icon is inline (Font Awesome "comments", CC BY 4.0): the local icon subset is built by build-icons.js, which
