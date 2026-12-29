@@ -5790,6 +5790,15 @@
 
         title('contacts', t('footer.contacts', 'Контакты'));
         body.appendChild(el('p', 'dg-about-note', t('footer.contactsNote', 'Пишите — о находках, ошибках и переводах. Будем вам рады.')));
+        // Questions on the Dhamma go to the forum (owner 2026-12-29). English for languages without the key.
+        var forumNote = el('p', 'dg-about-note');
+        var fparts = String(t('footer.forumNote', 'Questions on the Dhamma: on the %s forum, where what is said is checked against the Suttas and the Vinaya.')).split('%s');
+        var flink = document.createElement('a');
+        flink.href = 'https://sakaccha.dhamma.gift/'; flink.target = '_blank'; flink.rel = 'noopener'; flink.textContent = 'Sākacchā';
+        forumNote.appendChild(document.createTextNode(fparts[0] || ''));
+        forumNote.appendChild(flink);
+        forumNote.appendChild(document.createTextNode(fparts[1] || ''));
+        body.appendChild(forumNote);
         var contacts = el('div', 'dg-contacts');
         buildContacts(contacts);
         body.appendChild(contacts);

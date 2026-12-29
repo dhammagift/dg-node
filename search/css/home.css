@@ -3709,9 +3709,9 @@ body.dg-skin-minimal .dg-footer-link:hover { color: var(--dg-accent-ink); text-d
     #dg-footer { flex-direction: column; }
     body.dg-state-results #dg-footer { padding-bottom: 96px; }
     body.dg-state-reader #dg-footer { padding-bottom: 72px; } /* clear of the corner pill and up button */
-    /* Six contacts in one row on a phone (the forum made six, owner 2026-12-29): 40px buttons spread across the width, no wrap down to 320px. */
-    #dg-footer .dg-footer-contacts { width: 100%; flex-wrap: nowrap; gap: 6px; justify-content: space-between; }
-    body.dg-skin-minimal #dg-footer .dg-contact-btn { width: 40px; height: 40px; flex: none; }
+    /* Six contacts in one row on a phone, footer and About sheet (the forum made six, owner 2026-12-29): 40px buttons spread across the width, no wrap down to 320px. */
+    body .dg-contacts { width: 100%; flex-wrap: nowrap; gap: 6px; justify-content: space-between; }
+    body.dg-skin-minimal .dg-contacts .dg-contact-btn { width: 40px; height: 40px; flex: none; }
 }
 .dg-terms-text {
     margin: 8px 0 4px;
