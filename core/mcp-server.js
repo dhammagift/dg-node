@@ -3,7 +3,7 @@
 // server the same way another agent could call ours) — see docs/AI_SEARCH_BRIEF.md.
 //
 // The tools are thin wrappers over the exact functions the REST routes already call
-// (buildFastResponse/enrichResponse for /search, getSuttaBaseData+buildTextDataFromBase for
+// (the search workers' fast/enrich jobs for /search, getSuttaBaseData+buildTextDataFromBase for
 // /api/text) — same data, same logic, just reachable over MCP too. No new search or reader logic
 // lives here. What DOES live here is a presentation layer for agents, and it exists because an
 // agent is not a human looking at a table:
@@ -38,14 +38,19 @@ const zList = (max) => z.array(z.string().max(60)).max(max);
 const path = require('path');
 const fsSync = require('fs');
 const { DatabaseSync } = require('node:sqlite');
-const { buildFastResponse, enrichResponse, getSuttaBaseData, buildTextDataFromBase, isRegexKeyword, findRangeContaining, allTexts } = require('./search-core');
-// Regex queries need the worker too — see core/regex-runner.js. Literal ones run on this thread: the per-address and
-// total budgets on POST /mcp (dg-fastify.js) are what bound them.
+const { getSuttaBaseData, buildTextDataFromBase, isRegexKeyword, findRangeContaining, allTexts } = require('./search-core');
+// Every search runs in a worker thread, never on this one: a broad query held the whole site for up to 3 s (Trello sHufzw70).
+// Regex ones go to core/regex-runner.js under its deadline, literal ones to the site's own pool, handed over by
+// dg-fastify.js (configure below): (kind, keyword, params) -> { result } or { error }. The census is made there too
+// (params.census, core/census.js censusOf).
 const regexRunner = require('./regex-runner.js');
+let plainSearch = async () => ({ error: 'Search is temporarily unavailable, try again in a moment.' });
+const configure = ({ search }) => { plainSearch = search; };
 
-async function fastAnswer(query, scope, exact, langs) {
-    if (!isRegexKeyword(query)) return { result: await buildFastResponse(query, scope, exact, langs, 0, 0) };
-    const outcome = await regexRunner.runJob('fast', { keyword: query, scope, exact, langs, lb: 0, la: 0 });
+async function runSearch(kind, query, params) {
+    const job = { ...params, lb: 0, la: 0 };
+    if (!isRegexKeyword(query)) return plainSearch(kind, query, job);
+    const outcome = await regexRunner.runJob(kind, { keyword: query, ...job });
     if (outcome.ok) return { result: outcome.result };
     if (outcome.unavailable) return { error: 'Regex search is temporarily unavailable, try again in a moment.' };
     if (outcome.timedOut) return { error: 'Regex search did not finish in time — narrow the pattern or the scope.' };
@@ -102,89 +107,6 @@ function parseEditionTarget(id) {
 }
 const segCmp = (x, y) => { const a = x.split('.').map(Number), b = y.split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
 
-// ---------------------------------------------------------------------------
-// Matching helpers for the agent-facing order. The search itself folds diacritics
-// (`tokenize='trigram remove_diacritics 1'` in dg.db) plus ё-folding on the Russian side, so a
-// ranking built on the raw strings would miss what the search found: "kacchap" has to match
-// "kacchapa", "taṇhā" has to match "tanha". Same fold as core/search-core.js's foldText, plus ё.
-const fold = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '').replace(/ё/g, 'е');
-
-function countOccurrences(text, needle) {
-    const hay = fold(text), pin = fold(needle);
-    if (!pin) return 0;
-    let n = 0, at = 0;
-    while ((at = hay.indexOf(pin, at)) !== -1) { n++; at += pin.length; }
-    return n;
-}
-
-// A sutta named after the term is the strongest signal there is: searching "taṇhā" must not bury
-// Mahātaṇhāsaṅkhayasutta at position 25 of 252 (that is what the legacy order did). Compared on
-// the title the skeleton already carries, not on a segment number, so it does not depend on how
-// the title segment happens to be numbered.
-const titleMatches = (title, query) => {
-    const t = fold(title).trim();
-    return !!t && t.includes(fold(query).trim());
-};
-
-// "Katamā ca, bhikkhave, taṇhā? ... ayaṁ vuccati, bhikkhave, taṇhā" — the canon's own definition
-// sentence. A sutta that explains the term is worth more to a researcher than one that merely
-// repeats it, and the marker is cheap to spot in a segment that already matched.
-//
-// Each part of this pattern was measured on the corpus, not guessed. The measurements live here so
-// the next reader does not repeat them:
-//
-//   vucca[n]?ti   4630 "vuccati" + 518 "vuccanti" + 164 "vuccatī" occurrences. The `?` matters:
-//                 "vucca[n]ti" without it spells "vuccanti" exactly and does NOT match "vuccati".
-//                 Folding is what makes one pattern cover vuccati/vuccatī. Measured on dukkha:
-//                 52 suttas on "vuccati", 53 with the plural — the one it adds (mnd9: "Āgū vuccanti
-//                 pāpakā akusalā dhammā") is a real instance, so the plural earns its place.
-//   katam[aeo]    1971 "katama" occurrences, and it is NOT noise: the canon defines by asking
-//                 ("Katamā ca, bhikkhave, dukkhā?"), which is how mn141 Saccavibhaṅga and mn9
-//                 Sammādiṭṭhi get caught at all — their closing "ayaṁ vuccati" sits in a different
-//                 segment from the matched one. The vowel class is load-bearing: it admits the whole
-//                 interrogative paradigm (katama/katame/katamo/katamā) while rejecting "kataṁ"
-//                 ("done", 4632 occurrences, which folds to "katam" and would swamp everything).
-//   kathanca     986 occurrences in 261 of 7605 suttas (3.4%) — the suttas' own EXPOSITION formula:
-//                 "Kathañca, bhikkhave, bhikkhu indriyesu guttadvāro hoti?" asked and then answered.
-//                 This is the marker that reaches a term the formal definition never touches.
-//
-// What was deliberately NOT added, with the measurement that rejected it:
-//   katham        this was my first mistake, and it is worth recording: "/katham/" folds "kathaṁ"
-//                 ("how?", 2117 occurrences) into itself and MISSES "kathañca" entirely, because
-//                 the latter folds to "kathanca". So the measurement that rejected it was measuring
-//                 the wrong form — it added 11 suttas to dukkha, 10 of them rhetorical ("Kathaṁ
-//                 dukkhā pamuccati" — how does one escape suffering?). It is the wrong word.
-//   katha         ~1711 of 7605 suttas (23%), and it merges "kathā" (talk, 2297), "kathaṁ" (how?),
-//                 and kaṭhala (an unrelated word) into one unreadable signal after folding.
-//   kata          26703 occurrences in 3516 of 7605 suttas (46%): kālaṅkata ("deceased"),
-//                 bahulīkata ("developed"), byākata ("declared"), sayaṅkatā ("self-made").
-//
-// Measured effect of the three retained parts over 26 terms: every term gains, and the gains are the
-// expositions — magga 15->64 (the SN45 series), paññā 108->145, sati 101->133, nibbāna 54->85,
-// sīla 47->64 (dn2/dn10), and mettā 1->8 (dn10, mn39, mn129), which the definition formula alone
-// barely reached because the suttas describe mettā by practice rather than define it.
-const DEFINITION = /vucca[n]?ti|katam[aeo]|kathanca/;
-const definesTerm = (segments) => (segments || []).some(sg => DEFINITION.test(fold(sg.root_text)));
-
-// The site's own collection order, kept as the FIRST key so a term that appears all over the
-// Abhidhamma (vb6: 149 occurrences of taṇhā) cannot push the four nikayas out of the answer.
-const CATEGORY_ORDER = { dhamma: 1, khudakka: 2, vinaya: 3, abhi: 4, other: 5 };
-
-// How many census rows an agent gets when it does not ask for a number, and how those rows are
-// composed. 40 rows, of which 25 are simply the suttas that mention the term most, and 15 are
-// reserved so that a NUMBINGLY common word cannot bury the two most useful kinds of match:
-//
-//   40 = 25 by occurrence count  +  15 for the named/defining block
-//        (10 named after the term + 5 defining it, or 15 named when nothing defines the term)
-//
-// metadata always carries the TRUE total plus a "truncated" line, so the answer never pretends the
-// list is complete: a word spread across the whole canon reports its 1498 there.
-const DEFAULT_LIMIT = 40;
-const QUOTA_DEFINITIONS = 5;        // reserved for suttas that DEFINE the term, when any exist
-const QUOTA_TITLED_WITH_DEFS = 10;  // 25 + 10 + 5 = 40
-const QUOTA_TITLED_ALONE = 15;      // 25 + 15 = 40 when nothing defines the term
-
 // Sujato is the last resort: shown only where no other English translation of the line exists, or when a caller names him. This is a presentation rule
 // for agents, NOT a change to translator selection in the site: core/search-core.js keeps its own
 // "Sujato only if nobody else" fallback (see filterPreferredTranslators), which the reader needs.
@@ -231,27 +153,6 @@ function fetchNamedTranslations(segmentIds, translatorKeys) {
     return rows;
 }
 
-// Which translations actually exist for these suttas — one indexed query, so the agent can ask
-// for a language that will return something instead of guessing. Includes en_sujato (it IS
-// available) and lets the note explain that it must be named explicitly.
-function availableTranslations(ids) {
-    const out = {};
-    for (let i = 0; i < ids.length; i += 800) {
-        const chunk = ids.slice(i, i + 800);
-        const holes = chunk.map(() => '?').join(',');
-        const rows = db().prepare(
-            `SELECT lang, translator, COUNT(DISTINCT sutta_id) AS suttas FROM ${allTexts()}
-             WHERE kind = 'translation' AND translator IS NOT NULL AND translator <> 'ai'
-               AND sutta_id IN (${holes}) GROUP BY 1, 2 ORDER BY 1, 3 DESC`
-        ).all(...chunk);
-        for (const r of rows) {
-            const t = out[r.lang] = out[r.lang] || {};
-            t[r.translator] = (t[r.translator] || 0) + r.suttas;   // summed over the chunks of 800
-        }
-    }
-    return out;
-}
-
 // `matches` is the number of times the query occurs in the sutta's Pali root text — the number the
 // ordering uses, so the order can be checked against the rows. (It is NOT the count of matched
 // segments, which is what the site's own `count` means: for dn2 "dukkha" sits in 10 segments but
@@ -293,100 +194,6 @@ const NOTE = 'Pali only by default. Translations are opt-in: pass include_transl
     + 'translators — this corpus serves research against the Pali, and a translator\'s rendering is '
     + 'evidence being examined, not a neutral convenience.';
 
-// The census an agent gets: every matching sutta scored (defines the term, named after it, how often it occurs) and,
-// past the cap, COMPOSED rather than cut (below). Shared with the search pages' plain-HTML list (dg-fastify.js
-// searchSsrHtml), so a reader without scripts gets the same suttas an MCP agent does.
-function composeCensus(all, query, limit) {
-    const ids = Object.keys(all);
-    // A regex query needs different ordering signals: the literal text "kata.*dukkha" occurs in
-    // no segment, so counting occurrences of it returns 0 for every sutta and the whole ranking
-    // collapses to the legacy keys. For a pattern, the meaningful weight is how many segments
-    // matched, and title matching does not apply at all (the title never contains the pattern).
-    const isPattern = isRegexKeyword(query);
-    const scored = ids.map(id => {
-        const s = all[id];
-        const segs = s.segments || [];
-        return {
-            id, s, segs,
-            hits: isPattern ? segs.length : segs.reduce((n, sg) => n + countOccurrences(sg.root_text, query), 0),
-            byTitle: isPattern ? false : titleMatches((s.titles && s.titles.root ? s.titles.root : '').trim(), query),
-            defines: definesTerm(segs),
-        };
-    });
-    // A word of a translation ("черепаха", "tortoise") occurs in no Pali line: every count was 0 and the order fell back
-    // to ids (Gemini review 2026-12-13). The matched lines are counted then, as for a pattern.
-    const notInPali = !isPattern && scored.length > 0 && !scored.some(x => x.hits > 0);
-    if (notInPali) for (const x of scored) x.hits = x.segs.length;
-    // Sort for an agent, most useful first. A sutta that DEFINES the term comes before one
-    // merely NAMED after it: an agent that reads only the top of the list should get the
-    // canon's own definition ("Katamā ca, bhikkhave, taṇhā? … ayaṃ vuccati taṇhā") rather than
-    // a dozen suttas that share the word. Then occurrence count, then the site's own keys.
-    scored.sort((a, b) =>
-        (CATEGORY_ORDER[a.s.category] || 99) - (CATEGORY_ORDER[b.s.category] || 99)
-        || (b.defines ? 1 : 0) - (a.defines ? 1 : 0)
-        || (b.byTitle ? 1 : 0) - (a.byTitle ? 1 : 0)
-        || b.hits - a.hits
-        || (b.s.mr || 0) - (a.s.mr || 0)
-        || a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' }));
-
-    // The census is COMPOSED, not just cut off. A plain top-25 by this order shows whichever
-    // kind of match happens to be most numerous, and for a common word that is the suttas
-    // NAMED after it — dukkha has 48 of those in the four nikayas alone, so a plain cut showed
-    // 40 named suttas and not one that DEFINES the term. So each kind gets a reserved share of
-    // the cap and the rest is filled by occurrence count:
-    //
-    //   40 rows = 25 by occurrence count + a 15-row block (10 named + 5 defining, or 15 named
-    //             when nothing in the corpus defines the term)
-    //
-    // A sutta that both names and defines the term is counted once, toward the NAMED share —
-    // the title is the stronger signal, and double-counting would silently shrink the rest.
-    // The cap itself stays strict: nothing is pushed in past it, and the category order above
-    // is still the first key, so later collections are not dragged in to fill a quota.
-    // limit is a number, the string "all", or omitted (40).
-    const cap = limit === 'all' ? Infinity : (typeof limit === 'number' ? limit : DEFAULT_LIMIT);
-    const hasDefinitions = scored.some(x => x.defines);
-    const definitionQuota = hasDefinitions ? QUOTA_DEFINITIONS : 0;
-    // Under a small cap the named suttas leave a third of the rows to the defining ones: limit 10 for mettā or magga
-    // came back without one definition.
-    const titleQuota = hasDefinitions ? Math.min(QUOTA_TITLED_WITH_DEFS, cap - Math.min(QUOTA_DEFINITIONS, Math.ceil(cap / 3))) : QUOTA_TITLED_ALONE;
-
-    let kept = scored;
-    let truncated;
-    if (scored.length > cap) {
-        const taken = new Set();
-        const picked = [];
-        const take = (x) => {
-            if (picked.length >= cap || taken.has(x.id)) return;
-            taken.add(x.id);
-            picked.push(x);
-        };
-        let budget = Math.min(titleQuota, cap);
-        for (const x of scored) { if (picked.length >= budget) break; if (x.byTitle) take(x); }
-        budget = Math.min(titleQuota + definitionQuota, cap);
-        for (const x of scored) { if (picked.length >= budget) break; if (x.defines) take(x); }
-        // The remaining 25 come from suttas that are NEITHER named after the term NOR defining
-        // it — otherwise the fill would just continue down the title-first order and the two
-        // quotas above would cap nothing (measured before this: 20 of 25 came out named, and a
-        // plain cut of 40 for "dukkha" showed 40 named suttas and not one definition).
-        for (const x of scored) { if (picked.length >= cap) break; if (!x.byTitle && !x.defines) take(x); }
-        for (const x of scored) { if (picked.length >= cap) break; take(x); }
-
-        kept = scored.filter(x => taken.has(x.id)); // keep the ranking order, not the pick order
-        // Counted mutually exclusively, so the three numbers add up to what was returned.
-        const named = kept.filter(x => x.byTitle).length;
-        const defining = kept.filter(x => x.defines && !x.byTitle).length;
-        const composed = [];
-        if (named) composed.push(`${named} named after the term`);
-        if (defining) composed.push(`${defining} defining or explaining it`);
-        if (kept.length - named - defining > 0) composed.push(`${kept.length - named - defining} by occurrence`);
-        truncated = `showing ${kept.length} of ${scored.length} suttas`
-            + (composed.length ? ` (${composed.join(', ')})` : '')
-            + ` — ${scored.length - kept.length} more matched and are not listed. `
-            + `totalFiles is the true count: pass a larger limit, or limit: "all", for more.`;
-    }
-    return { scored, kept, truncated, notInPali };
-}
-
 // list_structure without a prefix scans every translation row (0.7 s); dg.db changes only with a restart.
 let structureCache = null;
 
@@ -422,16 +229,15 @@ function getServer() {
         // Always search every language: a Russian word has to find the sutta, and the old default
         // of ["en"] returned ZERO for "черепаха" and "tortoise" (5). Only the OUTPUT is limited
         // to Pali — the fast response carries no translation text either way.
-        const answer = await fastAnswer(query, scopeArg, !!exact, ['all']);
+        const answer = await runSearch('fast', query, { scope: scopeArg, exact: !!exact, langs: ['all'],
+            census: { query, limit, segments: !!include_segments && !include_translations, available: true } });
         if (answer.error) return asText({ error: answer.error }, true);
-        const r = answer.result || {};
-        const all = r.data && typeof r.data === 'object' ? r.data : {};
-        const { scored, kept, truncated, notInPali } = composeCensus(all, query, limit);
+        const { kept, total, truncated, notInPali, available, ...r } = answer.result;
 
         const metadata = {
             query,
             scope: scopeArg,
-            totalFiles: r.metadata ? r.metadata.totalFiles : scored.length,
+            totalFiles: r.metadata ? r.metadata.totalFiles : total,
             totalMatches: r.metadata ? r.metadata.totalMatches : 0,
             returned: kept.length,
             pali: true,
@@ -451,17 +257,10 @@ function getServer() {
 
         if (include_translations) {
             // Phase 2, the same call the result page makes: matched segments only, plus context.
-            // a regex pattern runs phase 2 in the worker as well, under its time limit: on this thread a heavy pattern held
-            // the whole server (Gemini review 2026-12-13)
             const enrichLangs = (langs && langs.length) ? langs : [];
             const enrich = async (langs, ids) => {
-                if (!isRegexKeyword(query)) return { data: (await enrichResponse(query, scopeArg, !!exact, langs, 0, 0, ids) || {}).data || {} };
-                const outcome = await regexRunner.runJob('enrich', { keyword: query, scope: scopeArg, exact: !!exact, langs, lb: 0, la: 0, ids });
-                if (outcome.ok) return { data: (outcome.result && outcome.result.data) || {} };
-                return { error: outcome.timedOut ? 'Regex search did not finish in time — narrow the pattern or the scope.'
-                    : outcome.busy ? 'Too many regex searches are waiting, try again in a moment.'
-                    : outcome.unavailable ? 'Regex search is temporarily unavailable, try again in a moment.'
-                    : (outcome.message || 'Regex search failed.') };
+                const { result, error } = await runSearch('enrich', query, { scope: scopeArg, exact: !!exact, langs, ids });
+                return error ? { error } : { data: (result && result.data) || {} };
             };
             const first = await enrich(enrichLangs, keptIds);
             if (first.error) return asText({ error: first.error }, true);
@@ -504,7 +303,7 @@ function getServer() {
             }
         }
 
-        out.translations_available = availableTranslations(keptIds);
+        out.translations_available = available;
         out.note = NOTE;
         out.cite = CITE;
         return asText(out);
@@ -793,11 +592,12 @@ function getServer() {
             if (img) out.dg_image_of = img.map(({ t: x, m }) => ({ term: x.pali, rendering: x[lang] || x.en, kind: m.kind, at: (m.refs || []).map(seg) }));
             // not defined in the glossary: where the Suttas themselves may define it (Katamañca … X? / idaṁ vuccati X / Kathañca … X)
             if (!(t && t.canon && (t.canon.definition || t.canon.patterns)) && /^[\p{L}\p{M}]+$/u.test(w)) {
-                const q = `(kata|vucc|katha).*${w}`, a = await fastAnswer(q, 'default', false, ['all']);
+                const q = `(kata|vucc|katha).*${w}`, a = await runSearch('fast', q, { scope: 'default', exact: false, langs: ['all'],
+                    census: { query: q, limit: 10, segments: true } });
                 if (a.error) out.dg_patterns = { query: q, error: a.error };
                 else {
-                    const { scored, kept } = composeCensus((a.result && a.result.data) || {}, q, 10);
-                    out.dg_patterns = { query: q, note: 'Candidate definitions found by pattern, not reviewed: read each line before relying on it.', total: scored.length,
+                    const { total, kept } = a.result;
+                    out.dg_patterns = { query: q, note: 'Candidate definitions found by pattern, not reviewed: read each line before relying on it.', total,
                         suttas: kept.map(x => ({ id: x.id, link: READER + x.id, segments: x.segs.slice(0, 3).map(sg => squeezeSegment(sg, false)) })) };
                 }
             }
@@ -1022,4 +822,4 @@ async function mcpHandler(request, reply) {
     }
 }
 
-module.exports = { mcpHandler, composeCensus, stripSujato };
+module.exports = { mcpHandler, configure, stripSujato };

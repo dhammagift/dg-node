@@ -20,6 +20,7 @@
 const { parentPort, workerData } = require('worker_threads');
 const { DatabaseSync } = require('node:sqlite');
 const searchCore = require('./search-core.js');
+const { censusOf } = require('./census.js');
 
 // timeout: all the workers open the file at once at start, and with a -wal beside it the first one holds it for a moment
 const db = new DatabaseSync(workerData.dbPath, { readOnly: true, timeout: 5000 });
@@ -37,7 +38,8 @@ if (workerData.limits && workerData.limits.warm) searchCore.suttaTitleIndex();
 
 parentPort.on('message', async job => {
     try {
-        const result = await searchCore.runRegexJob(job);
+        let result = await searchCore.runRegexJob(job);
+        if (job.census) result = censusOf(result, job.census, db); // the MCP search tool: only the suttas its answer lists
         // job.asJson: the answer goes back as its finished JSON text. Posting the object made the HTTP
         // process rebuild the whole graph (up to 10 MB per enrich chunk) only to serialize it again.
         if (job.asJson) {
