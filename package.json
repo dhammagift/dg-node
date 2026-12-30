@@ -20,6 +20,7 @@
     "test-suggest": "node test/suggest-words.js",
     "test-uposatha": "node test/uposatha-core.js",
     "test-uposatha-widget": "node test/uposatha-widget.js",
+    "test-critical-refresh": "node test/critical-refresh.js",
     "test-query-guard": "node test/query-guard.js",
     "test-word-forms": "node test/word-forms.js",
     "test-letter-diff": "node test/letter-diff.js",

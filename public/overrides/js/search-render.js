@@ -326,7 +326,20 @@ window.DgSearchRender = (function () {
                     },
                     {
                         extend: 'excelHtml5',
-                        action: withVisibleColumns('excelHtml5'),
+                        // JSZip comes at the first click (the site's page; the apps' bundle has it already): DataTables
+                        // would hide the button without it
+                        available: function () { return window.FileReader !== undefined; },
+                        action: function (e, dt, node, config, cb) {
+                            var self = this, run = function () { withVisibleColumns('excelHtml5').call(self, e, dt, node, config, cb); };
+                            if (window.JSZip) return run();
+                            var label = node.text(), s = document.createElement('script');
+                            node.text(t('buttons.loading', 'Loading...'));
+                            s.src = '/assets/js/dg-jszip.js';
+                            s.onload = function () { node.text(label); run(); };
+                            // offline or a failed file: the button is free again, the next click retries
+                            s.onerror = function () { s.remove(); node.text(label); if (typeof cb === 'function') cb(); };
+                            document.head.appendChild(s);
+                        },
                         exportOptions: {
                             modifier: { search: 'applied' }
                         }

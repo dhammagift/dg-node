@@ -163,6 +163,7 @@ var PRECACHE_URLS = [
     // these the page boots offline but search and reader come up empty.
     '/assets/js/datatables/datatables.min.js',
     '/assets/js/datatables-slim.js', // the cut the site's page loads instead (dg-fastify.js slimDataTables)
+    '/assets/js/dg-jszip.js', // the Excel export's library, apart from that cut
     '/assets/css/dg-all.css', // the site's page links its head stylesheets as this one file (bundleHeadCss)
     '/assets/js/dg-main.js', // the site's page loads its main script from this file (externalizeMainScript)
     '/assets/js/search-render.js',

@@ -12,19 +12,21 @@
 // got (the served bundle, not the sources), each with its @media/@supports wrappers, in cascade order;
 // all @font-face and @keyframes go along (they cost nothing until used). Relative url()s are made absolute.
 //
-// The first line names every stylesheet URL the page loaded, ?v= hash included. The server inlines the
-// file only while the page it sends links exactly those URLs: any edited stylesheet changes its ?v=, the
-// list no longer matches, and the page falls back to the plain blocking stylesheets (never mis-styled by a
-// stale file). Regenerate after a CSS change; dg-fastify.js logs which state went stale.
+// The first line names every stylesheet URL the page loaded, ?v= hash included. An edited stylesheet changes its
+// ?v=, the list no longer matches, and the server takes the same rules from the new text by itself, with every
+// rule added since (core/critical-css.js, by the file's second line). A new cut only makes the file smaller again.
 const fs = require('fs');
 const path = require('path');
+const { cutCss, rulesLine } = require('../core/critical-css.js');
 
 const PW = '/usr/lib/node_modules/@playwright/cli/node_modules/playwright-core';
 const CHROME = process.env.CHROME_PATH || '/root/.cache/ms-playwright/chromium-1247/chrome-linux-arm64/chrome';
 const DEFAULT_URLS = {
     reader: ['/mn10', '/mn10?lang=ru', '/dn22', '/dhp1-20', '/snp1.8', '/an1.1-10', '/pli-tv-bu-vb-pj1?lang=ru', '/ds1.1'],
     home: ['/', '/?lang=ru'],
-    results: ['/kacchapa', '/kacchapa?lang=ru'],
+    // the full stylesheet comes only after the table (dg-fastify.js lateStyles): the cut must have the paging, the Words
+    // report and an empty answer too
+    results: ['/kacchapa', '/kacchapa?lang=ru', '/?q=dukkha', '/kacchapa?report=words', '/?q=zzzqqq'],
     toc: ['/toc', '/toc/mn', '/toc/mn?lang=ru'],
 };
 const VIEWS = [
@@ -47,43 +49,6 @@ function args() {
     return o;
 }
 
-// The block structure of a stylesheet: top-level and nested statements with their text ranges.
-// { start, end, prelude, kind: 'rule'|'at', children } - comments and strings skipped, no deps.
-function scan(css) {
-    const root = { children: [] }, stack = [root];
-    let i = 0, stmtStart = 0;
-    const skipWs = () => { stmtStart = i; };
-    while (i < css.length) {
-        const c = css[i];
-        if (c === '/' && css[i + 1] === '*') { const e = css.indexOf('*/', i + 2); i = e < 0 ? css.length : e + 2; if (css.slice(stmtStart, i).trim().startsWith('/*')) stmtStart = i; continue; }
-        if (c === '"' || c === "'") { i++; while (i < css.length && css[i] !== c) { if (css[i] === '\\') i++; i++; } i++; continue; }
-        if (c === '{') {
-            const prelude = css.slice(stmtStart, i).trim();
-            const node = { start: stmtStart, prelude, kind: prelude.startsWith('@') ? 'at' : 'rule', children: [], bodyStart: i + 1 };
-            stack[stack.length - 1].children.push(node);
-            stack.push(node);
-            i++; skipWs(); continue;
-        }
-        if (c === '}') {
-            const node = stack.pop();
-            if (node && node !== root) { node.end = i + 1; }
-            if (!stack.length) stack.push(root);
-            i++; skipWs(); continue;
-        }
-        if (c === ';' && stack[stack.length - 1].kind !== 'rule') {
-            const text = css.slice(stmtStart, i + 1).trim();
-            if (text.startsWith('@')) stack[stack.length - 1].children.push({ start: stmtStart, end: i + 1, prelude: text, kind: 'statement', children: [] });
-            i++; skipWs(); continue;
-        }
-        i++;
-    }
-    // a rule nested in a rule (CSS nesting) keeps its parent as the unit
-    return root;
-}
-
-const absolutize = (css, sheetUrl) => css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) =>
-    /^(data:|https?:|\/|#)/.test(u) ? m : `url(${q}${new URL(u, sheetUrl).pathname}${q})`);
-
 async function main() {
     const o = args();
     const { chromium } = require(PW);
@@ -101,6 +66,14 @@ async function main() {
             await cdp.send('DOM.enable');
             await cdp.send('CSS.enable');
             await cdp.send('CSS.startRuleUsageTracking');
+            // a page that already carries a cut loads the full stylesheets late: the loading screen's rules would be over before
+            // they could count. It is measured with the plain blocking links it keeps in <noscript>
+            await page.route(u => u.pathname + u.search === url, async route => {
+                if (!route.request().isNavigationRequest()) return route.continue();
+                const res = await route.fetch();
+                await route.fulfill({ response: res, body: (await res.text()).replace(/<style data-dg-critical>[\s\S]*?<\/style>\n?/, '')
+                    .replace(/<link [^>]*><noscript>(<link rel="stylesheet"[^>]*>)<\/noscript>/g, '$1') });
+            });
             const resp = await page.goto(o.base + url, { waitUntil: 'load', timeout: 120000 }); // rule tracking slows a long text's load past the default 30 s
             // the sources are the stylesheets the served <head> links with rel="stylesheet" (?v= included; a cut page keeps
             // them in <noscript>), the same rule as withCritical in dg-fastify.js. A preload alone is not one: the results
@@ -117,6 +90,8 @@ async function main() {
             // the reader keeps or swaps its text, then the page settles
             await page.waitForFunction(() => !document.querySelector('#sutta[data-ssr="1"]'), null, { timeout: 30000 }).catch(() => {});
             await page.waitForTimeout(2500);
+            // the ✓ column opens by itself for a reader who has marked texts
+            if (o.state === 'results') { await page.evaluate(() => { const b = document.getElementById('btn-read-marks'); if (b) b.click(); }); await page.waitForTimeout(500); }
             const { ruleUsage } = await cdp.send('CSS.stopRuleUsageTracking');
             const docOrder = await page.evaluate(() => [...document.styleSheets].map(s => s.href || (s.ownerNode && s.ownerNode.hasAttribute('data-dg-critical') ? 'critical' : 'inline')));
             for (const href of headLinked) linked.add(href);
@@ -138,29 +113,12 @@ async function main() {
 
     // cascade order: linked sheets in document order, inline ones where they first appeared
     const list = [...sheets.values()].filter(s => s.used.size).sort((a, b) => (a.pos < 0 ? 1e6 + a.order : a.pos) - (b.pos < 0 ? 1e6 + b.order : b.pos) || a.order - b.order);
-    let out = '';
-    const keyframes = []; // [name, text]: kept only if a kept rule animates with it
-    const stripComments = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{2,}/g, '\n');
-    for (const s of list) {
-        const tree = scan(s.text);
-        const take = (node) => {
-            if (node.kind === 'rule') return [...s.used].some(off => off >= node.start && off < node.end) ? s.text.slice(node.start, node.end) : '';
-            if (node.kind === 'statement') return ''; // @charset/@import: meaningless or already inlined in a <style>
-            const kf = /^@(?:-webkit-)?keyframes\s+([\w-]+)/i.exec(node.prelude);
-            if (kf) { keyframes.push([kf[1], s.text.slice(node.start, node.end)]); return ''; }
-            if (/^@(font-face|property|counter-style)/i.test(node.prelude)) return s.text.slice(node.start, node.end);
-            const inner = node.children.map(take).join('');
-            return inner ? `${node.prelude}{${inner}}` : '';
-        };
-        const part = stripComments(tree.children.map(take).join(''));
-        if (part.trim()) out += `/* ${s.inline ? 'inline <style> of ' : ''}${(s.url || '').replace(o.base, '')} */\n` + absolutize(part, s.url || o.base + '/') + '\n';
-    }
-    const kept = keyframes.filter(([name]) => new RegExp(`animation(-name)?\\s*:[^;}]*\\b${name}\\b`).test(out));
-    if (kept.length) out += '/* @keyframes the rules above use */\n' + stripComments(kept.map(k => k[1]).join('\n')) + '\n';
+    const cutSheets = list.map(s => ({ text: s.text, used: s.used, url: s.url || o.base + '/', label: `${s.inline ? 'inline <style> of ' : ''}${(s.url || '').replace(o.base, '')}` }));
+    const out = cutCss(cutSheets, (node, s) => [...s.used].some(off => off >= node.start && off < node.end));
     const header = `/* dg-critical ${o.state} sources: ${JSON.stringify([...linked].sort())} */\n`;
     const file = path.join(__dirname, '..', 'configs', 'critical', o.state + '.css');
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, header + out);
+    fs.writeFileSync(file, header + rulesLine(list.map(s => s.text)) + out);
     const total = list.reduce((n, s) => n + s.text.length, 0);
     console.log(`\n${path.relative(process.cwd(), file)}: ${out.length} bytes of ${total} (${list.length} stylesheets, ${linked.size} linked)`);
 }
