@@ -381,6 +381,7 @@ function queryString(req) {
 // ---------------------------------------------------------------------------------------
 
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const assetVersionCache = new Map(); // absPath -> { mtimeMs, hash }
 function getAssetVersion(absPath) {
@@ -571,25 +572,28 @@ function deferOfflineScripts(html) {
         const v = getAssetVersion(path.join(__dirname, 'public', 'offline', n + '.js'));
         return `/offline/${n}.js` + (v ? `?v=${v}` : '');
     });
-    const loader = `<script>(function(){var u=${JSON.stringify(urls)},lib=false;` +
+    const loader = `<script>(function(){var u=${JSON.stringify(urls)},late=false,lib=false;` + // late: a results page, after the table's own files (withTextHead)
         `try{var s=localStorage;lib=s.getItem('dg.offline.libraryExists')==='1'||s.getItem('dg.offline.downloadStarted')==='1'||` +
         `!!s.getItem('dg.offline.wantData')||/"present":true/.test(s.getItem('dg.offline.state')||'')}catch(e){}` +
-        `u.forEach(function(x){if(lib){document.write('<script src="'+x+'"><\\/script>')}else{var e=document.createElement('script');e.src=x;e.async=false;document.head.appendChild(e)}})})()</script>`;
+        `u.forEach(function(x){if(lib){document.write('<script src="'+x+'"><\\/script>')}else{var f=function(){var e=document.createElement('script');e.src=x;e.async=false;document.head.appendChild(e)};` +
+        `late?window.addEventListener('load',f):f()}})})()</script>`;
     return html.replace(OFFLINE_TAGS, loader);
 }
 // Speed (PageSpeed, search results: datatables.min.js is the page's biggest script, 393 ms of scripting):
 // the legacy DataTables download bundles 20 libraries, the results table uses 7 of them. The served page
-// loads a cut with only those (core, Bootstrap 5, Buttons with colvis/HTML5 export and its JSZip, ColReorder,
+// loads a cut with only those (core, Bootstrap 5, Buttons with colvis/HTML5 export, ColReorder,
 // DateTime, Responsive, SearchBuilder - each with its Bootstrap 5 part), sliced from the same file at its
 // "/*!" banners, so it is always the version the legacy file is. A file it cannot slice as expected leaves
 // the page on the full bundle. Served page only: the apps build from search/index.html and keep the full one.
 const DT_FULL_URL = '/assets/js/datatables/datatables.min.js';
 const DT_SLIM_URL = '/assets/js/datatables-slim.js';
 const DT_SLIM_PATH = path.join(__dirname, 'public', 'overrides', 'js', 'datatables-slim.js');
-const DT_KEEP = [/^JSZip/, /^DataTables \d/, /^DataTables Bootstrap 5/, /^Buttons for DataTables/, /^Bootstrap integration for DataTables' Buttons/,
+// JSZip, a quarter of the cut, is only for the Excel export: a file of its own, loaded at that click (search-render.js).
+const DT_ZIP_PATH = path.join(__dirname, 'public', 'overrides', 'js', 'dg-jszip.js');
+const DT_KEEP = [/^DataTables \d/, /^DataTables Bootstrap 5/, /^Buttons for DataTables/, /^Bootstrap integration for DataTables' Buttons/,
     /^Column visibility buttons/, /^HTML5 export buttons/, /^ColReorder/, /^DateTime picker/, /^Responsive/,
     /^Bootstrap 5 integration for DataTables' Responsive/, /^SearchBuilder/, /^Bootstrap 5 ui integration for DataTables' SearchBuilder/];
-const DT_DROP = /^(AutoFill|Bootstrap integration for DataTables' (AutoFill|StateRestore)|Print button|ColumnControl|Bootstrap 5 styling wrapper for ColumnControl|FixedColumns|FixedHeader|KeyTable|RowGroup|RowReorder|Scroller|SearchPanes|Bootstrap 5 integration for DataTables' SearchPanes|Select for DataTables|StateRestore)/;
+const DT_DROP = /^(JSZip|AutoFill|Bootstrap integration for DataTables' (AutoFill|StateRestore)|Print button|ColumnControl|Bootstrap 5 styling wrapper for ColumnControl|FixedColumns|FixedHeader|KeyTable|RowGroup|RowReorder|Scroller|SearchPanes|Bootstrap 5 integration for DataTables' SearchPanes|Select for DataTables|StateRestore)/;
 function buildSlimDataTables() {
     const file = resolveAssetFile(DT_FULL_URL);
     if (!file) return false;
@@ -605,10 +609,13 @@ function buildSlimDataTables() {
         s.keep = keep; kept += keep;
     }
     if (kept !== DT_KEEP.length + 1) { console.warn(`DataTables cut: ${kept} sections kept, expected ${DT_KEEP.length + 1}, page keeps the full bundle`); return false; }
-    const text = src.slice(0, starts[0]) + sections.filter(s => s.keep).map(s => s.text).join('');
-    let current = null;
-    try { current = fsSync.readFileSync(DT_SLIM_PATH, 'utf8'); } catch { /* first build */ }
-    if (current !== text) fsSync.writeFileSync(DT_SLIM_PATH, text);
+    const zip = sections.find(s => /^JSZip/.test(s.name));
+    if (!zip) { console.warn('DataTables cut: no JSZip section, page keeps the full bundle'); return false; }
+    for (const [file, text] of [[DT_SLIM_PATH, src.slice(0, starts[0]) + sections.filter(s => s.keep).map(s => s.text).join('')], [DT_ZIP_PATH, zip.text]]) {
+        let current = null;
+        try { current = fsSync.readFileSync(file, 'utf8'); } catch { /* first build */ }
+        if (current !== text) fsSync.writeFileSync(file, text);
+    }
     return true;
 }
 const DT_SLIM_OK = (() => { try { return buildSlimDataTables(); } catch (e) { console.warn('DataTables cut failed:', e.message); return false; } })();
@@ -783,6 +790,33 @@ app.addHook('onRoute', (routeOptions) => {
     if (typeof routeOptions.url === 'string' && routeOptions.url.startsWith('/mobile-data')) {
         routeOptions.compress = false;
     }
+});
+// The scripts and styles every page waits for go out in brotli's strongest setting, 12-20% smaller than what the plugin
+// makes on the fly: compressed once per file version, in the background; until then the plugin serves as before.
+// Registered before the plugin's own onSend, which leaves an answer that already has a content-encoding alone.
+const strongBr = new Map(); // url -> { etag, body (null while compressing) }
+const STRONG_BR = /^\/assets\/(js\/(home-bundle|settings-bundle|dg-main|datatables-slim|search-render|jquery-3\.7\.0\.min|bootstrap\.bundle\.5\.3\.1\.min|fontawesome-local)\.js|css\/dg-all\.css)$/;
+app.addHook('onSend', async (req, reply, payload) => {
+    const url = req.url.split('?')[0], etag = reply.getHeader('etag');
+    if (req.method !== 'GET' || reply.statusCode !== 200 || !etag || !payload || reply.getHeader('content-encoding')
+        || !STRONG_BR.test(url) || !/\bbr\b/.test(req.headers['accept-encoding'] || '')) return payload;
+    const have = strongBr.get(url);
+    if (have && have.etag === etag) {
+        if (!have.body) return payload;
+        if (typeof payload.destroy === 'function') payload.destroy(); // the file's stream, not needed
+        reply.header('content-encoding', 'br').header('content-length', have.body.length).header('vary', 'Origin, accept-encoding');
+        return have.body;
+    }
+    let raw = payload;
+    if (typeof payload.pipe === 'function') { // a static file: read whole, once per version
+        const chunks = [];
+        for await (const c of payload) chunks.push(c);
+        raw = Buffer.concat(chunks);
+    }
+    const entry = { etag, body: null };
+    strongBr.set(url, entry);
+    zlib.brotliCompress(raw, (err, body) => { if (!err) entry.body = body; });
+    return raw;
 });
 await app.register(fastifyCompress);
 // GET for everything; /mcp also takes cross-origin POST with the MCP headers, so Swagger's "Try it out" (dhamma.gift/api-docs
@@ -4340,7 +4374,7 @@ function withTextHead(html, h) {
     // a browser's page only: a crawler would send the searches for nothing (it gets the list above)
     // after the links: the early search reads the key term's own query from meta dg-term-query
     out = out.replace('</head>', () => links + '</head>');
-    if (h.critical === 'results' && !h.bot) out = out.replace('</head>', () => resultsPreloads(out) + '<script>(' + searchEarly + ')()</script>\n</head>');
+    if (h.critical === 'results' && !h.bot) out = out.replace(',late=false,lib=false;', ',late=true,lib=false;').replace('</head>', () => resultsPreloads(out) + '<script>(' + searchEarly + ')()</script>\n</head>');
     out = withCritical(out, h.critical);
     return h.critical === 'home' ? withHomeTiles(out, h.lang) : out;
 }
@@ -4489,9 +4523,27 @@ function withCritical(html, state) {
         // stay out of the first paint's competition for bandwidth (PSI home 86 -> 100, the reader 99 -> 86 the other way)
         return state === 'reader'
             ? `${style}<link rel="preload" as="style"${attrs} onload="this.onload=null;this.rel='stylesheet'"><noscript>${tag}</noscript>`
+            : state === 'results' ? `${style}<link rel="dg-late"${attrs}><noscript>${tag}</noscript>`
             : `${style}<link rel="stylesheet"${attrs} media="print" onload="this.onload=null;this.media='all'"><noscript>${tag}</noscript>`;
     });
+    if (state === 'results') head += `<script>(${lateStyles})()</script>\n`;
     return head + html.slice(end);
+}
+// A results page: the full stylesheet (150 KB on the wire) shared a slow phone's line with the scripts the table waits
+// for, though the cut has all the results screen needs. It starts once the page has loaded - the table's scripts are part
+// of that - and the answer is in (355 KB for dukkha), or at the visitor's first touch, click or key: a tap may open a
+// screen the cut does not know.
+function lateStyles() {
+    var evs = ['pointerdown', 'touchstart', 'keydown'], answer = window.dgEarlySearch && window.dgEarlySearch.enrich;
+    function go() {
+        evs.forEach(function (e) { window.removeEventListener(e, go); });
+        document.querySelectorAll('link[rel="dg-late"]').forEach(function (l) { l.rel = 'stylesheet'; });
+    }
+    evs.forEach(function (e) { window.addEventListener(e, go, { passive: true }); });
+    window.addEventListener('load', function () {
+        setTimeout(go, 8000); // an answer that never comes
+        Promise.resolve(answer).then(go);
+    });
 }
 // Home: the tile grid comes with the HTML (configs/critical/home-tiles.<lang>.html, scripts/home-tiles-snapshot.js)
 // - it is the page's largest element, and home.js draws it only after home-bundle.js and menu-links.json (PageSpeed

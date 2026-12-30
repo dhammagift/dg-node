@@ -19,7 +19,7 @@ const MIN_JS_DIRS = {
 
 // Not the vendor files: already minified, or (pdfmake's fonts, the full FontAwesome) megabytes only a rare click loads.
 function servedMinified(name, size) {
-    return name.endsWith('.js') && !name.endsWith('.min.js') && name !== 'datatables-slim.js' && size < 1e6;
+    return name.endsWith('.js') && !name.endsWith('.min.js') && !['datatables-slim.js', 'dg-jszip.js'].includes(name) && size < 1e6;
 }
 
 // Is this file on disk one the site sends minified? Any dg-node checkout (the dict's list names prod's).

@@ -24,7 +24,9 @@ const CHROME = process.env.CHROME_PATH || '/root/.cache/ms-playwright/chromium-1
 const DEFAULT_URLS = {
     reader: ['/mn10', '/mn10?lang=ru', '/dn22', '/dhp1-20', '/snp1.8', '/an1.1-10', '/pli-tv-bu-vb-pj1?lang=ru', '/ds1.1'],
     home: ['/', '/?lang=ru'],
-    results: ['/kacchapa', '/kacchapa?lang=ru'],
+    // the full stylesheet comes only after the table (dg-fastify.js lateStyles): the cut must have the paging, the Words
+    // report and an empty answer too
+    results: ['/kacchapa', '/kacchapa?lang=ru', '/?q=dukkha', '/kacchapa?report=words', '/?q=zzzqqq'],
     toc: ['/toc', '/toc/mn', '/toc/mn?lang=ru'],
 };
 const VIEWS = [
@@ -64,6 +66,14 @@ async function main() {
             await cdp.send('DOM.enable');
             await cdp.send('CSS.enable');
             await cdp.send('CSS.startRuleUsageTracking');
+            // a page that already carries a cut loads the full stylesheets late: the loading screen's rules would be over before
+            // they could count. It is measured with the plain blocking links it keeps in <noscript>
+            await page.route(u => u.pathname + u.search === url, async route => {
+                if (!route.request().isNavigationRequest()) return route.continue();
+                const res = await route.fetch();
+                await route.fulfill({ response: res, body: (await res.text()).replace(/<style data-dg-critical>[\s\S]*?<\/style>\n?/, '')
+                    .replace(/<link [^>]*><noscript>(<link rel="stylesheet"[^>]*>)<\/noscript>/g, '$1') });
+            });
             const resp = await page.goto(o.base + url, { waitUntil: 'load', timeout: 120000 }); // rule tracking slows a long text's load past the default 30 s
             // the sources are the stylesheets the served <head> links with rel="stylesheet" (?v= included; a cut page keeps
             // them in <noscript>), the same rule as withCritical in dg-fastify.js. A preload alone is not one: the results
@@ -80,6 +90,8 @@ async function main() {
             // the reader keeps or swaps its text, then the page settles
             await page.waitForFunction(() => !document.querySelector('#sutta[data-ssr="1"]'), null, { timeout: 30000 }).catch(() => {});
             await page.waitForTimeout(2500);
+            // the ✓ column opens by itself for a reader who has marked texts
+            if (o.state === 'results') { await page.evaluate(() => { const b = document.getElementById('btn-read-marks'); if (b) b.click(); }); await page.waitForTimeout(500); }
             const { ruleUsage } = await cdp.send('CSS.stopRuleUsageTracking');
             const docOrder = await page.evaluate(() => [...document.styleSheets].map(s => s.href || (s.ownerNode && s.ownerNode.hasAttribute('data-dg-critical') ? 'critical' : 'inline')));
             for (const href of headLinked) linked.add(href);
