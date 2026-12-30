@@ -42,6 +42,7 @@ const { DgTextRouter } = require('./public/overrides/js/dg-text-router.js');
 // AI-search fallback (see docs/AI_SEARCH_BRIEF.md) — three independent, optional modules: the
 // route below degrades to "AI unavailable" if any of them throws (missing keys, provider down,
 // friend's MCP server unreachable), it never breaks plain exact search.
+const { refreshCritical, splitRulesLine } = require('./core/critical-css.js');
 const { normalizeQuery } = require('./core/ai-search.js');
 // Cheap local "is this even a query" gate in front of the whole AI pipeline — see that file and
 // dg-node issue #29 (crawler noise like "lzh-mg-bi-pm_pc127" was reaching DPD and the LLM).
@@ -4417,7 +4418,9 @@ function readCritical(state) {
     try {
         const t = fsSync.readFileSync(path.join(__dirname, 'configs', 'critical', state + '.css'), 'utf8');
         const m = new RegExp(`^/\\* dg-critical ${state} sources: (\\[.*?\\]) \\*/\\n`).exec(t);
-        return m ? { css: t.slice(m[0].length).replace(/<\/style/gi, '<\\/style'), sources: JSON.parse(m[1]).sort().join(' '), stale: false } : null;
+        if (!m) return null;
+        const { css, known } = splitRulesLine(t.slice(m[0].length));
+        return { css: css.replace(/<\/style/gi, '<\\/style'), sources: JSON.parse(m[1]).sort().join(' '), known, stale: false };
     } catch { return null; }
 }
 const CRITICAL = Object.fromEntries(['reader', 'home', 'results', 'toc'].map(state => [state, readCritical(state)]));
@@ -4444,16 +4447,35 @@ function recutNext() {
             recutNext();
         });
 }
+// A stylesheet edited after the cut (three lines of the footer on 2026-12-29) sent every page back to 670 KB of blocking
+// CSS until somebody cut again: first paint 1 s -> 3.7 s on a slow phone. The cut is brought up to date here instead, once
+// per edit, without a browser (core/critical-css.js). False: it cannot be, the page keeps its blocking stylesheets.
+function refreshStaleCut(state, crit, linked, hrefs) {
+    if (crit.triedFor === hrefs || !crit.known) return false;
+    crit.triedFor = hrefs;
+    try {
+        const sheets = linked.map(href => {
+            const url = href.split('?')[0];
+            return { text: fsSync.readFileSync(resolveAssetFile(url), 'utf8'), url: 'http://localhost' + url, label: href };
+        });
+        const css = refreshCritical(crit.css, crit.known, sheets).replace(/<\/style/gi, '<\\/style');
+        if (css.length > crit.css.length * 1.5) return false; // too much is new: a real cut is due
+        crit.css = css;
+        crit.sources = hrefs;
+        console.log(`critical CSS (${state}): brought up to date with the edited stylesheets`);
+        return true;
+    } catch (e) { console.warn(`critical CSS (${state}): not brought up to date (${e.message})`); return false; }
+}
 function withCritical(html, state) {
     const crit = CRITICAL[state];
     if (!crit) return html;
     const end = html.indexOf('</head>');
     let head = html.slice(0, end);
-    const hrefs = [...head.matchAll(/<link rel="stylesheet"[^>]*?href="([^"]+)"/g)].map(m => m[1]).sort().join(' ');
-    if (hrefs !== crit.sources) {
+    const linked = [...head.matchAll(/<link rel="stylesheet"[^>]*?href="([^"]+)"/g)].map(m => m[1]), hrefs = [...linked].sort().join(' ');
+    if (hrefs !== crit.sources) recutCritical(state);
+    if (hrefs !== crit.sources && !refreshStaleCut(state, crit, linked, hrefs)) {
         if (!crit.stale) console.warn(`critical CSS (${state}) is stale: the page links ${hrefs}, the file was cut from ${crit.sources} - blocking stylesheets until "npm run critical -- --state ${state}"`);
         crit.stale = true;
-        recutCritical(state);
         return html;
     }
     let first = true;
