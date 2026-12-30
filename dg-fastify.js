@@ -51,7 +51,8 @@ const { searchHybrid } = require('./core/tipitaka-mcp-client.js');
 const { semanticSearch, remoteSearch, hasLocalIndex } = require('./core/semantic-search.js');
 const { recallSuttas } = require('./core/ai-search.js');
 const { verifyCandidates, lookupWord } = require('./core/dpd-lookup.js');
-const { mcpHandler, composeCensus } = require('./core/mcp-server.js');
+const { mcpHandler, configure: configureMcp } = require('./core/mcp-server.js');
+const { composeCensus } = require('./core/census.js');
 // Regex-keyword searches run in a worker thread with a hard deadline — see core/regex-runner.js
 // and core/regex-worker.js for why (one pattern used to block the whole HTTP process).
 const regexRunner = require('./core/regex-runner.js');
@@ -3162,8 +3163,20 @@ app.get('/api/ai-search', async (req, res) => {
 // /mcp — dg-node's own data (search, get_text) exposed as MCP tools, symmetric to how
 // core/tipitaka-mcp-client.js calls the friend's server (see docs/AI_SEARCH_BRIEF.md). Stateless,
 // POST-only per the SDK's own stateless example; GET/DELETE answer the same 405 that example does.
-// A tool call runs on this thread (a broad search with translations ~3 s, measured 2026-11-08), so the calls are budgeted:
-// per address, and all together so that many addresses cannot hold the site either. An agent's session stays well under.
+// Its searches run in the search workers, the other tools on this thread, so the calls are budgeted: per address, and all
+// together so that many addresses cannot hold the site either. An agent's session stays well under.
+// One agent search at a time: the pool is people's own, and the second worker of each pair stays free for them.
+const MCP_SEARCH_QUEUE = 10;
+let mcpSearchLoad = 0, mcpSearchTail = Promise.resolve();
+configureMcp({
+    search(kind, keyword, params) {
+        if (mcpSearchLoad > MCP_SEARCH_QUEUE) return Promise.resolve({ error: 'Too many searches are waiting, try again in a moment.' });
+        mcpSearchLoad++;
+        const job = mcpSearchTail.then(() => searchJob(kind, keyword, params, false)).finally(() => { mcpSearchLoad--; });
+        mcpSearchTail = job.catch(() => {});
+        return job;
+    },
+});
 const mcpRateLimited = makeRateLimiter(30, 60 * 1000), mcpAllRateLimited = makeRateLimiter(150, 60 * 1000);
 app.post('/mcp', { bodyLimit: 64 * 1024 }, (req, res) => { // a tool call is a few hundred bytes (outside review 2026-11-07)
     if (mcpRateLimited(req.ip) || mcpAllRateLimited('all')) {
@@ -4765,7 +4778,7 @@ async function searchSsrHtml(q, lang) {
 function searchSsrList(q, lang, result, term) {
     const ru = lang === 'ru';
     const esc = s => String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').trim();
-    // the MCP census order (core/mcp-server.js): its 40 first - definitions, suttas named after the term, by
+    // the MCP census order (core/census.js): its 40 first - definitions, suttas named after the term, by
     // occurrence - then every other match in the same ranking. All of them, each with its matched line and the
     // translation the page shows: this is the search's data, not a preview, and a model reads the translation (owner)
     const { scored, kept } = composeCensus(result.data, q);
