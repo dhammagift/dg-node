@@ -366,6 +366,11 @@ img[data-size="large"] {
     border: none;
 }
 
+/* A window with a page inside (Dict.DG): the buttons in the bar, clear of the page's own search, history and menu */
+.popup.popup-bar .popup-header { height: 36px; }
+.popup.popup-bar .popup-action-btn, .popup.popup-bar .close-btn { top: 3px; }
+.popup.popup-bar .popup-iframe { height: calc(100% - 36px); }
+
 /* Ползунки изменения размера (Resize handles) */
 .resize-handle-corner {
     position: absolute;

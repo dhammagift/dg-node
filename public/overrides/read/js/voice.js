@@ -1343,6 +1343,12 @@ function dgOffCard(kind, info = {}) {
   card.style.width = p.width / (card.getBoundingClientRect().width / card.offsetWidth || 1) + 'px';  // (a scaled page: see placeTtsWin)
   placeTtsWin(card, abovePlayer);
   card.style.maxHeight = '';
+  if (dgOffCard.player !== player) {  // a panel opened or closed (A-B, settings): the card stays above the player, not over the panel
+    dgOffCard.watch?.disconnect();
+    dgOffCard.player = player;
+    dgOffCard.watch = new ResizeObserver(() => { if (card.classList.contains('on')) placeTtsWin(card, abovePlayer); card.style.maxHeight = ''; });
+    dgOffCard.watch.observe(player);
+  }
   if (kind === 'done' || kind === 'nonet') dgOffCard.timer = setTimeout(() => dgOffCard(null), 8000);
 }
 

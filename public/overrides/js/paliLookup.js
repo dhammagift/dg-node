@@ -849,6 +849,7 @@ addEventListener('resize', () => { if (popupElements) keepPopupOnScreen(popupEle
 function applyPopupSizeForMode(popup) {
     const isStandalone = (savedDict === "standalone" || savedDict === "standaloneru");
     const mode = isStandalone ? "standalone" : "iframe";
+    popup.classList.toggle('popup-bar', !isStandalone); // a page of its own inside: the popup's buttons stand in a bar above it, not on its buttons
 
     const w = localStorage.getItem(`popupWidth_${mode}`);
     const h = localStorage.getItem(`popupHeight_${mode}`);

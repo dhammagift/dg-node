@@ -2894,7 +2894,7 @@ window.buildSutta = async function(rawSlug, opts) {
     }
     
     if (finalRulingAnchor) {
-        scLink += `&nbsp;<a href="#${finalRulingAnchor}" title="К окончательному правилу" class="dg-header-link">Final</a>`;
+        scLink += `&nbsp;<a href="#${finalRulingAnchor}" title="${uiRu ? 'К окончательному правилу' : 'To the final ruling'}" class="dg-header-link">Final</a>`;
     }
     scLink += "</p>";
 

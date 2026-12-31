@@ -5007,7 +5007,9 @@ app.get('/:slug', (req, res) => {
     if (range) {
         const query = queryString(req); // сохраняем ?s=, ?lang= и т.п.
         // the line anchor too: /an1.9:1.1 -> /an1.1-10:an1.9:1.1 (the reader reads range:id:segment)
-        return res.redirect('/' + encodeURIComponent(range) + ':' + encodeURIComponent(direct ? suttaId : first) + anchorSuffix + query, 301);
+        // a range inside the text (an1.132-139 in an1.98-139) has lines of its own name: they are the anchor, not its first sutta's
+        const own = !direct && searchDb.prepare("SELECT 1 FROM texts WHERE sutta_id = ? AND segment_id >= ? AND segment_id < ? LIMIT 1").get(range, suttaId + ':', suttaId + ';');
+        return res.redirect('/' + encodeURIComponent(range) + ':' + encodeURIComponent(direct || own ? suttaId : first) + anchorSuffix + query, 301);
     }
     // "Оглавленческий" id ("mn", "sn25", "pli-tv-bu-vb-") — не текст, а узел оглавления. Раньше
     // здесь отдавалась самодельная HTML-заглушка со списком детей; теперь есть настоящий TOC —

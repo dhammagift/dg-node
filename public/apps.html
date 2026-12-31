@@ -20,15 +20,15 @@
   "dgWhat": "Поиск и чтение", "dgDesc": "Сутты и Виная на пали и в переводах: поиск, ридер с переводами рядом, голос, запоминание и медитация, офлайн.",
   "upoWhat": "Календарь", "upoDesc": "Дни упосатхи, как в суттах: 8-й, 14-й и 15-й день, фазы луны, напоминания.",
   "dictWhat": "Словарь пали", "dictDesc": "Словари пали и санскрита на одной странице. Выделите слово в любом приложении — и сразу перевод.",
-  "play": "Открыть в Google Play", "ios": "Открыть в App Store", "all": "Все приложения разработчика:"
+  "play": "Открыть в Google Play", "ios": "Открыть в App Store", "win": "Открыть в Microsoft Store", "all": "Все приложения разработчика:"
 }</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ItemList", "name": "Dhamma.Gift apps", "itemListElement": [
-  {"@type": "ListItem", "position": 1, "item": {"@type": "MobileApplication", "name": "Dhamma.Gift", "operatingSystem": "Android, iOS", "applicationCategory": "ReferenceApplication",
-    "installUrl": ["https://play.google.com/store/apps/details?id=gift.dhamma.twa", "https://apps.apple.com/app/dhamma-gift/id6813706217"], "publisher": {"@id": "https://dhamma.gift/#organization"}}},
-  {"@type": "ListItem", "position": 2, "item": {"@type": "MobileApplication", "name": "Uposatha by the Suttas", "operatingSystem": "Android, iOS", "applicationCategory": "LifestyleApplication",
-    "installUrl": ["https://play.google.com/store/apps/details?id=gift.dhamma.uposatha", "https://apps.apple.com/app/uposatha-by-the-suttas/id6816601259"], "publisher": {"@id": "https://dhamma.gift/#organization"}}},
-  {"@type": "ListItem", "position": 3, "item": {"@type": "MobileApplication", "name": "Dict.Dhamma.Gift", "operatingSystem": "Android, iOS", "applicationCategory": "EducationalApplication",
-    "installUrl": ["https://play.google.com/store/apps/details?id=gift.dhamma.pali", "https://apps.apple.com/app/dict-dhamma-gift/id6816639947"], "publisher": {"@id": "https://dhamma.gift/#organization"}}}
+  {"@type": "ListItem", "position": 1, "item": {"@type": "MobileApplication", "name": "Dhamma.Gift", "operatingSystem": "Android, iOS, Windows", "applicationCategory": "ReferenceApplication",
+    "installUrl": ["https://play.google.com/store/apps/details?id=gift.dhamma.twa", "https://apps.microsoft.com/detail/9NK892G5P5GT", "https://apps.apple.com/app/dhamma-gift/id6813706217"], "publisher": {"@id": "https://dhamma.gift/#organization"}}},
+  {"@type": "ListItem", "position": 2, "item": {"@type": "MobileApplication", "name": "Uposatha by the Suttas", "operatingSystem": "Android, iOS, Windows", "applicationCategory": "LifestyleApplication",
+    "installUrl": ["https://play.google.com/store/apps/details?id=gift.dhamma.uposatha", "https://apps.microsoft.com/detail/9NMD1L6H52ZN", "https://apps.apple.com/app/uposatha-by-the-suttas/id6816601259"], "publisher": {"@id": "https://dhamma.gift/#organization"}}},
+  {"@type": "ListItem", "position": 3, "item": {"@type": "MobileApplication", "name": "Dict.Dhamma.Gift", "operatingSystem": "Android, iOS, Windows", "applicationCategory": "EducationalApplication",
+    "installUrl": ["https://play.google.com/store/apps/details?id=gift.dhamma.pali", "https://apps.microsoft.com/detail/9P3B7HLRXXGC", "https://apps.apple.com/app/dict-dhamma-gift/id6816639947"], "publisher": {"@id": "https://dhamma.gift/#organization"}}}
 ]}</script>
 <style>
 :root { --bg:#f6f7f8; --card:#fff; --ink:#1b2836; --muted:#5b6876; --line:#e3e7eb; --accent:#09967a; color-scheme:light; }
@@ -48,7 +48,7 @@ h1 { font-size:26px; margin:10px 0 4px; }
 .meta h2 { font-size:18px; margin:0; }
 .meta .what { color:var(--muted); font-size:14px; }
 .desc { padding:4px 16px 0; margin:0; font-size:15px; flex:1; }
-.stores { display:flex; gap:10px; padding:14px 16px 18px; }
+.stores { display:flex; flex-wrap:wrap; gap:10px; padding:14px 16px 18px; }
 .stores a { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 12px; white-space:nowrap;
   border-radius:12px; background:var(--ink); color:var(--bg); text-decoration:none; font-weight:600; font-size:15px; }
 .stores a[hidden] { display:none; }
@@ -60,6 +60,7 @@ h1 { font-size:26px; margin:10px 0 4px; }
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M3.6 1.8 13.5 12l-9.9 10.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1Zm11.3 8.8 2.6-2.6 3.3 1.9c1 .6 1 2 0 2.6l-3.3 1.9-2.6-2.6L13.5 12l1.4-1.4ZM5 1.2l11 6.3-2.4 2.4L5 1.2Zm0 21.6 8.6-8.7 2.4 2.4-11 6.3Z"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24"><path d="M2 2h9.5v9.5H2Zm10.5 0H22v9.5h-9.5ZM2 12.5h9.5V22H2Zm10.5 0H22V22h-9.5Z"/></symbol>
   <symbol id="i-apple" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1ZM13.9 4.9c.7-.8 1.2-2 1-3.2-1 .1-2.2.7-3 1.5-.6.7-1.2 1.9-1 3.1 1.1.1 2.3-.6 3-1.4Z"/></symbol>
 </svg>
 <main>
@@ -75,6 +76,7 @@ h1 { font-size:26px; margin:10px 0 4px; }
       <p class="desc" data-t="dgDesc">The Suttas and Vinaya in Pali and translations: search, a reader with translations side by side, voice, memorize &amp; meditate, offline.</p>
       <div class="stores">
         <a class="play" href="https://play.google.com/store/apps/details?id=gift.dhamma.twa"><svg><use href="#i-play"/></svg><span data-t="play">Open in Google Play</span></a>
+        <a class="win" hidden href="https://apps.microsoft.com/detail/9NK892G5P5GT"><svg><use href="#i-win"/></svg><span data-t="win">Open in the Microsoft Store</span></a>
         <a class="ios" hidden href="https://apps.apple.com/app/dhamma-gift/id6813706217"><svg><use href="#i-apple"/></svg><span data-t="ios">Open in the App Store</span></a>
       </div>
     </section>
@@ -85,6 +87,7 @@ h1 { font-size:26px; margin:10px 0 4px; }
       <p class="desc" data-t="upoDesc">Uposatha days as in the suttas: the 8th, 14th and 15th, moon phases, reminders.</p>
       <div class="stores">
         <a class="play" href="https://play.google.com/store/apps/details?id=gift.dhamma.uposatha"><svg><use href="#i-play"/></svg><span data-t="play">Open in Google Play</span></a>
+        <a class="win" hidden href="https://apps.microsoft.com/detail/9NMD1L6H52ZN"><svg><use href="#i-win"/></svg><span data-t="win">Open in the Microsoft Store</span></a>
         <a class="ios" hidden href="https://apps.apple.com/app/uposatha-by-the-suttas/id6816601259"><svg><use href="#i-apple"/></svg><span data-t="ios">Open in the App Store</span></a>
       </div>
     </section>
@@ -95,6 +98,7 @@ h1 { font-size:26px; margin:10px 0 4px; }
       <p class="desc" data-t="dictDesc">Pali and Sanskrit dictionaries on one page. Select a word in any app to see it translated.</p>
       <div class="stores">
         <a class="play" href="https://play.google.com/store/apps/details?id=gift.dhamma.pali"><svg><use href="#i-play"/></svg><span data-t="play">Open in Google Play</span></a>
+        <a class="win" hidden href="https://apps.microsoft.com/detail/9P3B7HLRXXGC"><svg><use href="#i-win"/></svg><span data-t="win">Open in the Microsoft Store</span></a>
         <a class="ios" hidden href="https://apps.apple.com/app/dict-dhamma-gift/id6816639947"><svg><use href="#i-apple"/></svg><span data-t="ios">Open in the App Store</span></a>
       </div>
     </section>
@@ -126,6 +130,13 @@ h1 { font-size:26px; margin:10px 0 4px; }
         card.querySelector('a.play').hidden = true;
         apple.hidden = false;
         card.querySelector('a.cover').href = apple.href;
+    });
+    // Windows: the Microsoft Store first, Google Play beside it
+    if (/Windows NT/.test(navigator.userAgent)) document.querySelectorAll('.app').forEach(function (card) {
+        var win = card.querySelector('a.win');
+        win.hidden = false;
+        win.parentNode.prepend(win);
+        card.querySelector('a.cover').href = win.href;
     });
 })();
 </script>
