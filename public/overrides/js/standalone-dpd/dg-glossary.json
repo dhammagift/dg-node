@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-31",
   "source": {
     "sheetId": "1s7n7ogJhdtSIweVO9aad63_k7lWrZgyPRUFg34AobMg",
     "gid": "0",
@@ -401,7 +401,6 @@
         ]
       },
       "forms": [
-        "",
         "ādīnavasaññaṁ",
         "ādīnavasaññā"
       ]
@@ -1032,10 +1031,7 @@
         "patterns": [
           "sn45.22:1.4"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "akusala-kammapatha",
@@ -3019,7 +3015,6 @@
         ]
       },
       "forms": [
-        "",
         "ārakkhasampadā"
       ]
     },
@@ -3602,9 +3597,6 @@
             "vīthiṁ"
           ]
         }
-      ],
-      "forms": [
-        ""
       ]
     },
     {
@@ -7454,7 +7446,6 @@
         ]
       },
       "forms": [
-        "",
         "cāgasampadaṁ",
         "cāgasampadā",
         "cāgasampadāya"
@@ -7627,9 +7618,6 @@
             "samodhānā"
           ]
         }
-      ],
-      "forms": [
-        ""
       ]
     },
     {
@@ -8365,7 +8353,6 @@
         ]
       },
       "forms": [
-        "",
         "cittapārisuddhi",
         "cittapārisuddhiṁ"
       ]
@@ -8419,7 +8406,6 @@
         ]
       },
       "forms": [
-        "",
         "cittasampadā",
         "cittasampadāya"
       ]
@@ -8443,7 +8429,6 @@
         ]
       },
       "forms": [
-        "",
         "cittavipatti"
       ]
     },
@@ -9777,7 +9762,6 @@
         ]
       },
       "forms": [
-        "",
         "diṭṭhipārisuddhi",
         "diṭṭhipārisuddhiṁ"
       ]
@@ -10313,17 +10297,14 @@
           "sn56.28:1.5",
           "an3.61:14.1"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "dukkhanirodha",
       "num": 97,
       "pali": "dukkhanirodha",
-      "ru": "боле-устранение",
-      "en": "pain-elimination",
+      "ru": "боле-останавливание",
+      "en": "pain-stopping",
       "canon": {
         "where": [
           "mn9:15.1",
@@ -10375,8 +10356,8 @@
       "id": "dukkhanirodhagamini-patipada",
       "num": 98,
       "pali": "dukkhanirodhagāminī paṭipadā",
-      "ru": "к боле-устранению-ведущая практика",
-      "en": "practice leading to pain-elimination",
+      "ru": "к боле-останавливанию-ведущая практика",
+      "en": "practice leading to pain-stopping",
       "canon": {
         "where": [
           "mn9:18.4",
@@ -10402,17 +10383,14 @@
           "mn51:26.2",
           "(+98)"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "dukkhanirodhagamini-patipada-ariyasaccam",
       "num": null,
       "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-      "ru": "к боле-устранению-ведущая практика — благородно-истина",
-      "en": "practice leading to pain-elimination — noble-truth",
+      "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+      "en": "practice leading to pain-stopping — noble-truth",
       "canon": {
         "where": [
           "dn22:17.3",
@@ -10443,17 +10421,14 @@
           "mn51:26.2",
           "(+98)"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "dukkhanirodham-ariyasaccam",
       "num": null,
       "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-      "ru": "боле-устранение — благородно-истина",
-      "en": "pain-elimination — noble-truth",
+      "ru": "боле-останавливание — благородно-истина",
+      "en": "pain-stopping — noble-truth",
       "canon": {
         "where": [
           "dn22:17.3",
@@ -10494,10 +10469,7 @@
         "vinaya": [
           "pli-tv-bu-vb-pj1:1.8.2"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "dukkhasamudaya",
@@ -10592,10 +10564,7 @@
         "vinaya": [
           "pli-tv-bu-vb-pj1:1.8.2"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "dukkhassa-vemattata",
@@ -10857,10 +10826,7 @@
       "num": 102,
       "pali": "ehi tvaṁ",
       "ru": "ты иди, ты ступай",
-      "en": "come on, you; go ahead (not \"go away\")",
-      "forms": [
-        ""
-      ]
+      "en": "come on, you; go ahead (not \"go away\")"
     },
     {
       "id": "ehipassiko",
@@ -10934,7 +10900,6 @@
         ]
       },
       "forms": [
-        "",
         "evamevaṁ"
       ]
     },
@@ -12551,7 +12516,6 @@
         ]
       },
       "forms": [
-        "",
         "kāmabhogiseyyā"
       ]
     },
@@ -13207,8 +13171,8 @@
       "id": "kammanirodhagamini-patipada",
       "num": 676,
       "pali": "kammanirodhagāminī paṭipadā",
-      "ru": "к-активности-устранению-ведущая практика",
-      "en": "practice leading to the elimination of activity",
+      "ru": "к-активности-останавливанию-ведущая практика",
+      "en": "practice leading to the stopping of activity",
       "canon": {
         "where": [
           "sn35.146:1.14"
@@ -13218,17 +13182,14 @@
         "patterns": [
           "sn35.146:1.14"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "kammanirodho",
       "num": 675,
       "pali": "kammanirodho",
-      "ru": "активности-устранение",
-      "en": "elimination of activity",
+      "ru": "активности-останавливание",
+      "en": "stopping of activity",
       "canon": {
         "where": [
           "sn35.146:1.11"
@@ -13257,7 +13218,6 @@
         ]
       },
       "forms": [
-        "",
         "kammantasampadā"
       ]
     },
@@ -13278,7 +13238,6 @@
         ]
       },
       "forms": [
-        "",
         "kammantavipatti"
       ]
     },
@@ -14228,10 +14187,7 @@
         "patterns": [
           "sn45.22:1.7"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "kusala-kammapatha",
@@ -14715,10 +14671,7 @@
           "pli-tv-bi-vb-np1:2.1.10",
           "pli-tv-bu-vb-np21:3.9"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "mala",
@@ -16807,8 +16760,8 @@
       "id": "nirodha",
       "num": 176,
       "pali": "nirodha",
-      "ru": "устранение",
-      "en": "elimination",
+      "ru": "останавливание",
+      "en": "stopping",
       "canon": {
         "where": [
           "sn22.21:1.3",
@@ -16870,8 +16823,8 @@
       "id": "nirodhasanna",
       "num": 425,
       "pali": "nirodhasaññā",
-      "ru": "устранения-сознавание",
-      "en": "cognition of elimination",
+      "ru": "останавливания-сознавание",
+      "en": "cognition of stopping",
       "canon": {
         "where": [
           "an10.60:10.1"
@@ -19551,7 +19504,6 @@
         ]
       },
       "forms": [
-        "",
         "petaseyyā"
       ]
     },
@@ -20904,10 +20856,7 @@
         "patterns": [
           "an10.60:11.1"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     },
     {
       "id": "sabbasankharesu-anicchasanna",
@@ -21439,7 +21388,6 @@
         ]
       },
       "forms": [
-        "",
         "saddhāsampadaṁ",
         "saddhāsampadā",
         "saddhāsampadāya"
@@ -21559,8 +21507,8 @@
       "id": "sakkayanirodhagamini-patipada",
       "num": 658,
       "pali": "sakkāyanirodhagāminī paṭipadā",
-      "ru": "к-отождествления-устранению-ведущая практика",
-      "en": "practice leading to the elimination of identity",
+      "ru": "к-отождествления-останавливанию-ведущая практика",
+      "en": "practice leading to the stopping of identity",
       "canon": {
         "where": [
           "sn22.44:2.1",
@@ -21578,8 +21526,8 @@
       "id": "sakkayanirodhagaminippatipadanto",
       "num": 654,
       "pali": "sakkāyanirodhagāminippaṭipadanto",
-      "ru": "к-отождествления-устранению-ведущей-практики-край",
-      "en": "the boundary of the practice leading to the elimination of identity",
+      "ru": "к-отождествления-останавливанию-ведущей-практики-край",
+      "en": "the boundary of the practice leading to the stopping of identity",
       "canon": {
         "where": [
           "sn22.103:4.1"
@@ -21595,8 +21543,8 @@
       "id": "sakkayanirodhanto",
       "num": 653,
       "pali": "sakkāyanirodhanto",
-      "ru": "отождествления-устранения-край",
-      "en": "the boundary of the elimination of identity",
+      "ru": "отождествления-останавливания-край",
+      "en": "the boundary of the stopping of identity",
       "canon": {
         "where": [
           "sn22.103:3.1"
@@ -21612,8 +21560,8 @@
       "id": "sakkayanirodho",
       "num": 657,
       "pali": "sakkāyanirodho",
-      "ru": "отождествления-устранение",
-      "en": "elimination of identity",
+      "ru": "отождествления-останавливание",
+      "en": "stopping of identity",
       "canon": {
         "where": [
           "sn22.105:1.12"
@@ -23764,8 +23712,8 @@
       "id": "sannavedayitanirodha",
       "num": 277,
       "pali": "saññāvedayitanirodha",
-      "ru": "сознания-почувствованного-устранение",
-      "en": "cognition-felt-elimination",
+      "ru": "сознания-почувствованного-останавливание",
+      "en": "cognition-felt-stopping",
       "canon": {
         "broader": [
           "an9.41:15.5"
@@ -24622,7 +24570,6 @@
         ]
       },
       "forms": [
-        "",
         "seyyathāpi"
       ]
     },
@@ -25004,7 +24951,6 @@
         ]
       },
       "forms": [
-        "",
         "sīlapārisuddhi",
         "sīlapārisuddhiṁ"
       ]
@@ -27713,7 +27659,6 @@
         ]
       },
       "forms": [
-        "",
         "uṭṭhānasampadā"
       ]
     },
@@ -28835,7 +28780,6 @@
         ]
       },
       "forms": [
-        "",
         "vimuttipārisuddhi",
         "vimuttipārisuddhiṁ"
       ]
@@ -29721,7 +29665,7 @@
           "an3.91:4.4",
           "an4.159:9.6",
           "an9.11:13.6",
-          "pli"
+          "pli-tv-kd9:1.9.6"
         ],
         "link": "/dn2:100.3",
         "definition": "Vuddhihesā ariyassa vinaye, yo accayaṁ accayato disvā yathādhammaṁ paṭikaroti, āyatiṁ saṁvaraṁ āpajjati."
@@ -29886,10 +29830,7 @@
           "an10.61:2.17",
           "an10.62:2.20"
         ]
-      },
-      "forms": [
-        ""
-      ]
+      }
     }
   ],
   "labels": {
@@ -30399,8 +30340,8 @@
         {
           "kind": "",
           "pali": "nirodha",
-          "ru": "устранение",
-          "en": "elimination",
+          "ru": "останавливание",
+          "en": "stopping",
           "refs": [
             "sn22.21:1.3"
           ]
@@ -31566,8 +31507,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
+          "ru": "к боле-останавливанию-ведущая практика",
+          "en": "practice leading to pain-stopping",
           "refs": [
             "mn9:18.1"
           ]
@@ -31575,8 +31516,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -31611,8 +31552,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -31674,8 +31615,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of identity",
           "refs": [
             "sn22.105:1.15"
           ]
@@ -31683,8 +31624,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущей-практики-край",
+          "en": "the boundary of the practice leading to the stopping of identity",
           "refs": [
             "sn22.103:4.1"
           ]
@@ -32908,8 +32849,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
+          "ru": "к боле-останавливанию-ведущая практика",
+          "en": "practice leading to pain-stopping",
           "refs": [
             "mn9:18.1"
           ]
@@ -32917,8 +32858,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -33072,8 +33013,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
+          "ru": "к боле-останавливанию-ведущая практика",
+          "en": "practice leading to pain-stopping",
           "refs": [
             "mn9:18.1"
           ]
@@ -33081,8 +33022,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -33117,8 +33058,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -33198,8 +33139,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of identity",
           "refs": [
             "sn22.105:1.15"
           ]
@@ -33564,8 +33505,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -33669,8 +33610,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -33774,8 +33715,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -36457,8 +36398,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodha",
-          "ru": "боле-устранение",
-          "en": "pain-elimination",
+          "ru": "боле-останавливание",
+          "en": "pain-stopping",
           "refs": [
             "mn9:17.1"
           ]
@@ -36466,8 +36407,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -36502,8 +36443,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
+          "ru": "отождествления-останавливания-край",
+          "en": "the boundary of the stopping of identity",
           "refs": [
             "sn22.103:3.1"
           ]
@@ -36511,8 +36452,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodho",
-          "ru": "отождествления-устранение",
-          "en": "elimination of identity",
+          "ru": "отождествления-останавливание",
+          "en": "stopping of identity",
           "refs": [
             "sn22.105:1.12"
           ]
@@ -37046,8 +36987,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -37064,8 +37005,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -43837,8 +43778,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
+          "ru": "к боле-останавливанию-ведущая практика",
+          "en": "practice leading to pain-stopping",
           "refs": [
             "mn9:18.1"
           ]
@@ -43846,8 +43787,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -43873,8 +43814,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -43990,8 +43931,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of identity",
           "refs": [
             "sn22.105:1.15"
           ]
@@ -43999,8 +43940,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущей-практики-край",
+          "en": "the boundary of the practice leading to the stopping of identity",
           "refs": [
             "sn22.103:4.1"
           ]
@@ -44270,8 +44211,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -44362,8 +44303,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
+          "ru": "к боле-останавливанию-ведущая практика",
+          "en": "practice leading to pain-stopping",
           "refs": [
             "mn9:18.1"
           ]
@@ -44371,8 +44312,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -44398,8 +44339,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -44425,8 +44366,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of identity",
           "refs": [
             "sn22.105:1.15"
           ]
@@ -44434,8 +44375,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущей-практики-край",
+          "en": "the boundary of the practice leading to the stopping of identity",
           "refs": [
             "sn22.103:4.1"
           ]
@@ -46952,8 +46893,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -50935,8 +50876,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
+          "ru": "к боле-останавливанию-ведущая практика",
+          "en": "practice leading to pain-stopping",
           "refs": [
             "mn9:18.1"
           ]
@@ -50944,8 +50885,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -50962,8 +50903,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -50980,8 +50921,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of identity",
           "refs": [
             "sn22.105:1.15"
           ]
@@ -50989,8 +50930,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущей-практики-край",
+          "en": "the boundary of the practice leading to the stopping of identity",
           "refs": [
             "sn22.103:4.1"
           ]
@@ -51095,8 +51036,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā",
-          "ru": "к боле-устранению-ведущая практика",
-          "en": "practice leading to pain-elimination",
+          "ru": "к боле-останавливанию-ведущая практика",
+          "en": "practice leading to pain-stopping",
           "refs": [
             "mn9:18.1"
           ]
@@ -51104,8 +51045,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -51122,8 +51063,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -51158,8 +51099,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of identity",
           "refs": [
             "sn22.105:1.15"
           ]
@@ -51167,8 +51108,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущей-практики-край",
+          "en": "the boundary of the practice leading to the stopping of identity",
           "refs": [
             "sn22.103:4.1"
           ]
@@ -51317,8 +51258,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -51335,8 +51276,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -51427,8 +51368,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -51445,8 +51386,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -51531,8 +51472,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -51549,8 +51490,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -51643,8 +51584,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -51661,8 +51602,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -51754,8 +51695,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -51772,8 +51713,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -57358,8 +57299,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodha",
-          "ru": "боле-устранение",
-          "en": "pain-elimination",
+          "ru": "боле-останавливание",
+          "en": "pain-stopping",
           "refs": [
             "mn9:17.1"
           ]
@@ -57367,8 +57308,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -57376,8 +57317,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
+          "ru": "отождествления-останавливания-край",
+          "en": "the boundary of the stopping of identity",
           "refs": [
             "sn22.103:3.1"
           ]
@@ -57418,8 +57359,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodha",
-          "ru": "боле-устранение",
-          "en": "pain-elimination",
+          "ru": "боле-останавливание",
+          "en": "pain-stopping",
           "refs": [
             "mn9:17.1"
           ]
@@ -57427,8 +57368,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -57436,8 +57377,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
+          "ru": "отождествления-останавливания-край",
+          "en": "the boundary of the stopping of identity",
           "refs": [
             "sn22.103:3.1"
           ]
@@ -57466,8 +57407,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodha",
-          "ru": "боле-устранение",
-          "en": "pain-elimination",
+          "ru": "боле-останавливание",
+          "en": "pain-stopping",
           "refs": [
             "mn9:17.1"
           ]
@@ -57475,8 +57416,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -57484,8 +57425,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
+          "ru": "отождествления-останавливания-край",
+          "en": "the boundary of the stopping of identity",
           "refs": [
             "sn22.103:3.1"
           ]
@@ -57512,8 +57453,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodha",
-          "ru": "боле-устранение",
-          "en": "pain-elimination",
+          "ru": "боле-останавливание",
+          "en": "pain-stopping",
           "refs": [
             "mn9:17.1"
           ]
@@ -57521,8 +57462,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -57530,8 +57471,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
+          "ru": "отождествления-останавливания-край",
+          "en": "the boundary of the stopping of identity",
           "refs": [
             "sn22.103:3.1"
           ]
@@ -57559,8 +57500,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodha",
-          "ru": "боле-устранение",
-          "en": "pain-elimination",
+          "ru": "боле-останавливание",
+          "en": "pain-stopping",
           "refs": [
             "mn9:17.1"
           ]
@@ -57568,8 +57509,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -57577,8 +57518,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
+          "ru": "отождествления-останавливания-край",
+          "en": "the boundary of the stopping of identity",
           "refs": [
             "sn22.103:3.1"
           ]
@@ -60743,8 +60684,8 @@
         {
           "kind": "",
           "pali": "kammanirodho",
-          "ru": "активности-устранение",
-          "en": "elimination of activity",
+          "ru": "активности-останавливание",
+          "en": "stopping of activity",
           "refs": [
             "sn35.146:1.11"
           ]
@@ -60752,8 +60693,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -61001,8 +60942,8 @@
         {
           "kind": "",
           "pali": "kammanirodho",
-          "ru": "активности-устранение",
-          "en": "elimination of activity",
+          "ru": "активности-останавливание",
+          "en": "stopping of activity",
           "refs": [
             "sn35.146:1.11"
           ]
@@ -63043,8 +62984,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhagāminī paṭipadā ariyasaccaṁ",
-          "ru": "к боле-устранению-ведущая практика — благородно-истина",
-          "en": "practice leading to pain-elimination — noble-truth",
+          "ru": "к боле-останавливанию-ведущая практика — благородно-истина",
+          "en": "practice leading to pain-stopping — noble-truth",
           "refs": [
             "dn22:21.1"
           ]
@@ -63052,8 +62993,8 @@
         {
           "kind": "",
           "pali": "dukkhanirodhaṁ ariyasaccaṁ",
-          "ru": "боле-устранение — благородно-истина",
-          "en": "pain-elimination — noble-truth",
+          "ru": "боле-останавливание — благородно-истина",
+          "en": "pain-stopping — noble-truth",
           "refs": [
             "dn22:20.1"
           ]
@@ -67484,8 +67425,8 @@
         {
           "kind": "",
           "pali": "kammanirodhagāminī paṭipadā",
-          "ru": "к-активности-устранению-ведущая практика",
-          "en": "practice leading to the elimination of activity",
+          "ru": "к-активности-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of activity",
           "refs": [
             "sn35.146:1.14"
           ]
@@ -67503,8 +67444,8 @@
         {
           "kind": "",
           "pali": "kammanirodho",
-          "ru": "активности-устранение",
-          "en": "elimination of activity",
+          "ru": "активности-останавливание",
+          "en": "stopping of activity",
           "refs": [
             "sn35.146:1.11"
           ]
@@ -67520,8 +67461,8 @@
         {
           "kind": "",
           "pali": "kammanirodho",
-          "ru": "активности-устранение",
-          "en": "elimination of activity",
+          "ru": "активности-останавливание",
+          "en": "stopping of activity",
           "refs": [
             "sn35.146:1.11"
           ]
@@ -70151,8 +70092,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -70177,8 +70118,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -70207,8 +70148,8 @@
         {
           "kind": "",
           "pali": "nirodhasaññā",
-          "ru": "устранения-сознавание",
-          "en": "cognition of elimination",
+          "ru": "останавливания-сознавание",
+          "en": "cognition of stopping",
           "refs": [
             "an10.60:10.1"
           ]
@@ -76388,8 +76329,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminī paṭipadā",
-          "ru": "к-отождествления-устранению-ведущая практика",
-          "en": "practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущая практика",
+          "en": "practice leading to the stopping of identity",
           "refs": [
             "sn22.105:1.15"
           ]
@@ -76405,8 +76346,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhagāminippaṭipadanto",
-          "ru": "к-отождествления-устранению-ведущей-практики-край",
-          "en": "the boundary of the practice leading to the elimination of identity",
+          "ru": "к-отождествления-останавливанию-ведущей-практики-край",
+          "en": "the boundary of the practice leading to the stopping of identity",
           "refs": [
             "sn22.103:4.1"
           ]
@@ -76422,8 +76363,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodhanto",
-          "ru": "отождествления-устранения-край",
-          "en": "the boundary of the elimination of identity",
+          "ru": "отождествления-останавливания-край",
+          "en": "the boundary of the stopping of identity",
           "refs": [
             "sn22.103:3.1"
           ]
@@ -76444,8 +76385,8 @@
         {
           "kind": "",
           "pali": "sakkāyanirodho",
-          "ru": "отождествления-устранение",
-          "en": "elimination of identity",
+          "ru": "отождествления-останавливание",
+          "en": "stopping of identity",
           "refs": [
             "sn22.105:1.12"
           ]
