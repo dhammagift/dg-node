@@ -14,20 +14,22 @@ Architecture and development rules: [CLAUDE.md](CLAUDE.md)
 - Support for offline mirror data and environment-based path resolution
 - Legacy compatibility with older PHP/Apache frontends
 
-## Quick start
+## Run it on your machine
+
+Linux or macOS (Windows: inside WSL), with git and curl:
 
 ```bash
-git pull
-npm install
-npm run build-search-db   # build dg.db (SQLite/FTS5) from fresh Bilara data
-npm start                 # run the production server (dg-fastify.js), port 3000
+git clone --depth 1 https://github.com/dhammagift/dg-node.git && dg-node/scripts/start.sh
 ```
 
-`build-search-db` should be rerun whenever source texts or translations change on disk. The server reads data directly from disk and rebuilds the search index as needed.
+Then open http://localhost:3000. The first start installs everything by itself (about 650 MB to download, 2 GB on disk):
+Node.js if there is none, the npm packages, the older assets and the ready database of texts. Update with
+`git pull && scripts/setup.sh`.
 
-Data paths such as `SC_BILARA`, `DG_OFFLINE`, and offline mirrors are resolved automatically based on the runtime environment (Termux, Windows development, local server, etc.).
+**Your own translations:** files in SuttaCentral's format in [my-translations/](my-translations/README.md) show up in the
+reader and in the search at the next start.
 
-`unused/dg-light.js` and `unused/dblight.js` (`npm run start:express`) are legacy Express + grep services and are not used in production. See [CLAUDE.md](CLAUDE.md) for details.
+More, also for a server and for building the database yourself: https://dhamma.gift/docs/installation
 
 ## Deployment checks
 

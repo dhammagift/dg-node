@@ -29,9 +29,8 @@ assert.ok(matches('nibbana') > 0 && matches('nibbāna') > 0, 'diacritic folding 
 assert.strictEqual(matches('nibbana'), matches('nibbāna'), 'folded and unfolded disagree');
 assert.strictEqual(matches('ещё'), matches('еще'), 'ё/е folding broken');
 
-// AI translations are stored for the reader but must never be reachable through search.
-const aiRows = one("SELECT count(*) c FROM texts WHERE translator = 'ai'").c;
-assert.ok(aiRows > 0, 'ai translations missing from texts — the reader needs them');
+// AI drafts are not in the public database since 2026-11-07 (build-search-db.js DG_LANGS); any that are must never be
+// reachable through search.
 const aiIndexed = one(`SELECT count(*) c FROM fts JOIN texts t ON t.rowid = fts.rowid
     WHERE fts MATCH ? AND t.translator = 'ai'`, phrase('Благословенный')).c;
 assert.strictEqual(aiIndexed, 0, 'ai translations are reachable through search — must be hidden');

@@ -1,99 +1,101 @@
 #!/usr/bin/env bash
-# Turnkey local setup for dg-node: clones the two external text-data repos plus the
-# legacy assets repo, wires them into siteroot/ exactly the way dg-light.js expects
-# (same recipe as .github/workflows/build-mobile.yml's "Create symlink structure"
-# step, just without sudo/system paths — everything lives under $DATA_DIR instead),
-# then installs npm deps, checks out the docs portal and builds the database the server needs:
-# the SQLite/FTS5 corpus dg.db (dg-fastify.js).
+# Your own Dhamma.Gift on a Linux or macOS machine (Windows: inside WSL). scripts/start.sh runs this by itself the first
+# time; run it again to bring the database up to date. Needs git and curl, nothing else has to be there:
+#   1. Node.js - the one on the machine if it is new enough, else an official build into .node/ here (nothing system-wide)
+#   2. the npm packages
+#   3. the older files the site still uses (icons, styles, scripts) from dhammagift/dg-php, into ../dg-data
+#   4. dg.db, the texts, translations and search index: the build that dhamma.gift itself installs, 360 MB to download, 1.1 GB on disk
+#   5. the documentation pages (/docs)
 #
-# Safe to re-run: existing clones/symlinks are left alone unless --force is passed.
-#
-# Usage:
-#   ./scripts/setup.sh              # clone into ../dg-data (sibling of this repo)
-#   DATA_DIR=/some/path ./scripts/setup.sh
-#   ./scripts/setup.sh --force      # re-clone even if a target dir already exists
-
+#   scripts/setup.sh           # all of it; what is already there is left alone
+#   scripts/setup.sh --build   # dg.db built here from the texts instead of downloaded (about 3 GB more, 2+ GB of memory)
+#   DATA_DIR=/some/path scripts/setup.sh
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA_DIR="${DATA_DIR:-"$REPO_ROOT/../dg-data"}"
-FORCE=0
-[ "${1:-}" = "--force" ] && FORCE=1
-
-SC_DATA_DIR="$DATA_DIR/sc-data"          # suttacentral/sc-data (sc_bilara_data + structure)
-OFFLINE_DATA_DIR="$DATA_DIR/offline-data" # dhammagift/offline-data (dhammagift/ subfolder)
-LEGACY_DG_DIR="$DATA_DIR/dg"              # dhammagift/dg (legacy PHP site: assets/4nt/config/login/memo/read)
+BUILD=0; [ "${1:-}" = "--build" ] && BUILD=1
+DB_URL="${DG_DB_URL:-https://github.com/dhammagift/dg-node/releases/download/db-latest}"
+cd "$REPO_ROOT"
 
 log() { echo "==> $*"; }
+die() { echo "setup: $*" >&2; exit 1; }
+sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
-# node:sqlite is what dg-fastify.js reads the corpus through, and it only exists from
-# Node 22.5 on. Checked here rather than left to blow up later: without it the build
-# below still succeeds and the server then refuses to start with ERR_UNKNOWN_BUILTIN_MODULE.
-node -e 'const [maj, min] = process.versions.node.split(".").map(Number);
-if (maj < 22 || (maj === 22 && min < 5)) {
-  console.error(`Node ${process.versions.node} is too old — dg-fastify.js needs node:sqlite, added in 22.5. Install a current Node and re-run.`);
-  process.exit(1);
-}'
+for c in git curl tar gzip; do command -v "$c" >/dev/null || die "$c is needed: install it (Debian/Ubuntu: sudo apt install $c) and run this again"; done
 
-# $1 = target dir, $2 = git URL, $3... = sparse-checkout cone-mode paths
-sparse_clone() {
-  local dir="$1" url="$2"; shift 2
-  if [ -d "$dir/.git" ] && [ "$FORCE" -ne 1 ]; then
-    log "already cloned: $dir (pass --force to re-clone)"
-    return
-  fi
-  rm -rf "$dir"
-  mkdir -p "$dir"
-  log "cloning $url -> $dir (sparse: $*)"
-  git -C "$dir" init -q
-  git -C "$dir" remote add origin "$url"
-  git -C "$dir" config core.sparseCheckout true
-  git -C "$dir" sparse-checkout init --cone
-  git -C "$dir" sparse-checkout set "$@"
-  git -C "$dir" fetch --depth 1 origin HEAD -q
-  git -C "$dir" checkout -q FETCH_HEAD
+# node:sqlite, through which the server reads dg.db, exists from Node 22.5 on
+node_ok() { node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 5) ? 0 : 1)' 2>/dev/null; }
+export PATH="$REPO_ROOT/.node/bin:$PATH"
+if ! node_ok; then
+  case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) die "no Node.js 22.5+ here; install one from https://nodejs.org and run this again" ;; esac
+  case "$(uname -m)" in x86_64|amd64) arch=x64 ;; aarch64|arm64) arch=arm64 ;; *) die "no Node.js 22.5+ here, and no official build for $(uname -m)" ;; esac
+  dist=https://nodejs.org/dist/latest-v24.x
+  line="$(curl -fsSL "$dist/SHASUMS256.txt" | grep -- "-$os-$arch.tar.gz\$")"
+  log "Node.js: ${line##* } into .node/"
+  curl -fL --progress-bar -o .node.tgz "$dist/${line##* }"
+  [ "$(sha .node.tgz)" = "${line%% *}" ] || { rm -f .node.tgz; die "the Node.js download is damaged, run this again"; }
+  rm -rf .node; mkdir .node; tar xzf .node.tgz -C .node --strip-components=1; rm -f .node.tgz
+  node_ok || die "the downloaded Node.js does not start on this system; install Node.js 22.5+ yourself and run this again"
+fi
+
+log "npm packages"
+npm install --no-audit --no-fund --no-update-notifier --loglevel=error
+
+# The repository's siteroot/ links point at dhamma.gift's own folders (/var/www/...); here they point at DATA_DIR.
+# skip-worktree: git does not see the change, so `git pull` goes through.
+link() { # link <target> <siteroot path>
+  git update-index --skip-worktree "siteroot/$2" 2>/dev/null || true
+  rm -rf "siteroot/$2"; ln -s "$1" "siteroot/$2"
 }
+# clone <dir> <url> <sparse patterns...>: the newest state only, and only the files the patterns name
+clone() {
+  local dir="$1" url="$2"; shift 2
+  [ -f "$dir/.git/dg-complete" ] && return
+  log "$(basename "$url" .git): files"
+  rm -rf "$dir"
+  git clone -q --depth 1 --filter=blob:none --no-checkout "$url" "$dir"
+  git -C "$dir" sparse-checkout set --no-cone "$@"
+  git -C "$dir" checkout -q
+  touch "$dir/.git/dg-complete"
+}
+mkdir -p "$DATA_DIR"; DATA_DIR="$(cd "$DATA_DIR" && pwd)"
 
-mkdir -p "$DATA_DIR"
+clone "$DATA_DIR/dg" https://github.com/dhammagift/dg-php.git '/assets/' '/read/' \
+  '!/assets/apk/' '!/assets/example/' '!/assets/texts/devanagari/' '!/assets/texts/th/' '!/assets/texts/words/'
+for name in assets read; do link "$DATA_DIR/dg/$name" "$name"; done
 
-sparse_clone "$SC_DATA_DIR" https://github.com/suttacentral/sc-data.git sc_bilara_data structure
-sparse_clone "$OFFLINE_DATA_DIR" https://github.com/dhammagift/offline-data.git dhammagift
-sparse_clone "$LEGACY_DG_DIR" https://github.com/dhammagift/dg.git assets 4nt config login memo read
+if [ "$BUILD" = 1 ]; then
+  clone "$DATA_DIR/sc-data" https://github.com/suttacentral/sc-data.git '/sc_bilara_data/' '/structure/'
+  clone "$DATA_DIR/offline-data" https://github.com/dhammagift/offline-data.git '/dhammagift/'
+  mkdir -p "$DATA_DIR/suttacentral.net"; ln -sfn "$DATA_DIR/sc-data" "$DATA_DIR/suttacentral.net/sc-data"
+  link "$DATA_DIR/suttacentral.net" data/suttacentral.net
+  link "$DATA_DIR/offline-data/dhammagift" data/dhammagift
+  log "building dg.db, a few minutes"
+  npm run -s build-search-db
+  node test-search-db.js
+else
+  field() { sed -n "s/.*\"$1\": *\"\{0,1\}\([^\",]*\).*/\1/p" "$2" | head -1; }
+  curl -fsSL -o .db-manifest.json "$DB_URL/db-manifest.json"
+  want="$(field build_id .db-manifest.json)"
+  have="$(node -e 'try { const { DatabaseSync } = require("node:sqlite"); console.log(new DatabaseSync("dg.db", { readOnly: true }).prepare("SELECT value FROM meta WHERE key = ?").get("build_id").value) } catch { console.log("none") }' 2>/dev/null)"
+  if [ "$have" = "$want" ]; then log "dg.db: the newest build is here"
+  else
+    log "dg.db: the texts and the search index, 360 MB"
+    # a broken-off download goes on where it stopped; one of an older build starts again
+    [ "$(cat .dg.db.gz.build 2>/dev/null)" = "$want" ] || rm -f .dg.db.gz
+    echo "$want" > .dg.db.gz.build
+    curl -fL --progress-bar --retry 5 -C - -o .dg.db.gz "$DB_URL/dg.db.gz"
+    gzip -dc .dg.db.gz > dg.db.new || { rm -f .dg.db.gz dg.db.new; die "the database download is damaged, run this again"; }
+    [ "$(sha dg.db.new)" = "$(field sha256 .db-manifest.json)" ] || { rm -f .dg.db.gz dg.db.new; die "the database download is damaged, run this again"; }
+    rm -f dg.db-wal dg.db-shm; mv dg.db.new dg.db; rm -f .dg.db.gz .dg.db.gz.build
+  fi
+  rm -f .db-manifest.json
+fi
 
-log "wiring siteroot/ symlinks"
+if [ ! -d dg-docs/.git ]; then
+  log "documentation pages"
+  git clone -q --depth 1 -b dist https://github.com/dhammagift/dg-docs.git dg-docs
+fi
 
-# dg-light.js: SC_BILARA = siteroot/data/suttacentral.net/sc-data/sc_bilara_data
-rm -rf "$REPO_ROOT/siteroot/data/suttacentral.net"
-mkdir -p "$REPO_ROOT/siteroot/data/suttacentral.net"
-ln -s "$SC_DATA_DIR" "$REPO_ROOT/siteroot/data/suttacentral.net/sc-data"
-
-# dg-light.js: DG_OFFLINE = siteroot/data/dhammagift
-rm -rf "$REPO_ROOT/siteroot/data/dhammagift"
-ln -s "$OFFLINE_DATA_DIR/dhammagift" "$REPO_ROOT/siteroot/data/dhammagift"
-
-# siteroot/{assets,4nt,config,login,memo,read} — auto-mounted at server start (see
-# CLAUDE.md "Публикация от корня сайта"), each replaced with a direct symlink into
-# the legacy checkout instead of relying on the prod-only nested-repo relative path.
-for name in assets 4nt config login memo read; do
-  rm -rf "$REPO_ROOT/siteroot/$name"
-  ln -s "$LEGACY_DG_DIR/$name" "$REPO_ROOT/siteroot/$name"
-done
-
-log "npm install (dg-node)"
-(cd "$REPO_ROOT" && npm install)
-
-# /docs is served from a checkout of dg-docs' prebuilt "dist" branch (git-ignored here; the
-# Docusaurus source lives in the dg-docs repo itself, nothing to install). Prod refreshes it
-# from cron; a test host may follow "dist-preview" instead.
-log "docs portal (dg-docs, dist branch)"
-[ -d "$REPO_ROOT/dg-docs/.git" ] || git clone -q --depth 1 -b dist https://github.com/dhammagift/dg-docs.git "$REPO_ROOT/dg-docs"
-
-# The one the production server actually reads. Takes ~85s and lands ~600MB in dg.db;
-# dg-fastify.js refuses to start without it.
-log "building search corpus (dg.db) — used by dg-fastify.js, takes a minute or two"
-(cd "$REPO_ROOT" && npm run build-search-db)
-
-log "verifying dg.db"
-(cd "$REPO_ROOT" && node test-search-db.js)
-
-log "done — start the server with ./scripts/start.sh"
+log "ready: scripts/start.sh"

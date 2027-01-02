@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "start": "node dg-fastify.js",
+    "start": "node scripts/my-translations.js && node dg-fastify.js",
     "start:express": "node unused/dg-light.js",
     "start:fastify": "node dg-fastify.js",
     "build-db": "node unused/dblight.js",
@@ -17,6 +17,7 @@
     "test-app-progress": "node test/app-ui/check-progress.js",
     "test-login-backup": "node test/login-backup.js",
     "disk-guard": "node scripts/disk-guard.js",
+    "test-my-translations": "node test/my-translations.js",
     "test-suggest": "node test/suggest-words.js",
     "test-uposatha": "node test/uposatha-core.js",
     "test-uposatha-widget": "node test/uposatha-widget.js",

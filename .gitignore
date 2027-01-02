@@ -116,3 +116,9 @@ public/overrides/js/dg-jszip.js
 CLAUDE.global.md
 public/overrides/js/dg-main.js
 ckm-data/
+# scripts/setup.sh: its own Node.js, half-made downloads
+/.node/
+/.node.tgz
+/.dg.db.gz*
+/.db-manifest.json
+/dg.db.new
