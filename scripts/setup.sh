@@ -8,7 +8,7 @@
 #   5. the documentation pages (/docs)
 #
 #   scripts/setup.sh           # all of it; what is already there is left alone
-#   scripts/setup.sh --build   # dg.db built here from the texts instead of downloaded (about 3 GB more, 2+ GB of memory)
+#   scripts/setup.sh --build   # dg.db built here from the texts instead of downloaded (about 2 GB more, 6-7 minutes)
 #   DATA_DIR=/some/path scripts/setup.sh
 set -euo pipefail
 
